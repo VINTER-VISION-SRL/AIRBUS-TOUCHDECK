@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Connect a tablet to Airbus TouchDeck</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="icons/icon.svg" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="connect.js"></script>
+  </head>
+  <body class="connect">
+    <h1>Connect your tablet</h1>
+    <ol>
+      <li>
+        <h2>Use the same network</h2>
+        <p>Connect the tablet to the same network as this PC. A guest network does not work.</p>
+      </li>
+      <li>
+        <h2>Scan the code or type the address</h2>
+        <p id="hint" role="status">Looking for the addresses of this PC…</p>
+        <div class="addresses" id="addresses"></div>
+      </li>
+      <li>
+        <h2>Add TouchDeck to the home screen for full screen</h2>
+        <p><b>iPad:</b> in Safari tap Share, then "Add to Home Screen".</p>
+        <p><b>Android:</b> in Chrome open the menu, then "Add to Home screen".</p>
+      </li>
+    </ol>
+  </body>
+</html>
