@@ -33,7 +33,8 @@ export type ControlType = (typeof CONTROL_TYPES)[number]
 export type Capability = 'READ' | 'WRITE' | 'READ_WRITE' | 'UNSUPPORTED'
 
 /** How well the mapping is supported by evidence. It does not mean "tested in the simulator". */
-export type Confidence = 'high' | 'medium' | 'low'
+export const CONFIDENCES = ['high', 'medium', 'low'] as const
+export type Confidence = (typeof CONFIDENCES)[number]
 
 export const OPS = ['set', 'press', 'release', 'inc', 'dec', 'push', 'pull'] as const
 export type Op = (typeof OPS)[number]
@@ -130,10 +131,16 @@ export type ServerMessage =
   | { type: 'ack'; n: number; id: string; ok: false; error: ErrorCode; message: string }
   | { type: 'log'; entries: LogEntry[] }
 
+/**
+ * Only `cmd` is answered. A `select` is refused while no aircraft is loaded, the link is down or the simulator reports a
+ * known aircraft, and the last `status` already says so. A `mock` is refused only outside mock mode, where no tablet
+ * offers it. The keys for both come from `hello`. Every refusal is in the log.
+ */
 export type ClientMessage =
+  /** `count` repeats `inc` and `dec`. Everything else happens once. */
   | { type: 'cmd'; n: number; epoch: number; id: string; op: Op; value?: string | number; count?: number }
   /** Manual aircraft choice. Null returns to automatic detection. */
   | { type: 'select'; key: string | null }
   | { type: 'debug'; on: boolean }
-  /** Mock mode only: load another simulated aircraft. */
-  | { type: 'mock'; aircraft: string }
+  /** Mock mode only: load another simulated aircraft. Null unloads it, as if no flight were loaded. */
+  | { type: 'mock'; aircraft: string | null }

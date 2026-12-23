@@ -3,6 +3,7 @@
  * be read and operated. The grammar is described in docs/CONTROL_MODEL.md.
  */
 import {
+  CONFIDENCES,
   CONTROL_TYPES,
   type Confidence,
   type ControlDef,
@@ -19,8 +20,11 @@ import {
 /** Last value the simulator reported for a variable. Undefined means it has not reported one. */
 export type Get = (ref: string) => number | undefined
 
-/** `ref` is `L:NAME`, `A:NAME,unit`, `B:NAME`, `K:EVENT` or `H:EVENT`. */
-export type SimAction = { ref: string; value?: number } | { wait: number }
+/** `ref` is `L:NAME`, `A:NAME,unit`, `B:NAME` or `K:EVENT`. An event with several numbers has `args`, not `value`. */
+export type SimAction = { ref: string; value?: number; args?: number[] } | { wait: number }
+
+/** An action as written in the file. Null stands for `{VALUE}`, the raw number that is requested. */
+type Step = { ref: string; numbers: (number | null)[] } | { wait: number }
 
 export type RawRead = string | number | { if: string; then: RawRead; else: RawRead }
 export type RawAction = string | string[]
@@ -48,7 +52,7 @@ export interface RawMcdu {
   /** Unit number to action template. `{KEY}` is replaced by the aircraft's name of the key. */
   units: Record<string, string>
   keys: Record<string, string>
-  confidence?: Confidence
+  confidence: Confidence
   sources?: string[]
   note?: string
 }
@@ -76,6 +80,8 @@ const EPSILON = 1e-4
 const same = (a: number, b: number) => Math.abs(a - b) < EPSILON
 
 function parseRef(text: string): string {
+  if (text.startsWith('H:'))
+    throw new Error(`"${text}" cannot be used: a program outside the simulator cannot send H: events`)
   const variable = /^([LB]):([\w .:-]+)$/.exec(text)
   if (variable) return `${variable[1]}:${variable[2]?.trim()}`
   const simvar = /^A:([\w ]+(?::\d+)?)\s*,\s*([\w ]+)$/.exec(text)
@@ -92,25 +98,32 @@ const COMPARE: Record<string, (a: number, b: number) => boolean> = {
   '<': (a, b) => a < b,
 }
 
+/** Adds a variable to the watched ones and returns how to read it. */
+function watch(text: string, refs: Set<string>): (get: Get) => number | undefined {
+  const ref = parseRef(text)
+  refs.add(ref)
+  if (!/^A:.*,bool(ean)?$/i.test(ref)) return (get) => get(ref)
+  // The simulator may report "yes" as -1.
+  return (get) => {
+    const n = get(ref)
+    return n === undefined ? undefined : Number(n !== 0)
+  }
+}
+
 function condition(text: string, refs: Set<string>): (get: Get) => boolean | undefined {
   const m = /^(.+?)\s*(==|!=|>=|<=|>|<)\s*(-?\d+(?:\.\d+)?)$/.exec(text)
-  const ref = parseRef(m?.[1] ?? text)
-  refs.add(ref)
+  const number = watch(m?.[1] ?? text, refs)
   const compare = COMPARE[m?.[2] ?? '!=']
   const operand = Number(m?.[3] ?? 0)
   return (get) => {
-    const v = get(ref)
-    return v === undefined ? undefined : compare?.(v, operand)
+    const n = number(get)
+    return n === undefined ? undefined : compare?.(n, operand)
   }
 }
 
 function reader(raw: RawRead, refs: Set<string>): (get: Get) => number | undefined {
   if (typeof raw === 'number') return () => raw
-  if (typeof raw === 'string') {
-    const ref = parseRef(raw)
-    refs.add(ref)
-    return (get) => get(ref)
-  }
+  if (typeof raw === 'string') return watch(raw, refs)
   const test = condition(raw.if, refs)
   const yes = reader(raw.then, refs)
   const no = reader(raw.else, refs)
@@ -120,20 +133,37 @@ function reader(raw: RawRead, refs: Set<string>): (get: Get) => number | undefin
   }
 }
 
-/** Parsed action. Without `value` it sends the raw number of the requested state. */
-function parseAction(text: string): SimAction {
+/** `bare` is what a target without "=" sends. */
+function parseStep(text: string, bare: (number | null)[]): Step {
   const wait = /^wait:(\d+)$/.exec(text)
   if (wait) return { wait: Number(wait[1]) }
-  const m = /^([^=]+?)(?:=(-?\d+(?:\.\d+)?))?$/.exec(text)
-  const target = m?.[1] ?? ''
-  const ref = /^[KH]:[\w.]+$/.test(target) ? target : parseRef(target)
-  return m?.[2] === undefined ? { ref } : { ref, value: Number(m[2]) }
+  const [, target = '', list] = /^([^=]*)(?:=(.*))?$/.exec(text) ?? []
+  const event = /^K:[\w.]+$/.test(target)
+  const ref = event ? target : parseRef(target)
+  if (list === undefined) return { ref, numbers: bare }
+  const numbers = list.split(',').map((part) => {
+    const number = part.trim()
+    if (number === '{VALUE}') return null
+    if (!/^-?\d+(\.\d+)?$/.test(number)) throw new Error(`"${text}" needs a number or {VALUE} after "=" and ","`)
+    return Number(number)
+  })
+  if (numbers.length > 1 && !event) throw new Error(`"${text}": only a K: event takes several numbers`)
+  if (numbers.length > 5) throw new Error(`"${text}": an event takes at most five numbers`)
+  return { ref, numbers }
 }
 
-const parseActions = (raw: RawAction): SimAction[] => (Array.isArray(raw) ? raw : [raw]).map(parseAction)
+const parseSteps = (raw: RawAction, bare: (number | null)[] = []): Step[] =>
+  (Array.isArray(raw) ? raw : [raw]).map((text) => parseStep(text, bare))
 
-const withValue = (actions: SimAction[], raw: number): SimAction[] =>
-  actions.map((a) => ('wait' in a || a.value !== undefined ? a : { ref: a.ref, value: raw }))
+const sendsRequested = (steps: Step[]) => steps.some((s) => 'numbers' in s && s.numbers.includes(null))
+
+const toActions = (steps: Step[], requested = 0): SimAction[] =>
+  steps.map((step) => {
+    if ('wait' in step) return step
+    const args = step.numbers.map((n) => n ?? requested)
+    if (args.length > 1) return { ref: step.ref, args }
+    return args[0] === undefined ? { ref: step.ref } : { ref: step.ref, value: args[0] }
+  })
 
 export function compileControl(raw: RawControl): Control {
   try {
@@ -148,6 +178,7 @@ function compile(raw: RawControl): Control {
   if (!CONTROL_TYPES.includes(raw.type)) throw new Error(`unknown type "${raw.type}"`)
   if (!SECTIONS.includes(raw.section)) throw new Error(`unknown section "${raw.section}"`)
   if (!raw.panel || !raw.label) throw new Error('panel and label are required')
+  if (!CONFIDENCES.includes(raw.confidence)) throw new Error('confidence must be high, medium or low')
   if ((raw.type === 'toggle' || raw.type === 'selector') && !raw.states) throw new Error('states are required')
 
   const refs = new Set<string>()
@@ -160,19 +191,19 @@ function compile(raw: RawControl): Control {
   const rawOf = new Map(states)
 
   // Writes are split into plain operations and, for `set`, one action list per position.
-  const ops = new Map<Op, SimAction[]>()
-  const perState = new Map<string, SimAction[]>()
-  let toggle: SimAction[] | undefined
+  const ops = new Map<Op, Step[]>()
+  const perState = new Map<string, Step[]>()
+  let toggle: Step[] | undefined
+  const settable = Boolean(states || raw.value)
   if (typeof raw.write === 'string' || Array.isArray(raw.write)) {
-    const actions = parseActions(raw.write)
-    const takesValue = actions.some((a) => 'ref' in a && a.value === undefined && !a.ref.startsWith('H:'))
-    ops.set((states || raw.value) && takesValue ? 'set' : 'press', actions)
+    const steps = parseSteps(raw.write, settable ? [null] : [])
+    ops.set(settable && sendsRequested(steps) ? 'set' : 'press', steps)
   } else if (raw.write) {
     for (const [key, action] of Object.entries(raw.write)) {
-      const actions = parseActions(action)
-      if (key === 'toggle') toggle = actions
-      else if ((OPS as readonly string[]).includes(key)) ops.set(key as Op, actions)
-      else if (rawOf.has(key)) perState.set(key, actions)
+      if (key === 'toggle') toggle = parseSteps(action)
+      else if ((OPS as readonly string[]).includes(key))
+        ops.set(key as Op, parseSteps(action, key === 'set' ? [null] : []))
+      else if (rawOf.has(key)) perState.set(key, parseSteps(action, [null]))
       else throw new Error(`write key "${key}" is neither an operation nor a position`)
     }
     // Without a readable state nobody can tell whether a toggle is needed, so it becomes a plain press.
@@ -180,8 +211,13 @@ function compile(raw: RawControl): Control {
     else if (perState.size) ops.set('set', [])
   }
   if (raw.type === 'display' && ops.size) throw new Error('a display cannot be written')
+  for (const [op, steps] of ops)
+    if (sendsRequested(steps) && !(op === 'set' && settable))
+      throw new Error(`{VALUE} is the requested position or number, and "${op}" has none here`)
+  if (ops.has('release') && !ops.has('press')) throw new Error('"release" needs a "press"')
 
   const { scale = 1, ...value } = raw.value ?? {}
+  if (!scale) throw new Error('scale must not be 0')
   const shown = (n: number) => Number((n * scale).toFixed(value.decimals ?? 4))
   const canRead = Boolean(read || lights.length)
 
@@ -213,40 +249,42 @@ function compile(raw: RawControl): Control {
         : { value: position }
     },
     plan(op, requested, current) {
-      const actions = ops.get(op)
-      if (!actions) throw new CommandError('UNSUPPORTED', `${raw.label} does not support "${op}"`)
-      if (op !== 'set') return actions
+      const steps = ops.get(op)
+      if (!steps) throw new CommandError('UNSUPPORTED', `${raw.label} does not support "${op}"`)
+      if (op !== 'set') return toActions(steps)
       if (states) {
-        const target = rawOf.get(String(requested))
+        const target = rawOf.get(requested as string) // a position is a name, so the number 1 is not "1"
         if (target === undefined) throw new CommandError('BAD_VALUE', `${raw.label} has no position "${requested}"`)
         if (toggle) {
           if (current === null) throw new CommandError('NOT_READY', `the state of ${raw.label} is not known yet`)
-          return current === requested ? [] : toggle
+          return current === requested ? [] : toActions(toggle, target)
         }
-        if (!perState.size) return withValue(actions, target)
-        const own = perState.get(String(requested))
+        const own = perState.size ? perState.get(requested as string) : steps
         if (!own) throw new CommandError('UNSUPPORTED', `${raw.label} cannot be moved to "${requested}"`)
-        return withValue(own, target)
+        return toActions(own, target)
       }
       const { min = Number.NEGATIVE_INFINITY, max = Number.POSITIVE_INFINITY } = value
       if (typeof requested !== 'number' || !(requested >= min && requested <= max))
         throw new CommandError('BAD_VALUE', `${raw.label} does not accept "${requested}"`)
-      return withValue(actions, Number((requested / scale).toFixed(6)))
+      return toActions(steps, Number((requested / scale).toFixed(6)))
     },
   }
 }
 
 /** A keyboard is one template and a list of keys, so it does not need one entry per key in the file. */
-export function expandMcdu(mcdu: RawMcdu): RawControl[] {
-  return Object.entries(mcdu.units).flatMap(([unit, template]) =>
-    Object.entries(mcdu.keys).map(([key, name]) => ({
+export function expandMcdu({ units, keys, confidence, sources, note }: RawMcdu): RawControl[] {
+  if (Array.isArray(keys)) throw new Error('mcdu: keys must be an object like { "DIR": "DIR" }, not a list')
+  return Object.entries(units).flatMap(([unit, template]) =>
+    Object.entries(keys).map(([key, name]) => ({
       id: `mcdu${unit}.${key.toLowerCase()}`,
       section: 'mcdu' as const,
       panel: `MCDU ${unit}`,
       label: key,
       type: 'button' as const,
       write: template.replace('{KEY}', name),
-      confidence: mcdu.confidence ?? ('medium' as const),
+      confidence,
+      sources,
+      note,
     })),
   )
 }

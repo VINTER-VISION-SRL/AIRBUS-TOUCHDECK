@@ -1,7 +1,5 @@
 import { type ClientMessage, OPS } from '../shared/protocol.ts'
 
-/** The mock can also load no aircraft at all. */
-type MockMessage = { type: 'mock'; aircraft: string | null }
 type Check = (value: unknown) => boolean
 
 const text =
@@ -43,7 +41,7 @@ export function readKnown(json: string): (Record<string, unknown> & Pick<ClientM
 }
 
 /** Null unless every field is there, has the right type and size, and nothing else came with it. */
-export function parseClientMessage(json: string): ClientMessage | MockMessage | null {
+export function parseClientMessage(json: string): ClientMessage | null {
   const message = readKnown(json)
   if (!message) return null
   const fields = FIELDS[message.type]

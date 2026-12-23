@@ -18,8 +18,13 @@ export interface BridgeEvents {
 /** The only door to a simulator. It knows variables and events, never aircraft or controls. */
 export interface Bridge extends EventEmitter<BridgeEvents> {
   start(): void
+  /** Ends the link and every attempt. Only `closed` may be reported afterwards. */
   stop(): void
   /** Replaces the watched variables. The current value of each one is reported once, then on change. */
   watch(refs: string[]): void
-  execute(action: { ref: string; value?: number }): void
+  /**
+   * A key event with several numbers, at most five, has them in `args` instead of `value`. It takes whole numbers, but
+   * a requested number that was divided by the `scale` of its control may have a fraction.
+   */
+  execute(action: { ref: string; value?: number; args?: number[] }): void
 }

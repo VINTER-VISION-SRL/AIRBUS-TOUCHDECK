@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compileControl, expandMcdu, type RawControl } from '../../src/core/mapping.ts'
+import { compileControl, expandMcdu, type RawControl, type RawWrite } from '../../src/core/mapping.ts'
+import type { Op } from '../../src/shared/protocol.ts'
 
 const base = { section: 'overhead', panel: 'ELEC', label: 'X', confidence: 'high' } as const
 const make = (c: Partial<RawControl> & Pick<RawControl, 'id' | 'type'>) =>
@@ -56,6 +57,9 @@ test('a toggle write fires only when the state differs, and never blindly', () =
   assert.deepEqual(c.plan('set', 'ON', 'OFF'), [{ ref: 'L:S_BUTTON', value: 1 }])
   assert.deepEqual(c.plan('set', 'ON', 'ON'), [])
   assert.throws(() => c.plan('set', 'ON', null), /NOT_READY/)
+
+  const numbered = make({ id: 'a.b', type: 'toggle', states: { 1: 0, 2: 1 }, read: 'L:S', write: { toggle: 'K:S' } })
+  assert.throws(() => numbered.plan('set', 1, '1'), /BAD_VALUE/, 'the number 1 is not the position "1"')
 })
 
 test('one action per state, sequences and waits', () => {
@@ -80,25 +84,133 @@ test('rotary: steps, push, pull and scaled set within limits', () => {
     type: 'rotary',
     value: { min: 0.1, max: 0.99, step: 0.01, decimals: 2, scale: 0.01 },
     read: 'L:SPD',
-    write: { inc: 'L:SPD_CW=1', dec: 'L:SPD_CCW=1', push: 'L:SPD_PUSH=1', set: 'L:SPD_DIAL' },
+    write: { inc: 'L:SPD_CW=1', dec: 'L:SPD_CCW=1', push: 'K:DEMO.SPD_PUSH', set: 'L:SPD_DIAL' },
   })
   assert.deepEqual(c.def.ops, ['set', 'inc', 'dec', 'push'])
   assert.equal(c.def.value && 'scale' in c.def.value, false, 'scale is an adapter detail')
   assert.equal(c.state(from({ 'L:SPD': 78 })).value, 0.78)
   assert.deepEqual(c.plan('set', 0.78, 0.5), [{ ref: 'L:SPD_DIAL', value: 78 }])
+  assert.deepEqual(c.plan('set', 0.575, 0.5), [{ ref: 'L:SPD_DIAL', value: 57.5 }], '0.575 / 0.01 is 57.49999…')
   assert.deepEqual(c.plan('inc', undefined, 0.5), [{ ref: 'L:SPD_CW', value: 1 }])
-  assert.throws(() => c.plan('set', 3, 0.5), /BAD_VALUE/)
+  assert.deepEqual(c.plan('push', undefined, 0.5), [{ ref: 'K:DEMO.SPD_PUSH' }], 'nothing to send with the event')
+  for (const outside of [0, 3]) assert.throws(() => c.plan('set', outside, 0.5), /BAD_VALUE/)
   assert.throws(() => c.plan('set', Number.NaN, 0.5), /BAD_VALUE/)
   assert.throws(() => c.plan('pull', undefined, 0.5), /UNSUPPORTED/)
 })
 
 test('buttons press, and release when the aircraft needs it', () => {
-  const press = make({ id: 'a.b', type: 'button', write: 'H:CHRONO' })
+  const press = make({ id: 'a.b', type: 'button', write: 'K:CHRONO' })
   assert.deepEqual([press.def.ops, press.def.capability], [['press'], 'WRITE'])
-  assert.deepEqual(press.plan('press', undefined, null), [{ ref: 'H:CHRONO' }])
+  assert.deepEqual(press.plan('press', undefined, null), [{ ref: 'K:CHRONO' }])
   const hold = make({ id: 'a.c', type: 'button', write: { press: 'L:TEST=1', release: 'L:TEST=0' } })
   assert.deepEqual(hold.def.ops, ['press', 'release'])
   assert.deepEqual(hold.plan('release', undefined, null), [{ ref: 'L:TEST', value: 0 }])
+})
+
+test('a key event takes several numbers, {VALUE} being the requested raw number', () => {
+  const baro = make({
+    id: 'fcu.baro',
+    type: 'rotary',
+    value: { min: 745, max: 1100, step: 1, scale: 0.0625 },
+    read: 'A:KOHLSMAN SETTING MB:1,millibars scaler 16',
+    write: { set: 'K:KOHLSMAN_SET={VALUE},1', inc: 'K:KOHLSMAN_INC=1,0' },
+  })
+  assert.equal(baro.state(from({ 'A:KOHLSMAN SETTING MB:1,millibars scaler 16': 16208 })).value, 1013)
+  assert.deepEqual(baro.plan('set', 1013, null), [{ ref: 'K:KOHLSMAN_SET', args: [16208, 1] }])
+  assert.deepEqual(baro.plan('inc', undefined, null), [{ ref: 'K:KOHLSMAN_INC', args: [1, 0] }])
+
+  const power = make({
+    id: 'elec.ext',
+    type: 'korry',
+    states: { OFF: 0, ON: 1 },
+    write: 'K:SET_EXTERNAL_POWER=1,{VALUE}',
+  })
+  assert.deepEqual(power.def.ops, ['set'])
+  assert.deepEqual(power.plan('set', 'ON', null), [{ ref: 'K:SET_EXTERNAL_POWER', args: [1, 1] }])
+  assert.deepEqual(power.plan('set', 'OFF', null), [{ ref: 'K:SET_EXTERNAL_POWER', args: [1, 0] }])
+})
+
+test('every form of write takes several numbers', () => {
+  const plan = (write: RawWrite, op: Op, value?: string) =>
+    make({ id: 'a.b', type: 'korry', states: { OFF: 0, ON: 5 }, read: 'L:S', write }).plan(op, value, 'OFF')
+  const requested = [{ ref: 'K:E', args: [2, 5] }]
+  assert.deepEqual(plan('K:E=2,{VALUE}', 'set', 'ON'), requested)
+  assert.deepEqual(plan(['K:E=2, {VALUE}', 'wait:50', 'K:E=-1.5,0'], 'set', 'ON'), [
+    ...requested,
+    { wait: 50 },
+    { ref: 'K:E', args: [-1.5, 0] },
+  ])
+  assert.deepEqual(plan({ set: 'K:E=2,{VALUE}' }, 'set', 'ON'), requested)
+  assert.deepEqual(plan({ ON: 'K:E=2,{VALUE}', OFF: 'K:E=2,0' }, 'set', 'ON'), requested)
+  assert.deepEqual(plan({ toggle: 'K:E=2,{VALUE}' }, 'set', 'ON'), requested)
+  assert.deepEqual(plan('K:E=1,2,3,4,5', 'press'), [{ ref: 'K:E', args: [1, 2, 3, 4, 5] }])
+  const others = ['press', 'release', 'inc', 'dec', 'push', 'pull'] as const
+  const write = Object.fromEntries(others.map((op) => [op, 'K:E=2,5']))
+  for (const op of others) assert.deepEqual(plan(write, op), requested)
+})
+
+test('{VALUE} alone is the same as no number, except in a toggle', () => {
+  const plan = (write: RawWrite) =>
+    make({ id: 'a.b', type: 'korry', states: { OFF: 0, ON: 5 }, read: 'L:S', write }).plan('set', 'ON', 'OFF')
+  const forms: RawWrite[] = ['L:X', 'L:X={VALUE}', { set: 'L:X' }, { set: 'L:X={VALUE}' }, { ON: 'L:X' }]
+  for (const write of [...forms, { ON: 'L:X={VALUE}' }]) assert.deepEqual(plan(write), [{ ref: 'L:X', value: 5 }])
+  assert.deepEqual(plan({ toggle: 'K:E' }), [{ ref: 'K:E' }])
+  assert.deepEqual(plan({ toggle: 'K:E={VALUE}' }), [{ ref: 'K:E', value: 5 }])
+})
+
+test('refuses numbers that cannot be sent', () => {
+  const bad = (write: RawWrite, c: Partial<RawControl> = {}) => {
+    return () => make({ id: 'x.y', type: 'button', write, ...c })
+  }
+  assert.throws(bad('K:E=1,2,3,4,5,6'), /x\.y.*K:E=1,2,3,4,5,6.*five/)
+  assert.throws(bad('L:X=1,2'), /x\.y.*L:X=1,2.*K:/)
+  assert.throws(bad('B:X=1,2'), /x\.y.*B:X=1,2.*K:/)
+  assert.throws(bad('A:X,bool=1,2'), /x\.y.*A:X,bool=1,2.*K:/)
+  for (const write of ['K:E=', 'K:E=1,', 'K:E=1,,2', 'K:E=1,{KEY}', 'K:E=one', 'K:E=0x10', 'L:X=1=2'])
+    assert.throws(bad(write), (error: Error) => error.message.includes(`x.y: "${write}"`), write)
+
+  // Nothing is ever requested from these, so there is no number to put in.
+  const states = { OFF: 0, ON: 1 }
+  assert.throws(bad('K:E={VALUE},1'), /x\.y.*\{VALUE\}.*press/)
+  assert.throws(bad({ set: 'K:E={VALUE},1' }), /x\.y.*\{VALUE\}.*set/)
+  assert.throws(bad({ toggle: 'K:E={VALUE},1' }, { states }), /x\.y.*\{VALUE\}.*press/, 'a state nobody can read')
+  for (const op of ['press', 'release', 'inc', 'dec', 'push', 'pull'])
+    assert.throws(bad({ [op]: ['L:X=1', 'K:E={VALUE},1'] }, { states }), new RegExp(`x\\.y.*\\{VALUE\\}.*${op}`))
+})
+
+test('refuses H: events, which only the simulator itself can send', () => {
+  const cases: Partial<RawControl>[] = [
+    { write: 'H:CHRONO' },
+    { write: { press: ['wait:50', 'H:CHRONO=1'] } },
+    { read: 'H:CHRONO' },
+    { read: { if: 'H:CHRONO==1', then: 1, else: 0 } },
+    { lights: { ON: 'H:CHRONO' } },
+  ]
+  for (const c of cases)
+    assert.throws(() => make({ id: 'x.y', type: 'button', ...c }), /x\.y.*H:CHRONO.*outside the simulator/)
+})
+
+test('a boolean SimVar reads as 0 or 1, also when the simulator reports -1 for yes', () => {
+  const ref = 'A:LIGHT BEACON,bool'
+  const c = make({
+    id: 'a.b',
+    type: 'korry',
+    states: { OFF: 0, ON: 1 },
+    read: ref,
+    lights: { ON: `${ref}==1`, LIT: ref, OFF: `${ref}==0` },
+  })
+  assert.deepEqual(c.refs, [ref])
+  assert.deepEqual(c.state(from({ [ref]: -1 })), { value: 'ON', lit: ['ON', 'LIT'] })
+  assert.deepEqual(c.state(from({ [ref]: 1 })), { value: 'ON', lit: ['ON', 'LIT'] })
+  assert.deepEqual(c.state(from({ [ref]: 0 })), { value: 'OFF', lit: ['OFF'] })
+  assert.deepEqual(c.state(from({})), { value: null, lit: [] })
+
+  const read = (raw: RawControl['read'], unit: string) =>
+    make({ id: 'a.b', type: 'display', states: { OFF: 0, ON: 1 }, read: raw }).state(from({ [`A:X,${unit}`]: -1 }))
+      .value
+  assert.equal(read('A:X,Boolean', 'Boolean'), 'ON')
+  assert.equal(read({ if: 'A:X,Bool>0', then: 1, else: 0 }, 'Bool'), 'ON')
+  assert.equal(read('A:X,number', 'number'), null, 'other units keep their sign')
 })
 
 test('conditional reads and SimVars with units', () => {
@@ -117,6 +229,9 @@ test('conditional reads and SimVars with units', () => {
   const at = (v: number) => c.state(from({ 'A:GEAR LEFT POSITION,percent': v })).value
   assert.deepEqual([at(0), at(40), at(100)], ['UP', 'TRANSIT', 'DOWN'])
   assert.equal(c.state(from({})).value, null)
+
+  const logo = make({ id: 'a.b', type: 'toggle', states: { OFF: 0, ON: 1 }, write: 'A:LIGHT LOGO, bool' })
+  assert.deepEqual(logo.plan('set', 'ON', null), [{ ref: 'A:LIGHT LOGO,bool', value: 1 }])
 })
 
 test('keeps physical order when a position label looks like a number', () => {
@@ -134,19 +249,39 @@ test('rejects configuration mistakes with the control id in the message', () => 
   assert.throws(bad({ read: 'BAT1' }), /x\.y.*BAT1/)
   assert.throws(bad({ write: 'L:X=abc=' }), /x\.y/)
   assert.throws(bad({ write: { NOPE: 'L:X=1' } }), /x\.y.*NOPE/)
+  assert.throws(bad({ write: { release: 'L:X=0' } }), /x\.y.*release.*press/)
+  assert.throws(bad({ type: 'display', write: 'L:X' }), /x\.y.*display/)
   assert.throws(bad({ states: undefined, read: 'L:X' }), /x\.y.*states/)
+  assert.throws(bad({ value: { scale: 0 } }), /x\.y.*scale/)
   assert.throws(bad({ lights: { ON: 'L:X=1' } }), /x\.y/)
   assert.throws(() => make({ id: 'Bad Id', type: 'button' }), /Bad Id/)
   assert.throws(() => make({ id: 'x.y', type: 'knob' as never }), /x\.y.*knob/)
+  for (const confidence of [undefined, 'certain', 'High'])
+    assert.throws(bad({ read: 'L:X', confidence: confidence as never }), /x\.y.*high, medium or low/)
 })
 
 test('expands a keyboard template into one button per key', () => {
-  const keys = expandMcdu({ units: { '1': 'L:CDU1_{KEY}=1' }, keys: { A: 'A', LSK1L: 'L1' }, confidence: 'high' })
+  const evidence = { confidence: 'low', sources: ['a list of names'], note: 'Seen in one place only.' } as const
+  const keys = expandMcdu({
+    units: { '1': 'L:CDU1_{KEY}=1' },
+    keys: { A: 'A', LSK1L: 'L1' },
+    ...evidence,
+    sources: [...evidence.sources],
+  })
   assert.deepEqual(
     keys.map((k) => [k.id, k.panel, k.label, k.write]),
     [
       ['mcdu1.a', 'MCDU 1', 'A', 'L:CDU1_A=1'],
       ['mcdu1.lsk1l', 'MCDU 1', 'LSK1L', 'L:CDU1_L1=1'],
     ],
+  )
+  for (const { confidence, sources, note } of keys) assert.deepEqual({ confidence, sources, note }, evidence)
+})
+
+test('refuses a keyboard whose keys are a list, because the names would be lost', () => {
+  const keys = ['A', 'B'] as never
+  assert.throws(
+    () => expandMcdu({ units: { '1': 'L:CDU1_{KEY}=1' }, keys, confidence: 'high' }),
+    /mcdu.*keys.*\{ "DIR"/,
   )
 })

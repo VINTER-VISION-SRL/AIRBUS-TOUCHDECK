@@ -8,6 +8,8 @@ import { CommandError, type Control, type SimAction } from './mapping.ts'
 
 /** Pause between two actions on the same control, so the aircraft sees every click. */
 const STEP_MS = 40
+/** Work that may wait for one control, so nothing moves long after the last touch. 100 clicks take four seconds. */
+const MAX_WAITING_MS = 5_000
 /** How long the aircraft may take to show a requested position. */
 const CONFIRM_MS = 2_000
 /** After this long without a link the simulator counts as closed. */
@@ -18,6 +20,7 @@ export interface Command {
   id: string
   op: Op
   value?: string | number
+  /** Repeats `inc` and `dec`. Everything else happens once. */
   count?: number
 }
 
@@ -25,6 +28,8 @@ interface Job extends PromiseWithResolvers<boolean> {
   op: Op
   value: string | number | undefined
   count: number
+  /** How long it takes. */
+  ms: number
 }
 
 interface Pending extends PromiseWithResolvers<boolean> {
@@ -62,6 +67,8 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
   #states: Record<string, ControlState> = {}
   #lanes = new Map<string, Job[]>()
   #pending = new Map<string, Pending>()
+  /** Buttons that are down in the simulator. They outlive a lost link, because nobody can let go of them then. */
+  #held = new Set<Control>()
   #grace: NodeJS.Timeout | undefined
 
   constructor(bridge: Bridge, aircraft: Aircraft[]) {
@@ -87,10 +94,10 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
   }
 
   stop() {
-    clearTimeout(this.#grace)
-    this.#bridge.stop()
-    this.#cancel(new CommandError('NOT_READY', 'TouchDeck is closing'))
     this.#setStatus('DISCONNECTED', 'TouchDeck is not connected to the simulator.')
+    clearTimeout(this.#grace)
+    this.#cancel(new CommandError('NOT_READY', 'TouchDeck is closing'))
+    this.#bridge.stop()
   }
 
   /** Everything a tablet needs after it connects. */
@@ -103,23 +110,33 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
    * has no readable position. Rejects with a CommandError.
    */
   async command({ epoch, id, op, value, count = 1 }: Command): Promise<boolean> {
-    if (this.#status.state !== 'AIRCRAFT_READY') throw new CommandError('NOT_READY', 'No aircraft is ready')
-    if (epoch !== this.#epoch) throw new CommandError('STALE_AIRCRAFT', 'The aircraft has changed')
+    this.#check(epoch)
     const control = this.#active?.controls.get(id)
     if (!control) throw new CommandError('UNKNOWN_CONTROL', `This aircraft has no control "${id}"`)
-    control.plan(op, value, this.#expected(control)) // refuses a bad request before it is queued
+    const actions = control.plan(op, value, this.#expected(control)) // refuses a bad request before it is queued
+    const turns = op === 'inc' || op === 'dec'
+    const steps = turns ? count : 1
+    const ms = steps * actions.reduce((sum, action) => sum + ('wait' in action ? action.wait : 0), STEP_MS)
 
     const queue = this.#lanes.get(id)
     const last = queue?.at(-1)
-    if (last?.op === op && op === 'set') {
+    if (last?.op === op && (op === 'set' || op === 'release')) {
       last.value = value
+      last.ms = ms
       return last.promise
     }
-    if (last?.op === op && (op === 'inc' || op === 'dec')) {
-      last.count += count
+
+    const waiting = queue?.reduce((sum, job) => sum + job.ms, ms) ?? ms
+    // A single step may start at once, however long it takes. A release always gets through: no button may stay down.
+    if (waiting > MAX_WAITING_MS && (queue || steps > 1) && op !== 'release')
+      throw new CommandError('NOT_READY', `Too many commands for ${control.def.label} at once, try again in a moment`)
+
+    if (turns && last?.op === op) {
+      last.count += steps
+      last.ms += ms
       return last.promise
     }
-    const job: Job = { op, value, count, ...Promise.withResolvers<boolean>() }
+    const job: Job = { op, value, count: steps, ms, ...Promise.withResolvers<boolean>() }
     if (queue) queue.push(job)
     else {
       const lane = [job]
@@ -131,18 +148,25 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
 
   /** Manual choice for an aircraft that was not recognised. Null returns to automatic detection. */
   select(key: string | null) {
-    if (!this.#detected) throw new CommandError('NOT_READY', 'Load a flight first')
+    // After a lost link the old aircraft is still in #detected, but nobody knows yet whether it is back.
+    if (!this.#detected || !this.#status.state.startsWith('AIRCRAFT_'))
+      throw new CommandError('NOT_READY', 'Load a flight first')
     const known = detectAircraft(this.aircraft, this.#detected)
     if (known) throw new CommandError('UNSUPPORTED', `The simulator reports ${known.name}, so it cannot be changed`)
-    if (key === null) return this.#unsupported(this.#detected)
-    const chosen = this.aircraft.find((a) => a.key === key)
-    if (!chosen) throw new CommandError('BAD_VALUE', `Unknown aircraft "${key}"`)
-    this.#load(chosen, true)
+    const chosen = key === null ? null : this.aircraft.find((a) => a.key === key)
+    if (chosen === undefined) throw new CommandError('BAD_VALUE', `Unknown aircraft "${key}"`)
+    // At once: what waits in a lane, be it for its turn or in a `wait:`, ends with the old layout.
+    for (const control of this.#held)
+      for (const action of control.plan('release', undefined, null)) if ('ref' in action) this.#bridge.execute(action)
+    this.#held.clear()
+    if (chosen) this.#load(chosen, true)
+    else this.#unsupported(this.#detected)
   }
 
   // --- simulator events ---
 
   #onClosed({ wasOpen, reason }: { wasOpen: boolean; reason: string }) {
+    if (this.#status.state === 'DISCONNECTED') return // the answer to stop(), at once or later
     if (wasOpen) {
       this.#cancel(new CommandError('NOT_READY', 'The connection to the simulator was lost'))
       this.#setStatus('RECONNECTING', 'The connection to the simulator was lost. Reconnecting…', { reason })
@@ -178,11 +202,13 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
   }
 
   #unsupported(detected: Detected) {
+    this.#held.clear()
     this.#unload()
     this.#setStatus('AIRCRAFT_UNSUPPORTED', `"${detected.title}" is not recognised, so its controls are switched off.`)
   }
 
   #load(aircraft: Aircraft, manual: boolean) {
+    for (const held of this.#held) if (aircraft.controls.get(held.def.id) !== held) this.#held.delete(held)
     this.#reset(aircraft, manual)
     this.#setStatus('AIRCRAFT_LOADING', `Loading ${aircraft.name}…`, { aircraft: aircraft.key, manual })
     this.#bridge.watch([...this.#users.keys()])
@@ -236,7 +262,13 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
       if (pending && isAt(control, next.value, pending.value)) this.#settle(id)?.resolve(true)
     }
     if (Object.keys(changed).length) this.emit('message', this.#stateMessage(changed, false))
-    if (this.#status.state === 'AIRCRAFT_LOADING') this.#setStatus('AIRCRAFT_READY', `${this.#active?.name} is ready.`)
+    if (this.#status.state !== 'AIRCRAFT_LOADING') return
+    this.#setStatus('AIRCRAFT_READY', `${this.#active?.name} is ready.`)
+    // The release of a button that was down when the link broke could not be sent before.
+    for (const { def } of this.#held)
+      this.command({ epoch: this.#epoch, id: def.id, op: 'release' }).catch((error: Error) =>
+        log.write('warn', 'control', `${def.id} was not released: ${error.message}`),
+      )
   }
 
   #onProblem({ ref, message }: { ref?: string; message: string }) {
@@ -247,6 +279,12 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
   }
 
   // --- commands ---
+
+  /** Asked again after every pause, because the link may break and the aircraft may change meanwhile. */
+  #check(epoch: number) {
+    if (this.#status.state !== 'AIRCRAFT_READY') throw new CommandError('NOT_READY', 'No aircraft is ready')
+    if (epoch !== this.#epoch) throw new CommandError('STALE_AIRCRAFT', 'The aircraft has changed')
+  }
 
   /** Position the control is heading for, which is ahead of the simulator while a command is on its way. */
   #expected({ def }: Control) {
@@ -268,19 +306,21 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
   }
 
   async #perform(control: Control, { op, value, count }: Job, epoch: number): Promise<SimAction[]> {
-    const { id } = control.def
+    const { id, ops } = control.def
+    if (op === 'release' && !this.#held.has(control)) return [] // it is up already, and a second release may do harm
+    if (op === 'press' && ops.includes('release')) this.#held.add(control)
     let actions: SimAction[] = []
     for (let i = 0; i < count; i++) {
       if (i) await delay(STEP_MS)
       actions = control.plan(op, value, this.#expected(control))
       for (const action of actions) {
-        // The aircraft may change during a pause; the rest must not reach the new one.
-        if (epoch !== this.#epoch) throw new CommandError('STALE_AIRCRAFT', 'The aircraft has changed')
+        this.#check(epoch)
         if ('wait' in action) await delay(action.wait)
         else this.#bridge.execute(action)
       }
     }
-    if (epoch !== this.#epoch) throw new CommandError('STALE_AIRCRAFT', 'The aircraft has changed')
+    this.#check(epoch)
+    if (op === 'release') this.#held.delete(control)
     log.write('debug', 'control', `${id} ${op}`, { ...(value !== undefined && { value }), count, sent: actions })
     return actions
   }

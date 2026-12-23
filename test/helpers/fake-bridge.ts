@@ -11,7 +11,7 @@ export class FakeBridge extends EventEmitter<BridgeEvents> implements Bridge {
   watch(refs: string[]) {
     this.watched = refs
   }
-  execute({ ref, value }: { ref: string; value?: number }) {
-    this.sent.push(value === undefined ? ref : `${ref}=${value}`)
+  execute({ ref, value, args = value === undefined ? [] : [value] }: Parameters<Bridge['execute']>[0]) {
+    this.sent.push(args.length ? `${ref}=${args}` : ref)
   }
 }

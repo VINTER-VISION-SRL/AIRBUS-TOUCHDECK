@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { type TestContext, test } from 'node:test'
 import { setImmediate as flush } from 'node:timers/promises'
 import { buildFamily } from '../../src/core/aircraft.ts'
+import { log } from '../../src/core/log.ts'
 import type { RawControl } from '../../src/core/mapping.ts'
 import { type Command, Session } from '../../src/core/session.ts'
 import type { ServerMessage } from '../../src/shared/protocol.ts'
@@ -27,9 +28,26 @@ const controls = [
     type: 'rotary',
     value: { min: 0, max: 359 },
     read: 'L:HDG',
-    write: { set: 'L:HDG', inc: 'L:HDG_CW=1' },
+    write: { set: 'L:HDG', inc: 'L:HDG_CW=1', dec: 'L:HDG_CCW=1' },
   },
   { ...place, id: 'a.test', label: 'TEST', type: 'button', write: ['L:TEST=1', 'wait:200', 'L:TEST=0'] },
+  { ...place, id: 'a.horn', label: 'HORN', type: 'button', write: { press: 'L:HORN=1', release: 'L:HORN=0' } },
+  { ...place, id: 'a.crank', label: 'CRANK', type: 'rotary', write: { inc: ['L:CRANK=1', 'wait:6000'] } },
+  {
+    ...place,
+    id: 'a.valve',
+    label: 'VALVE',
+    type: 'button',
+    write: { press: 'L:VALVE=1', release: ['wait:200', 'L:VALVE=0'] },
+  },
+  {
+    ...place,
+    id: 'a.ramp',
+    label: 'RAMP',
+    type: 'selector',
+    states: { UP: 0, DOWN: 1 },
+    write: { UP: 'K:RAMP={VALUE},1', DOWN: ['K:RAMP={VALUE},1', 'wait:4000'], push: 'L:RAMP_STOP=1' },
+  },
 ] as RawControl[]
 const pages = [{ section: 'overhead' as const, title: 'P', panels: ['P'] }]
 const fleet = [
@@ -53,6 +71,7 @@ const fleet = [
 const A320 = { title: 'Airbus A320neo', path: 'SimObjects/a320/aircraft.cfg' }
 const A350 = { title: 'Airbus A350-900', path: 'SimObjects/a350/aircraft.cfg' }
 const OTHER = { title: 'Cessna 172', path: 'SimObjects/c172/aircraft.cfg' }
+const lost = { wasOpen: true, reason: 'quit' }
 
 function setup(t: TestContext) {
   t.mock.timers.enable({ apis: ['setTimeout'] })
@@ -188,6 +207,19 @@ test('dragging a dial sends the first and the latest value, clicks are added up 
   assert.equal(bridge.sent.length, 1)
   await pass(200)
   assert.deepEqual(bridge.sent, ['L:HDG_CW=1', 'L:HDG_CW=1', 'L:HDG_CW=1'])
+  bridge.sent = []
+  for (const op of ['inc', 'dec', 'inc'] as const) send('a.hdg', op)
+  await pass(200)
+  assert.deepEqual(bridge.sent, ['L:HDG_CW=1', 'L:HDG_CCW=1', 'L:HDG_CW=1'], 'the two directions are not added up')
+})
+
+test('all numbers of a key event reach the bridge', async (t) => {
+  const { bridge, send, pass, ready } = setup(t)
+  const execute = t.mock.method(bridge, 'execute')
+  ready()
+  send('a.ramp', 'set', 'UP')
+  await pass(20)
+  assert.deepEqual(execute.mock.calls[0]?.arguments, [{ ref: 'K:RAMP', args: [0, 1] }])
 })
 
 test('a running sequence stops when another aircraft is loaded', async (t) => {
@@ -226,6 +258,7 @@ test('an unknown aircraft gets no controls until someone chooses one by hand', (
   assert.deepEqual(last('status')?.detected, OTHER)
   session.select('a320')
   assert.equal(last('aircraft')?.aircraft?.manual, true)
+  assert.throws(() => session.select('a999'), { code: 'BAD_VALUE' })
   bridge.emit('aircraft', OTHER)
   assert.equal(last('aircraft')?.aircraft?.key, 'a320', 'a reload of the same aircraft keeps the choice')
   bridge.emit('aircraft', A350)
@@ -241,4 +274,225 @@ test('passes on an error from the simulator', async (t) => {
   bridge.emit('problem', { ref: 'L:BAT', message: 'Name not recognised' })
   await pass(20)
   assert.equal(cmd.result, 'SIMULATOR_ERROR')
+})
+
+test('a button that was held when the link broke is released once when the same aircraft is back', async (t) => {
+  const { bridge, session, send, pass, ready } = setup(t)
+  ready()
+  for (const outage of [60, 10_100]) {
+    bridge.sent = []
+    send('a.horn', 'press')
+    await pass(60)
+    bridge.emit('closed', lost)
+    const lifted = send('a.horn', 'release')
+    await pass(outage)
+    assert.deepEqual([lifted.result, bridge.sent], ['NOT_READY', ['L:HORN=1']])
+    ready()
+    await pass(60)
+    assert.deepEqual(bridge.sent, ['L:HORN=1', 'L:HORN=0'])
+  }
+
+  // The gateway releases with the old epoch when a tablet is lost, a tablet with the new one when the finger is lifted.
+  await assert.rejects(session.command({ epoch: 1, id: 'a.horn', op: 'release' }), { code: 'STALE_AIRCRAFT' })
+  const late = send('a.horn', 'release')
+  await pass(60)
+  assert.equal(late.result, false)
+  bridge.emit('closed', lost)
+  ready()
+  await pass(60)
+  assert.deepEqual(bridge.sent, ['L:HORN=1', 'L:HORN=0'], 'released a second time')
+})
+
+test('a release that was cut off by a lost link is sent again', async (t) => {
+  const { bridge, send, pass, ready } = setup(t)
+  ready()
+  send('a.valve', 'press')
+  await pass(60)
+  for (const rest of [60, 300]) {
+    bridge.emit('closed', lost)
+    ready()
+    await pass(rest)
+  }
+  assert.deepEqual(bridge.sent, ['L:VALVE=1', 'L:VALVE=0'])
+})
+
+test('a held button is forgotten when another aircraft is loaded', async (t) => {
+  const { bridge, session, send, pass, ready } = setup(t)
+  const holdAndLose = async () => {
+    ready()
+    send('a.horn', 'press')
+    await pass(60)
+    bridge.emit('closed', lost)
+    bridge.sent = []
+  }
+  await holdAndLose()
+  ready(A350)
+  await pass(60)
+  ready()
+  await pass(60)
+  assert.deepEqual(bridge.sent, [])
+
+  await holdAndLose()
+  ready(OTHER)
+  session.select('a320')
+  bridge.emit('values', { 'L:BAT': 0 })
+  await pass(60)
+  assert.deepEqual(bridge.sent, [], 'an unknown aircraft with the same controls is still another aircraft')
+})
+
+test('a choice by hand and a button held with it outlast a break of less than ten seconds', async (t) => {
+  const { bridge, session, send, pass, ready, state } = setup(t)
+  const holdAndLose = async (outage: number) => {
+    send('a.horn', 'press')
+    await pass(60)
+    bridge.emit('closed', lost)
+    await pass(outage)
+    ready(OTHER)
+    await pass(200) // past the ten seconds
+  }
+  ready(OTHER)
+  session.select('a320')
+  bridge.emit('values', { 'L:BAT': 0 })
+  await holdAndLose(9_900)
+  assert.deepEqual([state(), bridge.sent], ['AIRCRAFT_READY', ['L:HORN=1', 'L:HORN=0']])
+
+  bridge.sent = []
+  await holdAndLose(10_100)
+  assert.deepEqual([state(), bridge.sent], ['AIRCRAFT_UNSUPPORTED', ['L:HORN=1']])
+})
+
+test('a choice by hand has to wait until the link is back', async (t) => {
+  const { bridge, session, ready, state } = setup(t)
+  ready(OTHER)
+  session.select('a320')
+  bridge.emit('closed', lost)
+  for (const key of ['a350', null]) assert.throws(() => session.select(key), { code: 'NOT_READY' })
+  assert.equal(state(), 'RECONNECTING')
+  bridge.emit('open', 'Test simulator')
+  for (const key of ['a350', null]) assert.throws(() => session.select(key), { code: 'NOT_READY' })
+  assert.equal(state(), 'CONNECTED', 'the simulator has not named the aircraft yet')
+})
+
+test('a held button is released once before another choice is made by hand', async (t) => {
+  const { bridge, session, send, pass, ready, state } = setup(t)
+  ready(OTHER)
+  const hold = async (ms: number) => {
+    session.select('a320')
+    bridge.emit('values', { 'L:BAT': 0 })
+    bridge.sent = []
+    send('a.horn', 'press')
+    send('a.valve', 'press')
+    await pass(ms)
+  }
+  // With 0 ms the pause after the press still runs. The release of the valve begins with a wait.
+  for (const ms of [0, 60])
+    for (const next of ['a350', 'a320', null]) {
+      await hold(ms)
+      session.select(next)
+      assert.deepEqual(bridge.sent, ['L:HORN=1', 'L:VALVE=1', 'L:HORN=0', 'L:VALVE=0'], `${next} after ${ms} ms`)
+      bridge.emit('values', { 'L:BAT': 0 })
+      await pass(300)
+      assert.equal(bridge.sent.length, 4, `${next} after ${ms} ms, later`)
+    }
+
+  await hold(60)
+  bridge.emit('closed', lost)
+  bridge.emit('open', 'Test simulator')
+  bridge.emit('aircraft', OTHER)
+  assert.equal(state(), 'AIRCRAFT_LOADING')
+  session.select('a350')
+  assert.deepEqual(bridge.sent, ['L:HORN=1', 'L:VALVE=1', 'L:HORN=0', 'L:VALVE=0'], 'while the aircraft loads')
+})
+
+test('a running sequence stops when the link breaks', async (t) => {
+  const { bridge, send, pass, ready } = setup(t)
+  ready()
+  const press = send('a.test', 'press')
+  await pass(20)
+  bridge.emit('closed', lost)
+  await pass(240)
+  assert.deepEqual([press.result, bridge.sent], ['NOT_READY', ['L:TEST=1']])
+
+  ready()
+  const turn = send('a.crank', 'inc')
+  await pass(20)
+  bridge.emit('closed', lost)
+  await pass(6_000)
+  assert.equal(turn.result, 'NOT_READY', 'also when it breaks during a pause at the end')
+  assert.ok(!log.history.some(({ msg }) => msg.startsWith('a.test was not released')), 'it has no release')
+})
+
+test('stop() ends a running series and stays stopped', async (t) => {
+  const { bridge, session, send, pass, ready, state } = setup(t)
+  const stop = t.mock.method(bridge, 'stop', () => void bridge.emit('closed', lost))
+  ready()
+  const moved = send('a.bat', 'set', 'ON')
+  const turn = send('a.hdg', 'inc', undefined, 100)
+  await pass(60)
+  const { length } = bridge.sent
+  session.stop()
+  bridge.emit('closed', lost) // a socket may report its end only later
+  await pass(10_100)
+  assert.equal(stop.mock.callCount(), 1)
+  assert.equal(bridge.sent.length, length)
+  assert.deepEqual([moved.result, turn.result, state()], ['NOT_READY', 'NOT_READY', 'DISCONNECTED'])
+
+  ready()
+  bridge.emit('closed', lost)
+  session.stop()
+  await pass(10_100)
+  assert.equal(state(), 'DISCONNECTED', 'the end of the ten seconds changes nothing any more')
+})
+
+test('at most five seconds of work wait for one control', async (t) => {
+  const { bridge, send, pass, ready } = setup(t)
+  ready()
+  const results = (commands: ReturnType<typeof send>[]) => commands.map(({ result }) => result)
+
+  const turns = [100, 100, 25, 1].map((count) => send('a.hdg', 'inc', undefined, count))
+  await pass(9_000)
+  assert.deepEqual(results(turns), [false, false, false, 'NOT_READY'])
+  assert.equal(bridge.sent.length, 225)
+
+  // The pauses inside a sequence count too: one runs and twenty wait.
+  const presses = Array.from({ length: 25 }, () => send('a.test', 'press'))
+  await pass(20)
+  assert.equal(results(presses).indexOf('NOT_READY'), 21)
+
+  // A step that takes longer than that by itself is fine, but nothing can wait behind it.
+  const cranks = [2, 1, 1].map((count) => send('a.crank', 'inc', undefined, count))
+  await pass(6_100)
+  assert.deepEqual(results(cranks), ['NOT_READY', false, 'NOT_READY'])
+
+  // A set that replaces a waiting one counts with its own length, not with that of the replaced one.
+  send('a.ramp', 'set', 'UP')
+  const stops = [1, 2].map(() => {
+    send('a.ramp', 'set', 'UP')
+    send('a.ramp', 'set', 'DOWN')
+    return send('a.ramp', 'push')
+  })
+  await pass(20)
+  assert.deepEqual(results(stops), [undefined, 'NOT_READY'])
+})
+
+test('a release is never refused because too much is waiting', async (t) => {
+  const { bridge, send, pass, ready } = setup(t)
+  ready()
+  const presses = Array.from({ length: 130 }, () => send('a.horn', 'press'))
+  const releases = Array.from({ length: 200 }, () => send('a.horn', 'release'))
+  await pass(5_200)
+  assert.equal(presses.at(-1)?.result, 'NOT_READY')
+  assert.ok(
+    releases.every(({ result }) => result === false),
+    'releases that wait together count as one',
+  )
+  assert.deepEqual(bridge.sent.slice(-2), ['L:HORN=1', 'L:HORN=0'])
+})
+
+test('a count repeats turns only', async (t) => {
+  const { bridge, send, pass, ready } = setup(t)
+  ready()
+  send('a.bcn', 'set', 'ON', 3)
+  await pass(200)
+  assert.deepEqual(bridge.sent, ['L:BCN_CMD=1'])
 })
