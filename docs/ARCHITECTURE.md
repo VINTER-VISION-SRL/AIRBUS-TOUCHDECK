@@ -1,0 +1,99 @@
+# Architecture
+
+TouchDeck is one Node.js process on the simulator PC and one web page on each tablet.
+Nothing leaves the local network.
+
+```
+ tablet browser ──HTTP + WebSocket──▶ TouchDeck server (PC) ──SimConnect──▶ MSFS 2024
+   src/ui            JSON messages      src/server, src/core      src/bridge
+```
+
+The simulator is the only source of truth. The tablet never shows a position the simulator has not reported.
+
+## Layers
+
+| Layer             | Folder                     | Knows about                            | Must not know about                                    |
+| ----------------- | -------------------------- | -------------------------------------- | ------------------------------------------------------ |
+| Tablet UI         | `src/ui`                   | sections, pages, control types, states | variables, events, SimConnect, aircraft names in logic |
+| Contract          | `src/shared/protocol.ts`   | messages between UI and server         | anything else                                          |
+| Core              | `src/core`                 | mappings, session, detection, log      | SimConnect, HTTP                                       |
+| Aircraft adapters | `config/aircraft/<family>` | what each control reads and writes     | code: they are data                                    |
+| Simulator bridge  | `src/bridge`               | SimConnect                             | controls, UI                                           |
+| Server            | `src/server`               | HTTP, WebSocket, options               | mappings, SimConnect                                   |
+| Mock simulator    | `src/mock`                 | SimConnect wire protocol, adapters     | the rest of the app                                    |
+
+There is no `if (aircraft === …)` outside the adapter data.
+
+## Data flow
+
+Command: the tablet sends `cmd {n, epoch, id, op, value}` → `Session.command` checks the epoch, the control and the
+value → `Control.plan` turns it into simulator actions → `Bridge.execute` sends them → the simulator reports new values
+→ `Session` sees the wanted state and answers `ack {confirmed: true}`. If the state never arrives, the tablet gets
+`NO_RESPONSE` and keeps showing the real position.
+
+State: the bridge reports only changed variables → `Session` recomputes only the controls that read them → every tablet
+gets one `state` message with only the controls that changed.
+
+## Aircraft adapters
+
+`config/aircraft/<family>/aircraft.json` holds the variants, how to recognise them and the page layout.
+`config/aircraft/<family>/controls.json` holds the controls. The format is described in [CONTROL_MODEL.md](CONTROL_MODEL.md),
+and adding a family in [ADDING_AIRCRAFT.md](ADDING_AIRCRAFT.md).
+
+`src/core/mapping.ts` compiles the data once at start. A family with an error is reported and left out; the others load.
+
+## Session (`src/core/session.ts`)
+
+- One command lane per control. Repeated `set` commands collapse to the latest, `inc`/`dec` counts add up.
+- Every aircraft load gets a new `epoch`. A command that carries an old epoch is refused with `STALE_AIRCRAFT`, and the
+  rest of a running sequence is dropped, so a command meant for one aircraft can never reach another.
+- An aircraft must match exactly one variant. No match, or more than one, gives `AIRCRAFT_UNSUPPORTED`; the user may then
+  pick a layout by hand. A recognised aircraft cannot be overridden.
+- A lost link cancels everything that is waiting. The last layout stays on the tablets, disabled, while reconnecting.
+
+| State                   | Meaning                                                  |
+| ----------------------- | -------------------------------------------------------- |
+| `DISCONNECTED`          | the server is stopped                                    |
+| `CONNECTING`            | looking for the simulator                                |
+| `CONNECTED`             | simulator found, no aircraft loaded                      |
+| `RECONNECTING`          | the link dropped a moment ago                            |
+| `SIMULATOR_UNAVAILABLE` | the simulator is not running; retrying in the background |
+| `AIRCRAFT_UNSUPPORTED`  | an aircraft is loaded that no adapter recognises         |
+| `AIRCRAFT_LOADING`      | aircraft recognised, waiting for its first values        |
+| `AIRCRAFT_READY`        | controls are live                                        |
+
+The tablet adds one state of its own, "no link to the TouchDeck server", which the server cannot report.
+
+## Server (`src/server`)
+
+- `main.ts` reads the options, loads the adapters, and wires bridge, session and gateway together.
+- `gateway.ts` serves the built UI, the `/connect` page with QR codes, and the WebSocket at `/ws`.
+- `network.ts` lists the addresses a tablet can use and decides which `Host` names are accepted.
+- Every `Session` message goes to every tablet. A new tablet first gets `hello`, then `session.snapshot()`.
+- Buttons that a tablet holds down (`press` without `release`) are released when that tablet disconnects.
+- Log entries go only to tablets that asked for them (`debug {on: true}`).
+
+Default port: **8320**. Options: `--port`, `--mock [variant]`, `--sim-host`, `--sim-port`, `--debug`, `--no-open`,
+`--verify`, `--help`. The same names work in an optional `touchdeck.json` beside the program.
+
+### Trust boundary
+
+TouchDeck has no accounts: anyone on the same network can use it, like a physical panel in the room. What the server
+does check is listed in [SECURITY.md](../SECURITY.md): the `Origin` and `Host` headers (so a web page on the internet
+cannot reach the simulator through the user's browser), message size and rate, and the shape of every message.
+
+## Mock simulator (`src/mock`)
+
+`--mock` starts a small server that speaks the SimConnect wire protocol on 127.0.0.1 and points the real bridge at it.
+The app therefore runs the same code with the mock as with the simulator. The mock announces itself, `hello.mode` is
+`mock`, and the tablet shows a permanent MOCK SIMULATOR banner. Mock results never count as simulator verification.
+
+## Decisions
+
+| Decision                                      | Why                                                                                                                         | Rejected                                                        |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Node.js + TypeScript for everything on the PC | one language for server and tablet, runs without a compiler step in development, a pure JavaScript SimConnect client exists | C#/.NET (needs Windows to build and test), Python (AGPL client) |
+| Web page as the tablet app                    | works on iPad and Android with nothing to install                                                                           | native apps                                                     |
+| No UI framework                               | about 600 controls that each update alone; a control is a few DOM nodes                                                     | React and similar                                               |
+| Adapters as JSON                              | adding or fixing a control needs no code, and a wrong name cannot run code                                                  | adapter classes                                                 |
+| Mock at protocol level                        | tests cover the real bridge                                                                                                 | a second bridge implementation                                  |

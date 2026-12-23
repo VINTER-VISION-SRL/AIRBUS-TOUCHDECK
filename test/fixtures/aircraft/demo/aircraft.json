@@ -1,0 +1,14 @@
+{
+  "family": "Demo",
+  "variants": [
+    { "key": "demo-1", "name": "Demo One", "match": [{ "title": "^TouchDeck Demo One$" }] },
+    { "key": "demo-2", "name": "Demo Two", "match": [{ "title": "^TouchDeck Demo Two$" }] }
+  ],
+  "pages": [
+    { "section": "overhead", "title": "Elec", "panels": ["ELEC", "APU"] },
+    { "section": "overhead", "title": "Lights", "panels": ["EXT LT", "ADIRS"] },
+    { "section": "fcu", "title": "FCU", "panels": ["FCU"] },
+    { "section": "pedestal", "title": "Pedestal", "panels": ["FLAPS", "SPEED BRAKE"] },
+    { "section": "mcdu", "title": "MCDU 1", "panels": ["MCDU 1"] }
+  ]
+}
