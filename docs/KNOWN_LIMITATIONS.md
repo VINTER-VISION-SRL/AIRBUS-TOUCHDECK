@@ -1,0 +1,108 @@
+# Known limitations
+
+What does not work or may not work in this version, why, and what you can do about it. The most important comes first.
+
+## Never used with the real simulator
+
+This version has never run against Microsoft Flight Simulator. It was tested only with the mock simulator, an imitation
+that is built into TouchDeck. The names of the switches come from public sources: other projects, shared presets and
+forum posts. For the A340-300 and the A350 there are also lists that iniBuilds published. So some controls may do
+nothing, move the wrong thing or show a wrong position.
+
+**What you can do:** try the controls on the ground first and watch the cockpit while you tap. If you want to help, run
+[verify mode](TESTING.md#verify-mode-test-against-the-real-aircraft) and send us the report
+([CONTRIBUTING.md](../CONTRIBUTING.md)).
+
+## The tablet can show a new position although nothing moved
+
+TouchDeck shows what the simulator reports. If the name of a switch is wrong, the simulator may simply keep the number
+under the wrong name and report it back ([why](AIRCRAFT_INTEGRATION.md#names-and-numbers)).
+
+**What you can do:** look at the cockpit when it matters, and report the control.
+
+## A350: the names come from version 1
+
+iniBuilds released version 2 of the A350 on 18 December 2026, with a rebuilt cockpit
+([announcement](https://forum.inibuilds.com/topic/43293-inibuilds-a350-airliner-v2-for-microsoft-flight-simulator-2024-available-now-whats-next/)).
+We do not know yet which controls still work in it, or whether TouchDeck recognises it.
+
+**What you can do:** report what does not work, and say which version of the aircraft you have.
+
+## No pictures of the displays
+
+The tablet does not show the PFD, ND, ECAM or MCDU screens. The simulator has no interface that gives them to other
+programs, and TouchDeck does not imitate them.
+
+**What you can do:** keep the displays in view in the simulator.
+
+## Some buttons give no feedback
+
+They are marked NO FEEDBACK. TouchDeck can press them, but nothing is known that tells their position or whether the
+press worked.
+
+**What you can do:** look at the cockpit after the tap.
+
+## Some controls are missing or marked UNSUPPORTED
+
+Nobody has found a name yet with which another program can move them, or they need a kind of command that this version
+cannot send.
+
+**What you can do:** use them in the cockpit. The lists are in [A320.md](A320.md), [A340.md](A340.md) and
+[A350.md](A350.md). If you know a name, tell us ([CONTRIBUTING.md](../CONTRIBUTING.md)).
+
+## An update of the aircraft can break controls
+
+The makers can change names and numbers at any time.
+
+**What you can do:** report it with the version of the aircraft. The names are in text files in `config/aircraft` and
+can be corrected without programming ([ADDING_AIRCRAFT.md](ADDING_AIRCRAFT.md)).
+
+## Only MSFS 2024 on a Windows PC
+
+- Not MSFS 2020: the names and the connection are made for MSFS 2024.
+- Not Xbox: TouchDeck is a Windows program that needs the simulator on a PC.
+
+There is no way around this.
+
+## Only four aircraft
+
+TouchDeck knows the A320neo that comes with the simulator, and the A340-300, A350-900 and A350-1000 from iniBuilds. An
+Airbus from another maker uses other names. If TouchDeck does not recognise the aircraft, it says so and
+keeps all controls locked.
+
+**What you can do:** if this happens with one of these four, choose its layout by hand
+([USER_GUIDE.md](USER_GUIDE.md#aircraft)). Never do that with another aircraft. Developers can add aircraft
+([ADDING_AIRCRAFT.md](ADDING_AIRCRAFT.md)).
+
+## Everyone in your network can operate the panel
+
+There is no login, and the connection is not encrypted. Every device in the same network that opens the address can move
+your switches.
+
+**What you can do:** use TouchDeck only in your home network, never in a public one, and do not open its port to the
+internet. More in [SECURITY.md](../SECURITY.md).
+
+## The tablet may go to sleep
+
+Browsers let a web page keep the screen on only over HTTPS. TouchDeck uses plain HTTP in your home network.
+
+**What you can do:** turn off the automatic screen lock while you fly ([how](USER_GUIDE.md#set-up-the-tablet)). If the
+tablet does sleep, it connects again by itself when you wake it.
+
+## One simulator at a time
+
+One TouchDeck works with one simulator, and all tablets show the same aircraft.
+
+**What you can do:** for a second simulator start TouchDeck on that PC too.
+
+## Other programs can move the same switches
+
+Hardware panels and add-ons can use the same switches. The last command wins, and the tablet shows the result.
+
+**What you can do:** if a switch jumps back, look for another program that moves it.
+
+## Windows warns at the first start
+
+TouchDeck is not signed, so Windows may say "Windows protected your PC".
+
+**What you can do:** follow the [user guide](USER_GUIDE.md#start).
