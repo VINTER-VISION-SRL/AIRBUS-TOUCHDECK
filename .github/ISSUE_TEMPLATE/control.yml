@@ -1,0 +1,34 @@
+name: A control is wrong or missing
+description: A switch, knob or light that does not match the aircraft
+labels: [mapping]
+body:
+  - type: dropdown
+    id: aircraft
+    attributes:
+      label: Aircraft
+      options: [A320neo (MSFS 2024), iniBuilds A340-300, iniBuilds A350-900, iniBuilds A350-1000]
+    validations:
+      required: true
+  - type: input
+    id: control
+    attributes:
+      label: Control
+      placeholder: Overhead, Elec, BAT 1
+    validations:
+      required: true
+  - type: dropdown
+    id: problem
+    attributes:
+      label: Problem
+      options:
+        - The aircraft does not move when I touch the tablet
+        - The tablet does not follow the aircraft
+        - It moves the wrong thing
+        - A light is wrong
+        - The control is missing
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else, for example the variable you saw in developer mode

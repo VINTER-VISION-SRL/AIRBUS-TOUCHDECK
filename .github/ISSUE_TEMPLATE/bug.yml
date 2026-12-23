@@ -1,0 +1,29 @@
+name: Something does not work
+description: A crash, a connection problem or a wrong display
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it again
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: TouchDeck 0.1.0, MSFS 2024 1.x, iniBuilds A350 1.x, iPad Air
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details panel
+      description: Tap the aircraft name on the tablet, then "Copy details". Paste the text here.
+      render: text

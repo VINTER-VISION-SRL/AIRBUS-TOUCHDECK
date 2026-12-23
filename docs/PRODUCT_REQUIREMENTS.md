@@ -11,31 +11,31 @@ from download to a working panel without editing a file or learning what a simul
 
 ## Aircraft in the first release
 
-| Aircraft | Adapter |
-|---|---|
+| Aircraft                                 | Adapter                |
+| ---------------------------------------- | ---------------------- |
 | Airbus A320neo that ships with MSFS 2024 | `config/aircraft/a320` |
-| iniBuilds A340-300 | `config/aircraft/a340` |
-| iniBuilds A350-900 | `config/aircraft/a350` |
-| iniBuilds A350-1000 | `config/aircraft/a350` |
+| iniBuilds A340-300                       | `config/aircraft/a340` |
+| iniBuilds A350-900                       | `config/aircraft/a350` |
+| iniBuilds A350-1000                      | `config/aircraft/a350` |
 
 Other Airbus types can be added as data, without touching the core. They are not part of the first release.
 
 ## Must
 
-| # | Requirement |
-|---|---|
-| R1 | A touch changes the real control in the aircraft, and the tablet shows the state the aircraft reports back |
-| R2 | A change made in the aircraft appears on every connected tablet without a touch |
-| R3 | The loaded aircraft is recognised by itself. If it is not, the user can pick a layout by hand after a warning |
-| R4 | A command meant for one aircraft is never sent to another |
-| R5 | A control without a known, working variable is marked unsupported. It never looks as if it worked |
-| R6 | Overhead, FCU, EFIS, pedestal, MCDU, ECAM, displays and flight controls are each one tap away |
-| R7 | Every control type can be used with a finger: toggle, selector, rotary with push and pull, guarded switch, lit button, momentary button, lever, read-only display |
-| R8 | The link recovers by itself after a network drop, a simulator restart, an aircraft reload, a TouchDeck restart and tablet sleep |
-| R9 | Messages say what is wrong and what to do next, in plain English |
-| R10 | Works on a local network with no internet, no account and no data leaving the network |
-| R11 | A simulator stand-in for development and tests that cannot be mistaken for the real simulator |
-| R12 | Every control has a tracked status: implemented, tested against the stand-in, verified in the simulator |
+| #   | Requirement                                                                                                                                                       |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1  | A touch changes the real control in the aircraft, and the tablet shows the state the aircraft reports back                                                        |
+| R2  | A change made in the aircraft appears on every connected tablet without a touch                                                                                   |
+| R3  | The loaded aircraft is recognised by itself. If it is not, the user can pick a layout by hand after a warning                                                     |
+| R4  | A command meant for one aircraft is never sent to another                                                                                                         |
+| R5  | A control without a known, working variable is marked unsupported. It never looks as if it worked                                                                 |
+| R6  | Overhead, FCU, EFIS, pedestal, MCDU, ECAM, displays and flight controls are each one tap away                                                                     |
+| R7  | Every control type can be used with a finger: toggle, selector, rotary with push and pull, guarded switch, lit button, momentary button, lever, read-only display |
+| R8  | The link recovers by itself after a network drop, a simulator restart, an aircraft reload, a TouchDeck restart and tablet sleep                                   |
+| R9  | Messages say what is wrong and what to do next, in plain English                                                                                                  |
+| R10 | Works on a local network with no internet, no account and no data leaving the network                                                                             |
+| R11 | A simulator stand-in for development and tests that cannot be mistaken for the real simulator                                                                     |
+| R12 | Every control has a tracked status: implemented, tested against the stand-in, verified in the simulator                                                           |
 
 ## Should
 
