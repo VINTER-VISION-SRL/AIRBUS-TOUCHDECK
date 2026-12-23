@@ -2,6 +2,8 @@ node_modules/
 dist/
 logs/
 reports/
+touchdeck.json
+.work/
 *.log
 .DS_Store
 Thumbs.db

@@ -3,7 +3,7 @@ import type { LogEntry } from '../shared/protocol.ts'
 
 const HISTORY = 300
 
-/** Structured log. Entries go to listeners (console, file, debug view); the last ones are kept for the debug view. */
+/** Structured log. Entries go to listeners (console, debug view); the last ones are kept for the debug view. */
 class Log extends EventEmitter<{ entry: [LogEntry] }> {
   readonly history: LogEntry[] = []
 

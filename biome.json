@@ -1,6 +1,11 @@
 {
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
   "files": {
-    "includes": ["**", "!dist", "!config/aircraft/*/controls.json", "!docs/research"]
+    "includes": ["**", "!dist", "!config/aircraft/*/controls.json", "!docs/research", "!docs/verification"]
   },
   "formatter": {
     "indentStyle": "space",
