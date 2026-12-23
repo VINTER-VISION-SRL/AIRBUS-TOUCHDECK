@@ -1,0 +1,349 @@
+import { EventEmitter } from 'node:events'
+import { isDeepStrictEqual } from 'node:util'
+import type { Bridge } from '../bridge/bridge.ts'
+import type { ConnectionState, ControlState, Detected, Op, ServerMessage } from '../shared/protocol.ts'
+import { type Aircraft, describeAircraft, detectAircraft } from './aircraft.ts'
+import { log } from './log.ts'
+import { CommandError, type Control, type SimAction } from './mapping.ts'
+
+/** Pause between two actions on the same control, so the aircraft sees every click. */
+const STEP_MS = 40
+/** How long the aircraft may take to show a requested position. */
+const CONFIRM_MS = 2_000
+/** After this long without a link the simulator counts as closed. */
+const RECONNECT_GRACE_MS = 10_000
+
+export interface Command {
+  epoch: number
+  id: string
+  op: Op
+  value?: string | number
+  count?: number
+}
+
+interface Job extends PromiseWithResolvers<boolean> {
+  op: Op
+  value: string | number | undefined
+  count: number
+}
+
+interface Pending extends PromiseWithResolvers<boolean> {
+  value: string | number
+  refs: string[]
+  timer: NodeJS.Timeout
+}
+
+type Status = Extract<ServerMessage, { type: 'status' }>
+
+// Looked up on each call so tests can replace the global timer.
+const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+const isAt = ({ def }: Control, actual: string | number | null | undefined, wanted: string | number) =>
+  typeof actual === 'number' && typeof wanted === 'number'
+    ? Math.abs(actual - wanted) < 0.51 * 10 ** -(def.value?.decimals ?? 4)
+    : actual === wanted
+
+/**
+ * Keeps the tablets and the simulator in step. The simulator is the only source of state: a command
+ * never changes what tablets show, only a value reported by the simulator does.
+ */
+export class Session extends EventEmitter<{ message: [ServerMessage] }> {
+  readonly aircraft: Aircraft[]
+  #bridge: Bridge
+  #status: Status = { type: 'status', state: 'DISCONNECTED', message: 'TouchDeck is not connected to the simulator.' }
+  #simulator: string | undefined
+  #detected: Detected | null = null
+  #active: Aircraft | null = null
+  #manual = false
+  /** Changes with every aircraft load, so a command can never reach an aircraft it was not meant for. */
+  #epoch = 0
+  #raw = new Map<string, number>()
+  #users = new Map<string, Control[]>()
+  #states: Record<string, ControlState> = {}
+  #lanes = new Map<string, Job[]>()
+  #pending = new Map<string, Pending>()
+  #grace: NodeJS.Timeout | undefined
+
+  constructor(bridge: Bridge, aircraft: Aircraft[]) {
+    super()
+    this.#bridge = bridge
+    this.aircraft = aircraft
+    bridge.on('connecting', () => {
+      if (this.#status.state === 'DISCONNECTED') this.#setStatus('CONNECTING', 'Connecting to the simulator…')
+    })
+    bridge.on('open', (simulator) => {
+      clearTimeout(this.#grace)
+      this.#simulator = simulator
+      this.#setStatus('CONNECTED', 'Connected. Load a flight to begin.')
+    })
+    bridge.on('closed', (info) => this.#onClosed(info))
+    bridge.on('aircraft', (detected) => this.#onAircraft(detected))
+    bridge.on('values', (values) => this.#onValues(values))
+    bridge.on('problem', (info) => this.#onProblem(info))
+  }
+
+  start() {
+    this.#bridge.start()
+  }
+
+  stop() {
+    clearTimeout(this.#grace)
+    this.#bridge.stop()
+    this.#cancel(new CommandError('NOT_READY', 'TouchDeck is closing'))
+    this.#setStatus('DISCONNECTED', 'TouchDeck is not connected to the simulator.')
+  }
+
+  /** Everything a tablet needs after it connects. */
+  snapshot(): ServerMessage[] {
+    return [this.#status, this.#aircraftMessage(), this.#stateMessage(this.#states, true)]
+  }
+
+  /**
+   * Resolves to true once the simulator reports the requested position, or to false when the control
+   * has no readable position. Rejects with a CommandError.
+   */
+  async command({ epoch, id, op, value, count = 1 }: Command): Promise<boolean> {
+    if (this.#status.state !== 'AIRCRAFT_READY') throw new CommandError('NOT_READY', 'No aircraft is ready')
+    if (epoch !== this.#epoch) throw new CommandError('STALE_AIRCRAFT', 'The aircraft has changed')
+    const control = this.#active?.controls.get(id)
+    if (!control) throw new CommandError('UNKNOWN_CONTROL', `This aircraft has no control "${id}"`)
+    control.plan(op, value, this.#expected(control)) // refuses a bad request before it is queued
+
+    const queue = this.#lanes.get(id)
+    const last = queue?.at(-1)
+    if (last?.op === op && op === 'set') {
+      last.value = value
+      return last.promise
+    }
+    if (last?.op === op && (op === 'inc' || op === 'dec')) {
+      last.count += count
+      return last.promise
+    }
+    const job: Job = { op, value, count, ...Promise.withResolvers<boolean>() }
+    if (queue) queue.push(job)
+    else {
+      const lane = [job]
+      this.#lanes.set(id, lane)
+      void this.#drain(control, lane)
+    }
+    return job.promise
+  }
+
+  /** Manual choice for an aircraft that was not recognised. Null returns to automatic detection. */
+  select(key: string | null) {
+    if (!this.#detected) throw new CommandError('NOT_READY', 'Load a flight first')
+    const known = detectAircraft(this.aircraft, this.#detected)
+    if (known) throw new CommandError('UNSUPPORTED', `The simulator reports ${known.name}, so it cannot be changed`)
+    if (key === null) return this.#unsupported(this.#detected)
+    const chosen = this.aircraft.find((a) => a.key === key)
+    if (!chosen) throw new CommandError('BAD_VALUE', `Unknown aircraft "${key}"`)
+    this.#load(chosen, true)
+  }
+
+  // --- simulator events ---
+
+  #onClosed({ wasOpen, reason }: { wasOpen: boolean; reason: string }) {
+    if (wasOpen) {
+      this.#cancel(new CommandError('NOT_READY', 'The connection to the simulator was lost'))
+      this.#setStatus('RECONNECTING', 'The connection to the simulator was lost. Reconnecting…', { reason })
+      clearTimeout(this.#grace)
+      this.#grace = setTimeout(() => this.#unavailable(reason), RECONNECT_GRACE_MS)
+    } else if (this.#status.state === 'CONNECTING') {
+      this.#unavailable(reason)
+    }
+  }
+
+  #unavailable(reason: string) {
+    this.#simulator = undefined
+    this.#detected = null
+    this.#unload()
+    this.#setStatus(
+      'SIMULATOR_UNAVAILABLE',
+      'MSFS is not connected. Start Microsoft Flight Simulator 2024; TouchDeck will connect by itself.',
+      { reason },
+    )
+  }
+
+  #onAircraft(detected: Detected | null) {
+    const reload = this.#manual && isDeepStrictEqual(detected, this.#detected)
+    this.#detected = detected
+    if (!detected) {
+      this.#unload()
+      return this.#setStatus('CONNECTED', 'Connected. Load a flight to begin.')
+    }
+    if (reload && this.#active) return this.#load(this.#active, true)
+    const found = detectAircraft(this.aircraft, detected)
+    if (found) this.#load(found, false)
+    else this.#unsupported(detected)
+  }
+
+  #unsupported(detected: Detected) {
+    this.#unload()
+    this.#setStatus('AIRCRAFT_UNSUPPORTED', `"${detected.title}" is not recognised, so its controls are switched off.`)
+  }
+
+  #load(aircraft: Aircraft, manual: boolean) {
+    this.#reset(aircraft, manual)
+    this.#setStatus('AIRCRAFT_LOADING', `Loading ${aircraft.name}…`, { aircraft: aircraft.key, manual })
+    this.#bridge.watch([...this.#users.keys()])
+  }
+
+  #unload() {
+    if (!this.#active) return
+    this.#reset(null, false)
+    this.#bridge.watch([])
+  }
+
+  #reset(aircraft: Aircraft | null, manual: boolean) {
+    this.#epoch++
+    this.#cancel(new CommandError('STALE_AIRCRAFT', 'The aircraft has changed'))
+    this.#active = aircraft
+    this.#manual = manual
+    this.#raw.clear()
+    this.#users.clear()
+    this.#states = {}
+    for (const control of aircraft?.controls.values() ?? []) {
+      this.#states[control.def.id] = control.state(this.#get)
+      for (const ref of control.refs) {
+        const users = this.#users.get(ref)
+        if (users) users.push(control)
+        else this.#users.set(ref, [control])
+      }
+    }
+    this.emit('message', this.#aircraftMessage())
+    this.emit('message', this.#stateMessage(this.#states, true))
+  }
+
+  #onValues(values: Record<string, number>) {
+    const touched = new Set<Control>()
+    for (const [ref, value] of Object.entries(values)) {
+      const users = this.#users.get(ref)
+      if (!users) continue
+      this.#raw.set(ref, value)
+      for (const control of users) touched.add(control)
+    }
+    if (!touched.size) return
+
+    const changed: Record<string, ControlState> = {}
+    for (const control of touched) {
+      const { id } = control.def
+      const next = control.state(this.#get)
+      if (!isDeepStrictEqual(this.#states[id], next)) {
+        this.#states[id] = next
+        changed[id] = next
+      }
+      const pending = this.#pending.get(id)
+      if (pending && isAt(control, next.value, pending.value)) this.#settle(id)?.resolve(true)
+    }
+    if (Object.keys(changed).length) this.emit('message', this.#stateMessage(changed, false))
+    if (this.#status.state === 'AIRCRAFT_LOADING') this.#setStatus('AIRCRAFT_READY', `${this.#active?.name} is ready.`)
+  }
+
+  #onProblem({ ref, message }: { ref?: string; message: string }) {
+    log.write('warn', 'simulator', message, ref ? { ref } : undefined)
+    if (!ref) return
+    for (const [id, pending] of this.#pending)
+      if (pending.refs.includes(ref)) this.#settle(id)?.reject(new CommandError('SIMULATOR_ERROR', message))
+  }
+
+  // --- commands ---
+
+  /** Position the control is heading for, which is ahead of the simulator while a command is on its way. */
+  #expected({ def }: Control) {
+    return this.#pending.get(def.id)?.value ?? this.#states[def.id]?.value ?? null
+  }
+
+  async #drain(control: Control, lane: Job[]) {
+    const epoch = this.#epoch
+    for (let job = lane.shift(); job; job = lane.shift()) {
+      try {
+        const sent = await this.#perform(control, job, epoch)
+        job.resolve(job.op === 'set' && control.readable ? this.#confirm(control, job.value ?? '', sent) : false)
+      } catch (error) {
+        job.reject(error)
+      }
+      await delay(STEP_MS)
+    }
+    if (this.#lanes.get(control.def.id) === lane) this.#lanes.delete(control.def.id)
+  }
+
+  async #perform(control: Control, { op, value, count }: Job, epoch: number): Promise<SimAction[]> {
+    const { id } = control.def
+    let actions: SimAction[] = []
+    for (let i = 0; i < count; i++) {
+      if (i) await delay(STEP_MS)
+      actions = control.plan(op, value, this.#expected(control))
+      for (const action of actions) {
+        // The aircraft may change during a pause; the rest must not reach the new one.
+        if (epoch !== this.#epoch) throw new CommandError('STALE_AIRCRAFT', 'The aircraft has changed')
+        if ('wait' in action) await delay(action.wait)
+        else this.#bridge.execute(action)
+      }
+    }
+    if (epoch !== this.#epoch) throw new CommandError('STALE_AIRCRAFT', 'The aircraft has changed')
+    log.write('debug', 'control', `${id} ${op}`, { ...(value !== undefined && { value }), count, sent: actions })
+    return actions
+  }
+
+  #confirm(control: Control, value: string | number, sent: SimAction[]): Promise<boolean> {
+    const { id, label } = control.def
+    const older = this.#pending.get(id)
+    if (!older && isAt(control, this.#states[id]?.value, value)) return Promise.resolve(true)
+    const next: Pending = {
+      ...Promise.withResolvers<boolean>(),
+      value,
+      refs: sent.flatMap((a) => ('ref' in a ? [a.ref] : [])),
+      timer: setTimeout(() => {
+        this.#pending.delete(id)
+        const actual = this.#states[id]?.value ?? null
+        if (isAt(control, actual, value)) return next.resolve(true)
+        log.write('warn', 'sync', `${id} did not move`, { wanted: value, actual })
+        next.reject(new CommandError('NO_RESPONSE', `${label} did not move. Is the simulator paused?`))
+      }, CONFIRM_MS),
+    }
+    if (older) {
+      clearTimeout(older.timer)
+      older.resolve(next.promise) // the last request decides
+    }
+    this.#pending.set(id, next)
+    return next.promise
+  }
+
+  #settle(id: string): Pending | undefined {
+    const pending = this.#pending.get(id)
+    clearTimeout(pending?.timer)
+    this.#pending.delete(id)
+    return pending
+  }
+
+  #cancel(error: CommandError) {
+    for (const lane of this.#lanes.values()) for (const job of lane.splice(0)) job.reject(error)
+    this.#lanes.clear()
+    for (const id of [...this.#pending.keys()]) this.#settle(id)?.reject(error)
+  }
+
+  // --- messages ---
+
+  #get = (ref: string) => this.#raw.get(ref)
+
+  #aircraftMessage(): ServerMessage {
+    const aircraft = this.#active && describeAircraft(this.#active, this.#manual)
+    return { type: 'aircraft', epoch: this.#epoch, aircraft }
+  }
+
+  #stateMessage(values: Record<string, ControlState>, full: boolean): ServerMessage {
+    return { type: 'state', epoch: this.#epoch, full, values }
+  }
+
+  #setStatus(state: ConnectionState, message: string, data?: Record<string, unknown>) {
+    this.#status = {
+      type: 'status',
+      state,
+      message,
+      ...(this.#simulator && { simulator: this.#simulator }),
+      ...(this.#detected && { detected: this.#detected }),
+    }
+    log.write('info', 'connection', `${state}: ${message}`, data)
+    this.emit('message', this.#status)
+  }
+}

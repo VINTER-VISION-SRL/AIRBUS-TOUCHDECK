@@ -57,6 +57,8 @@ export interface Control {
   def: ControlDef
   /** Every simulator variable this control needs to watch. */
   refs: string[]
+  /** The position or number can be read back, so a write can be confirmed. */
+  readable: boolean
   state(get: Get): ControlState
   /** Actions for an operation. Throws CommandError when it is not possible. */
   plan(op: Op, value: string | number | undefined, current: string | number | null): SimAction[]
@@ -202,6 +204,7 @@ function compile(raw: RawControl): Control {
   return {
     def,
     refs: [...refs],
+    readable: Boolean(read),
     state(get) {
       const n = read?.(get)
       const position = n === undefined ? null : states ? (states.find(([, r]) => same(r, n))?.[0] ?? null) : shown(n)
