@@ -30,6 +30,9 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run lint
       - run: npm run typecheck
+      # Fails when the tables of controls in docs do not match config/aircraft. Skipped while there is no aircraft.
+      - if: hashFiles('config/aircraft/**') != ''
+        run: node scripts/matrix.ts --check
       - run: npm test
       # Chrome is part of both runner images.
       - run: npm run test:ui
