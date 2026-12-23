@@ -10,7 +10,12 @@ exposes its cockpit, not for typing.
    {
      "family": "A330",
      "variants": [
-       { "key": "a330-200", "name": "A330-200", "match": [{ "title": "a330-200", "path": "a330" }] }
+       {
+         "key": "a330-200",
+         "name": "A330-200",
+         "match": [{ "title": "a330-200", "path": "a330" }],
+         "example": { "title": "A330-200 House", "path": "SimObjects\\Airplanes\\a330-200\\aircraft.cfg" }
+       }
      ],
      "pages": [{ "section": "overhead", "title": "Electrical", "panels": ["Elec"] }]
    }
@@ -18,7 +23,8 @@ exposes its cockpit, not for typing.
 
    `title` and `path` are case-insensitive regular expressions, tested against the aircraft title and the folder of its
    `aircraft.cfg`. All fields of a rule must match, one rule is enough. Exactly one variant in the whole application may
-   match an aircraft: if two do, TouchDeck selects neither.
+   match an aircraft: if two do, TouchDeck selects neither. `example` is a title and path the simulator really reports:
+   the mock simulator uses it, and a test checks that it is recognised.
 3. **Find the variables.** Start with the simulator's own developer mode (Behaviors window: hover a switch, press
    Ctrl+G). Write down for each control what changes when it is moved and what moves it. Do not copy files or code from
    the aircraft.

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { test } from 'node:test'
-import { buildFamily, describeAircraft, detectAircraft } from '../../src/core/aircraft.ts'
+import { buildFamily, describeAircraft, detectAircraft, loadAircraft } from '../../src/core/aircraft.ts'
 import type { RawControl } from '../../src/core/mapping.ts'
 
 const control = (id: string, extra = {}) =>
@@ -17,8 +18,13 @@ const control = (id: string, extra = {}) =>
 const family = {
   family: 'A350',
   variants: [
-    { key: 'a350-900', name: 'A350-900', match: [{ path: 'a350', title: '-900' }] },
-    { key: 'a350-1000', name: 'A350-1000', match: [{ path: 'a350', title: '-1000' }] },
+    { key: 'a350-900', name: 'A350-900', match: [{ path: 'a350', title: '-900' }], example: { title: '', path: '' } },
+    {
+      key: 'a350-1000',
+      name: 'A350-1000',
+      match: [{ path: 'a350', title: '-1000' }],
+      example: { title: '', path: '' },
+    },
   ],
   pages: [{ section: 'overhead' as const, title: 'ELEC', panels: ['ELEC'] }],
 }
@@ -55,4 +61,13 @@ test('reports duplicate controls and panels without a page', () => {
     /elec\.x: defined twice/,
   )
   assert.throws(() => buildFamily(family, { controls: [control('elec.x', { panel: 'APU' })] }), /no page shows.*APU/)
+})
+
+test('every shipped mapping loads and its example aircraft is detected as that variant only', () => {
+  for (const dir of ['test/fixtures/aircraft', 'config/aircraft'].filter((d) => existsSync(d))) {
+    const { aircraft, problems } = loadAircraft(dir)
+    assert.deepEqual(problems, [])
+    assert.ok(aircraft.length > 0, dir)
+    for (const a of aircraft) assert.equal(detectAircraft(aircraft, a.example)?.key, a.key)
+  }
 })

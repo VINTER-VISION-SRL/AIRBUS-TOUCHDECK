@@ -8,7 +8,7 @@ type MatchRule = Partial<Record<keyof Detected, string>>
 
 interface FamilyFile {
   family: string
-  variants: { key: string; name: string; match: MatchRule[] }[]
+  variants: { key: string; name: string; match: MatchRule[]; example: Detected }[]
   pages: Page[]
 }
 
@@ -25,6 +25,8 @@ export interface Aircraft {
   name: string
   family: string
   pages: Page[]
+  /** What the simulator reports for this aircraft. The mock simulator presents itself with it. */
+  example: Detected
   controls: Map<string, Control>
   matches(detected: Detected): boolean
 }
@@ -54,7 +56,7 @@ export function loadAircraft(dir: string): { aircraft: Aircraft[]; problems: str
 export function buildFamily(file: FamilyFile, { controls, mcdu }: ControlsFile): Aircraft[] {
   const raw: FamilyControl[] = [...controls, ...(mcdu ? expandMcdu(mcdu) : [])]
   const panels = new Set(file.pages.flatMap((p) => p.panels.map((panel) => `${p.section}/${panel}`)))
-  return file.variants.map(({ key, name, match }) => {
+  return file.variants.map(({ key, name, match, example }) => {
     const compiled = new Map<string, Control>()
     for (const c of raw) {
       if (c.only && !c.only.includes(key)) continue
@@ -73,6 +75,7 @@ export function buildFamily(file: FamilyFile, { controls, mcdu }: ControlsFile):
       name,
       family: file.family,
       pages: file.pages,
+      example,
       controls: compiled,
       matches: (detected) =>
         rules.some((rule) => rule.length > 0 && rule.every(({ field, re }) => re.test(detected[field]))),

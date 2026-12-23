@@ -50,11 +50,19 @@ const controls = [
 const pages = [{ section: 'overhead' as const, title: 'P', panels: ['P'] }]
 const fleet = [
   ...buildFamily(
-    { family: 'A320', variants: [{ key: 'a320', name: 'A320neo', match: [{ path: 'a320' }] }], pages },
+    {
+      family: 'A320',
+      variants: [{ key: 'a320', name: 'A320neo', match: [{ path: 'a320' }], example: { title: '', path: 'a320' } }],
+      pages,
+    },
     { controls },
   ),
   ...buildFamily(
-    { family: 'A350', variants: [{ key: 'a350', name: 'A350-900', match: [{ path: 'a350' }] }], pages },
+    {
+      family: 'A350',
+      variants: [{ key: 'a350', name: 'A350-900', match: [{ path: 'a350' }], example: { title: '', path: 'a350' } }],
+      pages,
+    },
     { controls },
   ),
 ]

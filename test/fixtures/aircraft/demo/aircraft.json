@@ -1,8 +1,18 @@
 {
   "family": "Demo",
   "variants": [
-    { "key": "demo-1", "name": "Demo One", "match": [{ "title": "^TouchDeck Demo One$" }] },
-    { "key": "demo-2", "name": "Demo Two", "match": [{ "title": "^TouchDeck Demo Two$" }] }
+    {
+      "key": "demo-1",
+      "name": "Demo One",
+      "match": [{ "title": "^TouchDeck Demo One$" }],
+      "example": { "title": "TouchDeck Demo One", "path": "SimObjects\\Airplanes\\touchdeck-demo\\aircraft.cfg" }
+    },
+    {
+      "key": "demo-2",
+      "name": "Demo Two",
+      "match": [{ "title": "^TouchDeck Demo Two$" }],
+      "example": { "title": "TouchDeck Demo Two", "path": "SimObjects\\Airplanes\\touchdeck-demo\\aircraft.cfg" }
+    }
   ],
   "pages": [
     { "section": "overhead", "title": "Elec", "panels": ["ELEC", "APU"] },
