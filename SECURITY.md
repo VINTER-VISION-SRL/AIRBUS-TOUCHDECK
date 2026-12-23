@@ -1,0 +1,37 @@
+# Security
+
+TouchDeck is made for a home network, not for the internet.
+
+## What it trusts
+
+Everyone on your local network. There is no account and no password, and the connection is not encrypted. Whoever can
+open the page can operate the aircraft in your simulator and read the TouchDeck log, which holds the network addresses
+of the tablets. Do not use TouchDeck on a public network.
+
+TouchDeck listens on port 8320, or the port you choose, at every network address of the PC. **Do not forward
+or open this port in your router and do not publish it through a tunnel.** The checks below stop web pages, not people:
+an open port gives everyone on the internet the same access as your own tablet.
+
+## What it checks
+
+| Check                                                                                                                                                                                  | Why                                                                                                                          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| The `Host` header must be `localhost`, an IP address or the name of this PC.                                                                                                           | A web page on the internet can point its own name at your PC (DNS rebinding).                                                |
+| The `Origin` header of a WebSocket must be the address of the TouchDeck page.                                                                                                          | Browsers let any web page open a WebSocket to any address. Without this check a page you visit could operate your simulator. |
+| Only `GET` and `HEAD` requests are served. The tablet page is read into memory at start and served from there.                                                                         | No request can read or change another file on the PC.                                                                        |
+| A message may have at most 4096 bytes, a connection may send at most 200 per second, and every field must have the right type and size.                                                | One faulty tablet cannot flood the PC. The number of connections is not limited.                                             |
+| A command names a control and an operation, never a variable of the simulator. The loaded aircraft must have that control in `config/aircraft`, and the control must accept the value. | A tablet can only do what the panels offer.                                                                                  |
+| A tablet is disconnected when it misses a ping (every 10 seconds) or when more than 1 MB waits for it. The buttons it held down are then released.                                     | A tablet that fell asleep cannot keep a button pressed or fill the memory.                                                   |
+| The page carries a `Content-Security-Policy`.                                                                                                                                          | It loads everything from TouchDeck, talks only to TouchDeck and cannot be shown inside another web page.                     |
+
+## What it never does
+
+- It has no accounts and asks for no personal data.
+- It sends nothing to the internet: no telemetry, no update check. It connects only to the simulator, on this PC or on
+  the PC you name with `--sim-host`.
+
+## Report a security problem
+
+Please do not open a public issue. Use the private form on GitHub:
+<https://github.com/VINTER-VISION-SRL/AIRBUS-TOUCHDECK/security/advisories/new>. Say which version you use, what you did
+and what happened.

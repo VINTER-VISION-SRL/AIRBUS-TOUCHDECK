@@ -1,27 +1,11 @@
 import assert from 'node:assert/strict'
-import { EventEmitter } from 'node:events'
 import { type TestContext, test } from 'node:test'
 import { setImmediate as flush } from 'node:timers/promises'
-import type { Bridge, BridgeEvents } from '../../src/bridge/bridge.ts'
 import { buildFamily } from '../../src/core/aircraft.ts'
 import type { RawControl } from '../../src/core/mapping.ts'
 import { type Command, Session } from '../../src/core/session.ts'
 import type { ServerMessage } from '../../src/shared/protocol.ts'
-
-class FakeBridge extends EventEmitter<BridgeEvents> implements Bridge {
-  sent: string[] = []
-  watched: string[] = []
-  start() {
-    this.emit('connecting')
-  }
-  stop() {}
-  watch(refs: string[]) {
-    this.watched = refs
-  }
-  execute({ ref, value }: { ref: string; value?: number }) {
-    this.sent.push(value === undefined ? ref : `${ref}=${value}`)
-  }
-}
+import { FakeBridge } from '../helpers/fake-bridge.ts'
 
 const place = { section: 'overhead', panel: 'P', confidence: 'high' } as const
 const onOff = { OFF: 0, ON: 1 }
