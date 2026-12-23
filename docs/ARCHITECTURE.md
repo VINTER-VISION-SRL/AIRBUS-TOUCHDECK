@@ -36,7 +36,8 @@ gets one `state` message with only the controls that changed.
 
 ## Aircraft adapters
 
-`config/aircraft/<family>/aircraft.json` holds the variants, how to recognise them and the page layout.
+`config/aircraft/<family>/aircraft.json` holds the variants, how to recognise them, one example of what the simulator
+reports for each, and the page layout.
 `config/aircraft/<family>/controls.json` holds the controls. The format is described in [CONTROL_MODEL.md](CONTROL_MODEL.md),
 and adding a family in [ADDING_AIRCRAFT.md](ADDING_AIRCRAFT.md).
 
@@ -66,15 +67,17 @@ The tablet adds one state of its own, "no link to the TouchDeck server", which t
 
 ## Server (`src/server`)
 
-- `main.ts` reads the options, loads the adapters, and wires bridge, session and gateway together.
+- `main.ts` loads the adapters and wires bridge, session and gateway together.
+- `options.ts` reads the command line and `touchdeck.json`.
 - `gateway.ts` serves the built UI, the `/connect` page with QR codes, and the WebSocket at `/ws`.
+- `messages.ts` checks every message from a tablet before anything else sees it.
 - `network.ts` lists the addresses a tablet can use and decides which `Host` names are accepted.
 - Every `Session` message goes to every tablet. A new tablet first gets `hello`, then `session.snapshot()`.
 - Buttons that a tablet holds down (`press` without `release`) are released when that tablet disconnects.
 - Log entries go only to tablets that asked for them (`debug {on: true}`).
 
 Default port: **8320**. Options: `--port`, `--mock [variant]`, `--sim-host`, `--sim-port`, `--debug`, `--no-open`,
-`--verify`, `--help`. The same names work in an optional `touchdeck.json` beside the program.
+`--verify`, `--help`, `--version`. The same names work in an optional `touchdeck.json` beside the program.
 
 ### Trust boundary
 
@@ -87,6 +90,13 @@ cannot reach the simulator through the user's browser), message size and rate, a
 `--mock` starts a small server that speaks the SimConnect wire protocol on 127.0.0.1 and points the real bridge at it.
 The app therefore runs the same code with the mock as with the simulator. The mock announces itself, `hello.mode` is
 `mock`, and the tablet shows a permanent MOCK SIMULATOR banner. Mock results never count as simulator verification.
+
+## Windows package
+
+`npm run package` builds a folder that runs without installing anything: the official, unmodified `node.exe`, the
+TypeScript sources, `config/`, the built tablet page, the runtime dependencies in their own `node_modules`, the licences
+and `TouchDeck.cmd`. Nothing is compiled or bundled into the program, so a user can read and correct every file, and the
+LGPL library stays replaceable. See [LICENSE_DECISION.md](LICENSE_DECISION.md).
 
 ## Decisions
 
