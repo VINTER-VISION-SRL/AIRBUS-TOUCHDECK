@@ -1,0 +1,1073 @@
+@font-face {
+  font-family: B612;
+  font-weight: 400;
+  font-display: block;
+  src: url("../../node_modules/@fontsource/b612/files/b612-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: B612;
+  font-weight: 700;
+  font-display: block;
+  src: url("../../node_modules/@fontsource/b612/files/b612-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "B612 Mono";
+  font-weight: 400;
+  font-display: block;
+  src: url("../../node_modules/@fontsource/b612-mono/files/b612-mono-latin-400-normal.woff2") format("woff2");
+}
+
+/* Tokens */
+
+:root {
+  --panel: #4f6373;
+  --well: #2c3943;
+  --legend: #f3f6f4;
+  --cap: #12171b;
+  --blue: #6fd0ff;
+  --green: #5be37a;
+  --amber: #ffb02e;
+  --red: #ff5a4d;
+  --white: #f7f7f0;
+  --digits: #ffd591;
+
+  /* Mixed from the tokens above, so that night needs no second set. */
+  --line: color-mix(in srgb, var(--legend) 62%, var(--panel));
+  --metal: color-mix(in srgb, var(--legend) 72%, var(--panel));
+  --edge: color-mix(in srgb, var(--legend) 26%, var(--cap));
+  --touch: 48px;
+  --move: 0.15s;
+  --press: translateY(0.12em) scale(0.97);
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --move: 0s;
+    --press: none;
+  }
+}
+:root[data-night] {
+  --panel: #1b242c;
+  --well: #0d1318;
+  --legend: #f0c98a;
+  --cap: #07090b;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--well);
+  color: var(--legend);
+  font:
+    400 1rem / 1.35 B612,
+    system-ui,
+    sans-serif;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ol {
+  margin: 0;
+  padding: 0;
+}
+button,
+select {
+  min-width: var(--touch);
+  min-height: var(--touch);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+}
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 3px solid var(--digits);
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+/* Shell */
+
+.app {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template:
+    "mock mock mock" auto
+    "rail bar bar" 3rem
+    "rail pager details" minmax(0, 1fr)
+    / 5.5rem minmax(0, 1fr) auto;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overflow: hidden;
+}
+.mock,
+.rail,
+.bar,
+.pager,
+.overlay {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: pan-x pan-y;
+}
+
+.mock {
+  grid-area: mock;
+  background: repeating-linear-gradient(135deg, var(--amber) 0 0.75rem, var(--cap) 0.75rem 1.5rem);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+.mock span {
+  display: inline-block;
+  padding: 0 1.25rem;
+  background: var(--cap);
+  color: var(--amber);
+}
+
+.rail {
+  grid-area: rail;
+  display: grid;
+  grid-auto-rows: 1fr;
+}
+.rail button {
+  border-left: 0.3rem solid transparent;
+  padding-right: 0.3rem;
+  font-weight: 700;
+}
+.rail [aria-current] {
+  border-color: var(--legend);
+  background: var(--panel);
+}
+
+.bar {
+  grid-area: bar;
+  display: flex;
+  gap: 0.5rem;
+}
+.tabs {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* The row fades out where more tabs follow. */
+  mask-image: linear-gradient(to left, transparent, #000 2rem);
+}
+/* The last tab stands clear of the fade. */
+.tabs::after {
+  content: "";
+  flex: none;
+  width: 2rem;
+}
+.tabs > * {
+  flex: none;
+  padding: 0 1.1rem;
+  border-top: 0.2rem solid transparent;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 2.7rem;
+}
+.tabs button {
+  padding-bottom: 0.2rem;
+}
+.tabs h1,
+.tabs [aria-current] {
+  background: var(--panel);
+}
+.tabs [aria-current] {
+  border-color: var(--legend);
+}
+.bar > button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.9rem;
+  white-space: nowrap;
+}
+.aircraft .name {
+  font-weight: 700;
+}
+.aircraft .state {
+  color: var(--amber);
+}
+.night .state {
+  min-width: 2rem;
+  text-align: left;
+}
+.aircraft[data-ready] .state {
+  color: var(--green);
+}
+
+.pager {
+  grid-area: pager;
+  display: flex;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  background: var(--panel);
+}
+.pager::-webkit-scrollbar,
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.overlay {
+  z-index: 2;
+  grid-area: pager;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  overflow: auto;
+  /* Pages can be turned under a message. */
+  pointer-events: none;
+}
+.overlay[data-on] {
+  background: color-mix(in srgb, var(--well) 74%, transparent);
+}
+.message {
+  pointer-events: auto;
+  display: grid;
+  gap: 1rem;
+  max-width: 40rem;
+  padding: 1.5rem 1.75rem;
+  border: 2px solid var(--line);
+  background: var(--well);
+  font-size: 1.1875rem;
+}
+.overlay button,
+.details button {
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.3rem;
+  background: var(--cap);
+  color: var(--white);
+  font-weight: 700;
+}
+.overlay button {
+  min-height: 4rem;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.5rem;
+}
+.choices button {
+  padding-inline: 0.5rem;
+  text-wrap: balance;
+}
+
+.toasts {
+  z-index: 3;
+  grid-area: pager;
+  place-self: end center;
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+  /* The empty box lies over the controls at the lower edge of the page. */
+  pointer-events: none;
+}
+.toasts button {
+  pointer-events: auto;
+  max-width: 38rem;
+  padding: 0.75rem 1.25rem;
+  border-left: 0.5rem solid var(--amber);
+  background: var(--cap);
+  color: var(--white);
+  font-size: 1.125rem;
+  text-align: left;
+}
+
+/* Pages and panels. From here on everything is in em: `pages.ts` sets the font size of each page. */
+
+.page {
+  flex: 0 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: stretch;
+  gap: 0.5em;
+  padding: 0.4em 0.6em 0.6em;
+  overflow: hidden auto;
+  contain: strict;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+/* Set by `pages.ts` when even the smallest text is too large. The lower edge fades to show that there is more. */
+.page[data-scrolls] {
+  padding-bottom: 2rem;
+  -webkit-mask-image: linear-gradient(to top, transparent, #000 2rem);
+  mask-image: linear-gradient(to top, transparent, #000 2rem);
+}
+.panel {
+  flex: var(--grow, 1) 1 auto;
+  display: grid;
+  min-inline-size: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.1em 0.4em 0.4em;
+  border: 2px solid var(--line);
+  border-radius: 0.25em;
+}
+legend {
+  margin-inline: auto;
+  padding: 0 0.6em;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+legend small {
+  margin-left: 0.8em;
+  font-size: 1em;
+  font-weight: 400;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  place-content: space-evenly;
+  align-items: end;
+  gap: 0.5em 0.4em;
+}
+
+/* Controls: name, body, state in words */
+
+.control {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3em;
+  min-width: 4.8em;
+  padding: 0.25em 0;
+  border-radius: 0.3em;
+  line-height: 1.15;
+  text-align: center;
+}
+.label {
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: pre;
+}
+.word {
+  min-height: 1.15em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.word::after {
+  content: attr(data-texts);
+  display: block;
+  white-space: pre;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+[data-capability="UNSUPPORTED"] > :not(.label, .word) {
+  opacity: 0.45;
+}
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4em;
+}
+.claims {
+  touch-action: none;
+}
+/* Otherwise nobody could scroll past a knob or a lever without turning it. Taps still work. */
+[data-scrolls] .claims:not(button) {
+  touch-action: pan-y;
+}
+.blank {
+  display: none;
+}
+[data-blank] .blank {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: repeating-linear-gradient(
+    135deg,
+    var(--cap) 0 0.5em,
+    color-mix(in srgb, var(--cap) 82%, var(--white)) 0.5em 0.6em
+  );
+  color: var(--white);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+[data-waiting]::after {
+  content: "…";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: 0 0.4em 0.3em;
+  border-radius: 0.6em;
+  background: var(--cap);
+  color: var(--white);
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* The lit pushbutton */
+
+.cap {
+  position: relative;
+  display: grid;
+  grid-auto-rows: 1fr;
+  place-items: center;
+  min-width: 4.4em;
+  min-height: 3.3em;
+  padding: 0.15em 0.25em;
+  overflow: hidden;
+  border: 0.14em solid var(--edge);
+  border-radius: 0.3em;
+  background: var(--cap);
+  color: var(--white);
+}
+.light {
+  color: color-mix(in srgb, var(--light) 27%, var(--cap));
+  font-weight: 700;
+  line-height: 1.05;
+}
+.light:first-child:not(:has(+ .light)) {
+  grid-row: 2;
+}
+.light[data-lit] {
+  color: var(--light);
+  text-shadow: 0 0 0.6em color-mix(in srgb, var(--light) 65%, transparent);
+}
+.light[data-colour="red"] {
+  --light: var(--red);
+}
+.light[data-colour="amber"] {
+  --light: var(--amber);
+}
+.light[data-colour="green"] {
+  --light: var(--green);
+}
+.light[data-colour="blue"] {
+  --light: var(--blue);
+}
+.light[data-colour="white"] {
+  --light: var(--white);
+}
+.key {
+  display: grid;
+  place-items: center;
+  min-width: max(3.4em, var(--touch));
+  min-height: max(2.6em, var(--touch));
+  border: 0.14em solid var(--edge);
+  border-radius: 0.3em;
+  background: var(--cap);
+  color: var(--white);
+  font-weight: 700;
+}
+
+/* Windows */
+
+.readout {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  column-gap: 0.5em;
+  padding: 0.25em 0.5em;
+  border: 0.14em solid var(--edge);
+  border-radius: 0.2em;
+  background: var(--cap);
+}
+.digits {
+  grid-column: 1 / -1;
+  min-width: calc(var(--chars) * 1ch);
+  color: var(--digits);
+  font:
+    400 1.6em / 1.1 "B612 Mono",
+    monospace;
+  text-align: right;
+  white-space: pre;
+}
+/* The point stands at the left of its cell in B612 Mono. */
+.point {
+  margin-inline: -0.03em -0.36em;
+}
+.asked {
+  grid-area: 2 / 1;
+  min-width: calc(var(--chars) * 1ch);
+  min-height: 1.15em;
+  color: color-mix(in srgb, var(--digits) 65%, var(--cap));
+  font:
+    400 1em / 1.15 "B612 Mono",
+    monospace;
+}
+.readout .word {
+  grid-area: 2 / 2;
+  color: var(--white);
+  text-align: right;
+  text-transform: none;
+}
+
+/* Switches */
+
+.switch {
+  display: grid;
+  grid-template-columns: max(2.6em, var(--touch)) auto;
+  grid-auto-rows: max(2.5em, var(--touch));
+}
+.bat {
+  position: relative;
+  grid-row: 1 / span var(--count);
+}
+.bat::before,
+.bat::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+}
+.bat::before {
+  inset-block: 0.35em;
+  width: 1.1em;
+  border: 0.12em solid var(--edge);
+  border-radius: 0.6em;
+  background: var(--cap);
+}
+.bat::after {
+  top: calc((var(--row) + 0.5) * 100% / var(--count) - 0.8em);
+  width: 1.9em;
+  height: 1.6em;
+  border-radius: 0.35em;
+  background: linear-gradient(var(--metal) 42%, var(--cap) 42% 58%, var(--metal) 58%);
+  transition: top var(--move);
+}
+.bat .blank {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  padding: 0.2em;
+  translate: -50% -50%;
+}
+.name[role="radio"],
+.mark {
+  display: grid;
+  align-content: center;
+  text-transform: uppercase;
+  white-space: pre;
+}
+.switch .name {
+  padding: 0 0.3em 0 0.5em;
+  border-left: 0.2em solid transparent;
+  text-align: left;
+}
+.switch .name[aria-checked="true"] {
+  border-color: var(--legend);
+}
+.bat:active::after,
+.name:active {
+  filter: brightness(1.35);
+}
+
+/* Knobs */
+
+.arc {
+  position: relative;
+}
+.arc .name {
+  position: absolute;
+  justify-items: center;
+  min-width: max(2.4em, var(--touch));
+  min-height: max(2.4em, var(--touch));
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+.arc .name[aria-checked="true"] {
+  /* Not in one line, because Safari knows no thickness there. */
+  text-decoration-line: underline;
+  text-decoration-thickness: 0.14em;
+  text-underline-offset: 0.25em;
+}
+.dial {
+  position: absolute;
+  top: var(--middle);
+  left: 50%;
+  width: var(--size);
+  height: var(--size);
+  border: 0.14em solid var(--edge);
+  border-radius: 50%;
+  background: var(--cap);
+  translate: -50% -50%;
+}
+.pointer {
+  position: absolute;
+  inset: 0;
+  rotate: var(--angle);
+  transition: rotate var(--move);
+}
+.pointer::before {
+  content: "";
+  position: absolute;
+  inset: 3% 34% 8%;
+  clip-path: polygon(50% 0, 100% 20%, 100% 100%, 0 100%, 0 20%);
+  background: linear-gradient(90deg, var(--metal) 40%, var(--cap) 40% 60%, var(--metal) 60%);
+}
+.pointer.ghost {
+  rotate: var(--ghost);
+  opacity: 0;
+}
+[data-dragging] .ghost {
+  opacity: 0.45;
+}
+.dial .blank {
+  border-radius: 50%;
+}
+.grips {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+}
+.grips .keys {
+  display: grid;
+  gap: 0.4em;
+}
+.knob {
+  position: relative;
+  width: max(6em, 100px);
+  height: max(6em, 100px);
+  border-radius: 50%;
+}
+.knob::before,
+.knob::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.knob::before {
+  background: repeating-conic-gradient(var(--metal) 0 6deg, var(--cap) 6deg 9deg);
+  rotate: var(--turn);
+}
+.knob::after {
+  inset: 9%;
+  /* The line between the halves to tap. In per cent it would vanish at some sizes. */
+  background: linear-gradient(
+    var(--cap) calc(50% - 1px),
+    var(--edge) calc(50% - 1px) calc(50% + 1px),
+    var(--cap) calc(50% + 1px)
+  );
+}
+.plus,
+.minus {
+  --bar: linear-gradient(var(--white) 0 0) center / 100% 0.2em no-repeat;
+  background: var(--bar);
+  width: 1.1em;
+  height: 1.1em;
+}
+.plus {
+  background:
+    var(--bar),
+    linear-gradient(var(--white) 0 0) center / 0.2em 100% no-repeat;
+}
+.knob > * {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  translate: -50% -50%;
+}
+:is(.knob, .dial, .bat, .slot) > * {
+  pointer-events: none;
+}
+.knob .plus {
+  top: 29%;
+}
+.knob .minus {
+  top: 71%;
+}
+.knob:active::after {
+  inset: 11%;
+}
+.list {
+  display: flex;
+  gap: 0.3em;
+}
+.list select {
+  min-width: 6em;
+  padding: 0 0.6em;
+  border: 0.14em solid var(--edge);
+  border-radius: 0.2em;
+  background: var(--cap);
+  color: var(--digits);
+  font-size: 1.1em;
+  text-align: center;
+  text-align-last: center;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Levers */
+
+.slot {
+  --row: max(2.5em, var(--touch));
+  position: relative;
+  display: grid;
+  grid-template-rows: repeat(var(--rows), var(--row));
+  min-width: 7em;
+  padding: 0 0.4em 0 4em;
+}
+.slot::before {
+  content: "";
+  position: absolute;
+  inset-block: calc(var(--row) / 2 - 0.6em);
+  left: 1.4em;
+  width: 0.8em;
+  border: 0.12em solid var(--edge);
+  border-radius: 0.4em;
+  background: var(--cap);
+}
+.mark {
+  position: relative;
+  text-align: left;
+}
+.mark::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -1.1em;
+  width: 0.7em;
+  height: 0.14em;
+  background: var(--line);
+}
+.scale .mark:nth-child(2) {
+  grid-row: 3;
+}
+.scale .mark:nth-child(3) {
+  grid-row: 5;
+}
+.handle {
+  position: absolute;
+  top: calc(var(--at) * (100% - var(--row)));
+  left: 0.3em;
+  display: grid;
+  align-items: center;
+  width: 3em;
+  height: var(--row);
+  transition: top var(--move);
+}
+.handle::before {
+  content: "";
+  height: 1.5em;
+  border-radius: 0.35em;
+  background: linear-gradient(var(--metal) 42%, var(--cap) 42% 58%, var(--metal) 58%);
+}
+.handle.ghost {
+  opacity: 0.45;
+  transition: none;
+}
+.slot .blank {
+  inset: auto auto auto 0.2em;
+  top: 50%;
+  padding: 0.3em;
+  translate: 0 -50%;
+}
+
+/* Guards */
+
+.guard {
+  position: relative;
+}
+.cover {
+  position: absolute;
+  /* From just above the body, which has a gap to the name if there is one, down to the line of words. */
+  inset: calc(0.05em + var(--lines) * 1.15em + min(var(--lines), 1) * 0.3em) 0 1.4em;
+}
+/* Only the picture moves. A cover that is still falling takes a tap like a closed one. */
+.cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 0.2em solid color-mix(in srgb, var(--red) 75%, var(--cap));
+  border-radius: 0.4em;
+  /* Light enough to read a red FIRE light and the names of the positions through it. */
+  background: color-mix(in srgb, var(--red) 15%, transparent);
+  transform-origin: top;
+  transition: transform var(--move);
+}
+[data-open] .cover {
+  pointer-events: none;
+}
+[data-quiet] [data-capability="WRITE"] + .cover {
+  bottom: 0;
+}
+[data-open] .cover::before {
+  transform: perspective(20em) rotateX(82deg);
+}
+.cover:active::before {
+  background: color-mix(in srgb, var(--red) 35%, transparent);
+}
+
+/* MCDU */
+
+.mcdu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8em;
+}
+.half {
+  flex: 1 1 22em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+}
+.pad {
+  display: grid;
+  gap: 0.2em;
+}
+.pad .control {
+  min-width: 0;
+  padding: 0;
+  align-items: stretch;
+}
+.pad .cap {
+  min-width: 0;
+  min-height: max(2.5em, var(--touch));
+  flex: 1;
+}
+.pad .word {
+  display: none;
+}
+.mcdu .button[data-capability="UNSUPPORTED"] .cap {
+  background-image: linear-gradient(
+    to bottom right,
+    transparent calc(50% - 1px),
+    currentColor calc(50% - 1px) calc(50% + 1px),
+    transparent calc(50% + 1px)
+  );
+}
+.screen {
+  flex: 1;
+  display: grid;
+  grid-template-columns: max(3em, var(--touch)) 1fr max(3em, var(--touch));
+  gap: 0.4em;
+}
+.glass {
+  grid-column: 2;
+  display: grid;
+  place-content: center;
+  padding: 1em;
+  border: 0.14em solid var(--edge);
+  border-radius: 0.3em;
+  background: var(--cap);
+  color: var(--white);
+  text-align: center;
+}
+.row {
+  display: flex;
+  gap: 0.6em;
+}
+.numbers {
+  flex: 3;
+  grid-template-columns: repeat(3, 1fr);
+}
+.arrows {
+  flex: 2;
+  grid-template-columns: repeat(2, 1fr);
+}
+.arrows .label {
+  display: none;
+}
+.arrows .cap::before {
+  content: "";
+  width: 0.7em;
+  height: 0.7em;
+  border: solid;
+  border-width: 0.18em 0.18em 0 0;
+}
+[data-key="LEFT"] .cap::before {
+  rotate: -135deg;
+}
+[data-key="UP"] .cap::before {
+  rotate: -45deg;
+}
+[data-key="DOWN"] .cap::before {
+  rotate: 135deg;
+}
+[data-key="RIGHT"] .cap::before {
+  rotate: 45deg;
+}
+.functions {
+  grid-template-columns: repeat(6, 1fr);
+}
+.functions .label {
+  font-size: max(0.85em, 14px);
+}
+.letters {
+  flex: 1;
+  grid-template-columns: repeat(5, 1fr);
+}
+
+/* Details */
+
+.details {
+  grid-area: details;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 22rem;
+  padding: 0.75rem;
+  overflow-y: auto;
+  border-left: 2px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.details header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.details h2 {
+  flex: 1;
+  font-size: 1.25rem;
+}
+.details h3 {
+  font-size: 1rem;
+}
+.details dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 0.75rem;
+  font-size: 0.875rem;
+}
+.details dt {
+  font-weight: 700;
+}
+.details .choices p {
+  grid-column: 1 / -1;
+}
+.details [aria-pressed="true"] {
+  border-color: var(--green);
+}
+.log {
+  flex: 1 0 12rem;
+  overflow-y: auto;
+  padding: 0.5rem;
+  background: var(--cap);
+  color: var(--white);
+  font:
+    0.75rem / 1.4 "B612 Mono",
+    monospace;
+  list-style: none;
+}
+.log [data-level="warn"] {
+  color: var(--amber);
+}
+.log [data-level="error"] {
+  color: var(--red);
+}
+.details textarea {
+  position: absolute;
+  opacity: 0;
+}
+
+/* The page on the PC with the addresses */
+
+.connect {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem;
+}
+.connect h1 {
+  margin-bottom: 1.5rem;
+  font-size: 2rem;
+  line-height: 1.15;
+}
+.connect ol {
+  display: grid;
+  gap: 2rem;
+  padding-left: 2.25rem;
+  font-size: 1.125rem;
+}
+.connect li::marker {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.connect li {
+  padding-left: 0.5rem;
+}
+.connect h2 {
+  font-size: 1.25rem;
+  line-height: 1.6;
+}
+.addresses {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+.addresses a {
+  display: grid;
+  gap: 0.5rem;
+  color: inherit;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.addresses a:first-child {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.addresses svg {
+  width: 8.5rem;
+  max-width: 100%;
+  background: #fff;
+}
+.addresses a:first-child svg {
+  width: 19rem;
+}
+
+/* States. They come last, because each of them wins over the look of the thing itself. */
+
+:root [hidden] {
+  display: none;
+}
+.rail button:disabled {
+  opacity: 0.4;
+}
+.bar > button:active,
+.rail button:active,
+.tabs button:active {
+  background: color-mix(in srgb, var(--panel) 60%, var(--well));
+}
+.overlay button:active,
+.details button:active {
+  border-color: var(--white);
+}
+.key:active,
+:is(button.control:not([aria-disabled]):active, [data-held]) .cap {
+  border-color: var(--metal);
+  transform: var(--press);
+}
+[data-quiet] [data-capability="WRITE"] .word,
+.mcdu .button[data-capability="UNSUPPORTED"] .word {
+  display: none;
+}
+/* The line of words that a silent key does not have, with the gap above it. */
+[data-lifted] {
+  margin-bottom: 1.45em;
+}

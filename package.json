@@ -20,9 +20,12 @@
     "typecheck": "tsc",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "test": "node --test 'test/{unit,integration}/**/*.test.ts'",
-    "test:e2e": "npm run -s build:ui && node --test 'test/e2e/**/*.test.ts'",
-    "check": "npm run -s lint && npm run -s typecheck && npm test && npm run -s test:e2e"
+    "test": "node --test \"test/{unit,integration}/**/*.test.ts\"",
+    "test:ui": "npm run -s build:ui && node --test \"test/ui/**/*.test.ts\"",
+    "test:e2e": "npm run -s build:ui && node --test \"test/e2e/**/*.test.ts\"",
+    "check": "npm run -s lint && npm run -s typecheck && npm test && npm run -s test:ui && npm run -s test:e2e",
+    "matrix": "node scripts/matrix.ts",
+    "package": "node scripts/package.ts"
   },
   "dependencies": {
     "node-simconnect": "^4.2.1",
@@ -31,6 +34,8 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
+    "@fontsource/b612": "^5.3.1",
+    "@fontsource/b612-mono": "^5.3.1",
     "@types/node": "^24.19.5",
     "@types/ws": "^8.18.2",
     "esbuild": "^0.28.2",

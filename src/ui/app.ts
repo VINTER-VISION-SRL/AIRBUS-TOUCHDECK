@@ -1,0 +1,319 @@
+import {
+  type AircraftView,
+  type ControlDef,
+  type ControlState,
+  type Op,
+  PROTOCOL_VERSION,
+  type ServerMessage,
+} from '../shared/protocol.ts'
+import type { Control, Send } from './controls/control.ts'
+import { makeControl } from './controls/index.ts'
+import { createDetails } from './details.ts'
+import { h, memory } from './dom.ts'
+import type { Ack, Link } from './link.ts'
+import { createPager } from './pages.ts'
+
+type Message<T extends ServerMessage['type']> = Extract<ServerMessage, { type: T }>
+
+/** One aircraft on screen. Its controls keep working on it only while it is the current one. */
+export interface Cockpit {
+  view: AircraftView
+  epoch: number
+  controls: Map<string, Control>
+  states: Map<string, ControlState>
+  answers: Map<string, Ack | null>
+}
+
+const NO_LINK =
+  'No connection to TouchDeck on the PC. Check that it is running and that this tablet is on the same network. Trying again…'
+const WAITING_MS = 150
+const NO_LINK_MS = 400
+const TOAST_MS = 6_000
+const MAX_TOASTS = 3
+
+const STATE_WORDS: Record<Message<'status'>['state'], string> = {
+  DISCONNECTED: 'NO SIMULATOR',
+  CONNECTING: 'CONNECTING',
+  CONNECTED: 'CONNECTED',
+  RECONNECTING: 'RECONNECTING',
+  SIMULATOR_UNAVAILABLE: 'NO SIMULATOR',
+  AIRCRAFT_UNSUPPORTED: 'NOT SUPPORTED',
+  AIRCRAFT_LOADING: 'LOADING',
+  AIRCRAFT_READY: 'READY',
+}
+
+export function createApp(root: HTMLElement, link: Link) {
+  let up = false
+  let lost = false
+  let hello: Message<'hello'> | undefined
+  let status: Message<'status'> | undefined
+  let cockpit: Cockpit | undefined
+
+  const { pager, rail, tabs, show, setReady, type } = createPager()
+  const mock = h('p', { class: 'mock', hidden: true }, h('span', {}, 'MOCK SIMULATOR'))
+  const name = h('span', { class: 'name' }, 'TouchDeck')
+  const stateWord = h('span', { class: 'state' })
+  const aircraft = h('button', { type: 'button', class: 'aircraft', 'aria-expanded': 'false' }, name, stateWord)
+  // Never hidden: screen readers only announce changes in a region that is there already.
+  const overlay = h('div', { class: 'overlay', role: 'status' })
+  const toasts = h('div', { class: 'toasts', role: 'status' })
+  const details = createDetails(link)
+  const bar = h('header', { class: 'bar' }, tabs, aircraft, nightSwitch())
+  root.append(mock, rail, bar, pager, overlay, details.el, toasts)
+
+  const ready = () =>
+    up && hello?.protocol === PROTOCOL_VERSION && status?.state === 'AIRCRAFT_READY' && cockpit !== undefined
+
+  const toast = (text: string) => {
+    // The same message again starts anew, so that it does not vanish right after the tap that it answers.
+    ;[...toasts.children].find((shown) => shown.textContent === text)?.remove()
+    const el = h('button', { type: 'button' }, text)
+    el.onclick = () => el.remove()
+    toasts.append(el)
+    if (toasts.children.length > MAX_TOASTS) toasts.firstElementChild?.remove()
+    setTimeout(() => el.remove(), TOAST_MS)
+  }
+
+  const make = (own: Cockpit) => (def: ControlDef) => {
+    let unanswered = 0
+    let late: ReturnType<typeof setTimeout> | undefined
+    // Every answer starts the time anew, because a fast turn always has a few commands on the way.
+    const waitFor = (by: 1 | -1) => {
+      unanswered += by
+      if (by > 0 && unanswered > 1) return
+      clearTimeout(late)
+      if (by < 0) control.el.removeAttribute('data-waiting')
+      if (unanswered) late = setTimeout(() => control.el.toggleAttribute('data-waiting', true), WAITING_MS)
+    }
+    const send: Send = async (op, { value, count } = {}) => {
+      const refusal = refuse(def, op, value)
+      if (refusal) toast(refusal)
+      // A release always goes out: the finger is off the button, whatever happened in between.
+      if (refusal || (op !== 'release' && !(ready() && own === cockpit))) return null
+      waitFor(1)
+      const ack = await link.command({
+        epoch: own.epoch,
+        id: def.id,
+        op,
+        ...(value === undefined ? {} : { value }),
+        ...(count === undefined ? {} : { count }),
+      })
+      waitFor(-1)
+      own.answers.set(def.id, ack)
+      if (ack && !ack.ok && ack.error !== 'STALE_AIRCRAFT' && ready() && own === cockpit)
+        toast(ack.message.includes(def.label) ? ack.message : `${def.label}: ${ack.message}`)
+      showDetails()
+      return ack
+    }
+    const control = makeControl(def, send)
+    own.controls.set(def.id, control)
+    // Before the page is measured, because the words for missing data need room too.
+    update(own, def.id, { value: null })
+    return control.el
+  }
+
+  const update = (own: Cockpit, id: string, state: ControlState) => {
+    own.states.set(id, state)
+    own.controls.get(id)?.update(state)
+  }
+
+  const showAircraft = ({ epoch, aircraft: view }: Message<'aircraft'>) => {
+    // After a short break of the link the same aircraft comes again. Its layout can stay.
+    if (view && cockpit && JSON.stringify(view) === JSON.stringify(cockpit.view)) {
+      cockpit.epoch = epoch
+      return
+    }
+    cockpit = view ? { view, epoch, controls: new Map(), states: new Map(), answers: new Map() } : undefined
+    show(view, cockpit ? make(cockpit) : () => h('span'))
+  }
+
+  const showState = ({ epoch, full, values }: Message<'state'>) => {
+    if (!cockpit || epoch !== cockpit.epoch) return
+    const ids = full ? cockpit.controls.keys() : Object.keys(values)
+    for (const id of ids) update(cockpit, id, values[id] ?? { value: null })
+  }
+
+  const showDetails = () => details.update({ up, hello, status, cockpit })
+
+  /** Everything around the controls. A state message does not come here: it only touches its controls. */
+  const render = () => {
+    setReady(ready())
+    if (!ready()) toasts.replaceChildren()
+    name.textContent = cockpit?.view.name ?? 'TouchDeck'
+    stateWord.textContent = lost ? 'NO CONNECTION' : STATE_WORDS[status?.state ?? 'CONNECTING']
+    aircraft.toggleAttribute('data-ready', ready())
+    explain()
+    showDetails()
+  }
+
+  let said = ''
+  const say = (...content: HTMLElement[]) => {
+    const text = content.map((el) => el.outerHTML).join('')
+    // An equal message written again would be read out again.
+    if (text === said) return
+    said = text
+    overlay.toggleAttribute('data-on', content.length > 0)
+    overlay.replaceChildren(...(content.length ? [h('div', { class: 'message' }, ...content)] : []))
+  }
+
+  const explain = () => {
+    if (lost) return say(h('p', {}, NO_LINK))
+    if (hello && hello.protocol !== PROTOCOL_VERSION) {
+      const reload = h('button', { type: 'button' }, 'Reload')
+      reload.onclick = () => location.reload()
+      return say(h('p', {}, 'TouchDeck on the PC has another version than this page. Reload the page.'), reload)
+    }
+    // A short break of the link repairs itself before anybody could read a message.
+    if (!status) return hello ? undefined : say(h('p', {}, 'Connecting to TouchDeck on the PC…'))
+    if (status.state === 'AIRCRAFT_READY') return say()
+    say(h('p', {}, status.message), ...(status.state === 'AIRCRAFT_UNSUPPORTED' ? choices(status) : []))
+  }
+
+  const choices = ({ detected, message }: Message<'status'>) => {
+    const title =
+      detected && !message.includes(detected.title) ? [h('p', {}, `The simulator calls it: ${detected.title}`)] : []
+    if (!hello?.aircraft.length) return title
+    const list = h('div', { class: 'choices' })
+    for (const { key, name } of hello.aircraft) {
+      const choice = h('button', { type: 'button' }, name)
+      choice.onclick = () => link.send({ type: 'select', key })
+      list.append(choice)
+    }
+    return [
+      ...title,
+      h(
+        'p',
+        {},
+        'You can pick a layout by hand. If it does not belong to this aircraft, its buttons may operate the wrong things.',
+      ),
+      list,
+    ]
+  }
+
+  let losing: ReturnType<typeof setTimeout> | undefined
+  const lose = () => {
+    losing = setTimeout(() => {
+      lost = true
+      render()
+    }, NO_LINK_MS)
+  }
+  link.onState((is) => {
+    if (is === up) return
+    up = is
+    lost = false
+    status = undefined
+    clearTimeout(losing)
+    if (!up) lose()
+    render()
+  })
+  lose()
+
+  link.onMessage((message) => {
+    if (message.type === 'hello') {
+      hello = message
+      mock.hidden = message.mode !== 'mock'
+      return render()
+    }
+    // Another version may mean something else by the same words.
+    if (hello?.protocol !== PROTOCOL_VERSION) return
+    if (message.type === 'log') return details.log(message.entries)
+    if (message.type === 'state') {
+      showState(message)
+      return showDetails()
+    }
+    if (message.type === 'status') status = message
+    else showAircraft(message)
+    render()
+  })
+
+  aircraft.onclick = () => aircraft.setAttribute('aria-expanded', String(details.toggle()))
+  details.onClose(() => {
+    aircraft.setAttribute('aria-expanded', 'false')
+    aircraft.focus()
+  })
+  for (const event of ['pointerdown', 'focusin'])
+    pager.addEventListener(event, ({ target }) => {
+      const id = (target as Element).closest<HTMLElement>('[data-id]')?.dataset.id
+      if (id) details.touched(id)
+    })
+  document.addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return
+    // The space bar belongs to a button that has the focus. Every other key still types after a tap on a tab.
+    const busy = `input, select, .details${event.key === ' ' ? ', .rail, .bar' : ''}`
+    if (!(event.target as Element).closest(busy)) type(event)
+  })
+  clickForEveryFinger()
+  // It is first used for the values of an aircraft. Loading it only then would lay out all pages twice.
+  document.fonts.load('1rem "B612 Mono"').catch(() => {})
+  render()
+}
+
+/**
+ * Browsers make a click only of a short tap with a single finger. On a panel both hands work at the same time, a thumb
+ * rests on the edge, and Android takes a press of half a second for something else. Here all of these are clicks too.
+ */
+function clickForEveryFinger() {
+  const down = new Set<number>()
+  let ours = false
+  // Without such a listener Safari shows no `:active` while a finger is down.
+  document.addEventListener(
+    'touchstart',
+    ({ touches, changedTouches }) => {
+      ours = touches.length > 1
+      for (const { identifier } of changedTouches) down.add(identifier)
+    },
+    { passive: true },
+  )
+  // From now on these fingers turn or scroll the page.
+  document.addEventListener('pointercancel', () => down.clear())
+  document.addEventListener('contextmenu', (event) => {
+    if (event.pointerType !== 'touch') return
+    event.preventDefault()
+    ours = true
+  })
+  document.addEventListener(
+    'touchend',
+    (event) => {
+      for (const { identifier, target, clientX, clientY } of event.changedTouches) {
+        if (!down.delete(identifier) || !ours) continue
+        const pressed = (target as Element).closest('button:enabled:not(.claims), .bat')
+        if (!pressed?.contains(document.elementFromPoint(clientX, clientY))) continue
+        // Otherwise the browser could add a click of its own for the last finger. It never does after a swipe.
+        if (event.cancelable) event.preventDefault()
+        pressed.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX, clientY, detail: 1 }))
+      }
+    },
+    { passive: false },
+  )
+}
+
+/** Why a tap cannot be carried out, in words for the user, or nothing. */
+function refuse(def: ControlDef, op: Op, value: string | number | undefined): string | undefined {
+  const { label, capability, ops } = def
+  if (capability === 'UNSUPPORTED') return `${label}: TouchDeck cannot operate this control on this aircraft yet.`
+  if (!ops.length) return `${label} is only shown. TouchDeck cannot operate it on this aircraft.`
+  if (op !== 'set' || value !== undefined) return
+  return capability === 'WRITE'
+    ? `${label} does not report its position. Tap the position you want instead.`
+    : `${label}: the simulator has not reported its position yet. Try again in a moment.`
+}
+
+function nightSwitch(): HTMLElement {
+  const word = h('span', { class: 'state' })
+  const button = h('button', { type: 'button', class: 'night' }, h('span', {}, 'NIGHT'), word)
+  const set = (night: boolean) => {
+    const page = document.documentElement
+    page.toggleAttribute('data-night', night)
+    button.setAttribute('aria-pressed', String(night))
+    word.textContent = night ? 'ON' : 'OFF'
+    const colour = getComputedStyle(page).getPropertyValue('--well').trim()
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colour)
+  }
+  button.onclick = () => {
+    const night = !document.documentElement.hasAttribute('data-night')
+    set(night)
+    memory.set('night', String(night))
+  }
+  set(memory.get('night') === 'true')
+  return button
+}
