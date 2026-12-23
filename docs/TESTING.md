@@ -93,7 +93,7 @@ part of the documentation like this:
 5. Run `npm run matrix`. [`scripts/matrix.ts`](../scripts/matrix.ts) refuses a damaged report and a report from the mock
    simulator or from an aircraft that TouchDeck does not recognise. Then it writes the tables:
    - For each control the newest check that tried it counts. An automatic check that is newer than a guided one takes
-     its "yes" away, so do not add it.
+     its "yes" away, so do not add it. It never hides a "no", because only a person can see that the cockpit moves.
    - A check stops counting when the mapping of the control changes. The table then says so, and the control needs a new
      check.
 6. Commit the report and the changed documents together. CI runs `node scripts/matrix.ts --check` and fails when they do

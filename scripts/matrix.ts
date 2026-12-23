@@ -2,15 +2,15 @@
  * Fills in the tables of controls in docs/A320.md, docs/A340.md and docs/A350.md.
  *
  * They are made from config/aircraft and from the check reports in docs/verification, so the documents cannot fall
- * behind or claim more than was proven. Start it in the TouchDeck folder. With `--check` it changes nothing and fails
- * when a document is out of date.
+ * behind or claim more than was proven. The reports can have any name, and one aircraft can have several of them. Start
+ * it in the TouchDeck folder. With `--check` it changes nothing and fails when a document is out of date.
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { type Aircraft, detectAircraft, loadAircraft } from '../src/core/aircraft.ts'
-import type { Check, VerifyReport } from '../src/core/verify.ts'
+import { type Check, fingerprints, howMany, type VerifyReport } from '../src/core/verify.ts'
 import type { ControlDef, Detected } from '../src/shared/protocol.ts'
 
 const START = '<!-- matrix:start -->'
@@ -43,20 +43,25 @@ const COLUMNS: Record<string, (entry: Entry) => string> = {
   Note: ({ note }) => note,
 }
 
+const STALE = 'it was checked with another mapping, so that check no longer counts'
+
 /**
  * The status of a control in one variant and the lines of its note. A `pass` alone does not prove a mapping, see `seen`
  * in verify.ts. INTEGRATION TESTED relies on test/integration/controls.test.ts, which operates and reads every control.
  */
-function judge({ capability, note = '' }: ControlDef, check?: Check): [status: string, ...note: string[]] {
+function judge({ capability, note = '' }: ControlDef, check?: Check, stale = ''): [status: string, ...note: string[]] {
   if (capability === 'UNSUPPORTED') return ['UNSUPPORTED', note || 'no reason given']
-  const detail = check?.detail ?? ''
+  // The detail of a skipped control says why the run left it alone. An answer to it was added by hand later.
+  const detail = check?.result === 'skipped' ? '' : (check?.detail ?? '')
   if (check?.seen === false) return ['FAILED IN SIMULATOR', 'the cockpit did not match TouchDeck', detail, note]
   if (check?.result === 'fail') return ['FAILED IN SIMULATOR', detail, note]
   // For a control that was moved, the detail names what was not tried and so is not proven.
-  if (check?.seen)
-    return ['SIMULATOR VERIFIED', capability === 'READ_WRITE' && check.result === 'pass' ? detail : '', note]
-  if (capability === 'WRITE') return ['PARTIALLY SUPPORTED', 'position cannot be read', note]
-  return ['INTEGRATION TESTED', note]
+  if (check?.seen) {
+    const unproven = check.unproven?.length ? `not proven: ${check.unproven.join(', ')}` : ''
+    return ['SIMULATOR VERIFIED', capability === 'READ_WRITE' && check.result === 'pass' ? detail : '', unproven, note]
+  }
+  if (capability === 'WRITE') return ['PARTIALLY SUPPORTED', stale, 'position cannot be read', note]
+  return ['INTEGRATION TESTED', stale, note]
 }
 
 /** `same` is one control, once for every variant that has it. */
@@ -74,15 +79,34 @@ function renderRow(same: Entry[], variants: number): string {
   return `| ${[label + only, ...cells].join(' | ')} |`
 }
 
-/** Everything between the markers of one document. `aircraft` are the variants of one family. */
-export function renderMatrix(aircraft: Aircraft[], reports: VerifyReport[]): string {
+/** A control that was skipped or not pressed, and about which nobody was asked, was not really checked. */
+const tells = ({ result, seen }: Check): boolean => seen !== undefined || result === 'pass' || result === 'fail'
+
+/** Two reports can have the same start time, for example a copy with corrections. The worst check counts then. */
+const weight = ({ result, seen }: Check): number => (result === 'fail' || seen === false ? 2 : seen ? 1 : 0)
+
+/**
+ * Everything between the markers of one document. `aircraft` are the variants of one family, `mappings` what they read
+ * and send now. For each control the newest check counts, but never one that was made with another mapping, and an
+ * automatic pass never hides the "no" of a person.
+ */
+export function renderMatrix(
+  aircraft: Aircraft[],
+  reports: VerifyReport[],
+  mappings: ReturnType<typeof fingerprints>,
+): string {
   const entries = aircraft.flatMap((a) => {
-    const checks = reports.find((report) => report.aircraft === a.key)?.checks
+    const checks = reports
+      .filter((report) => report.aircraft === a.key)
+      .flatMap(({ started, checks }) => checks.filter(tells).map((check) => ({ ...check, time: Date.parse(started) })))
+      .sort((x, y) => y.time - x.time || weight(y) - weight(x))
     return [...a.controls.values()].map(({ def, readable }): Entry => {
-      const [status, ...note] = judge(
-        def,
-        checks?.find((check) => check.id === def.id),
-      )
+      const own = checks.filter(({ id }) => id === def.id)
+      const valid = own.filter(({ mapping }) => mapping && mapping === mappings.get(a.key)?.get(def.id))
+      const answer = valid.find(({ seen }) => seen !== undefined)
+      // That a variable took the number does not overrule a person who saw the cockpit do nothing.
+      const check = valid[0]?.result === 'pass' && answer?.seen === false ? answer : valid[0]
+      const [status, ...note] = judge(def, check, own.length && !check ? STALE : '')
       return { aircraft: a, def, readable, status, note: note.filter(Boolean).map(plain).join('<br>') }
     })
   })
@@ -92,7 +116,7 @@ export function renderMatrix(aircraft: Aircraft[], reports: VerifyReport[]): str
     const count = (word: string) => own.filter(({ def, status }) => def.capability === word || status === word).length
     const failed = count('FAILED IN SIMULATOR')
     return [
-      `**${plain(a.name)}:** ${own.length} controls.`,
+      `**${plain(a.name)}:** ${howMany(own.length)}.`,
       `${count('READ_WRITE')} can be operated and show the real position or lights,`,
       `${count('WRITE')} can only be operated, ${count('READ')} can only be shown.`,
       `Not supported: ${count('UNSUPPORTED')}.`,
@@ -139,27 +163,32 @@ const isCheck = (check: Check | null): boolean =>
   typeof check?.id === 'string' &&
   ['pass', 'fail', 'manual', 'skipped'].includes(check.result) &&
   ['boolean', 'undefined'].includes(typeof check.seen) &&
-  ['string', 'undefined'].includes(typeof check.detail)
+  Array.isArray(check.unproven ?? []) &&
+  [check.detail, check.mapping].every((text) => ['string', 'undefined'].includes(typeof text))
 
-/** A report comes from another computer and counts as proof, so everything the tables use is checked first. */
-export function checkReport(key: string, data: unknown, aircraft: Aircraft[]): VerifyReport {
+/**
+ * A report comes from another computer and counts as proof, so everything the tables use is checked first. A control
+ * that no longer exists is no mistake: it was renamed or removed after the check.
+ */
+export function checkReport(data: unknown, aircraft: Aircraft[]): VerifyReport {
   const report = data as VerifyReport | null
   if (report?.mode !== 'simulator')
     throw new Error(
       `this report is not from the real simulator (mode "${report?.mode}"), so it says nothing about the real aircraft`,
     )
-  if (report.aircraft !== key) throw new Error(`the file name says "${key}", the report says "${report.aircraft}"`)
+  const { aircraft: key, started } = report
+  if (!aircraft.some((a) => a.key === key)) throw new Error(`config/aircraft has no aircraft "${key}"`)
+  if (Number.isNaN(Date.parse(started))) throw new Error(`the start time "${started}" is not a date`)
+  // It would count as the newest check for years.
+  if (Date.parse(started) > Date.now()) throw new Error(`the start time "${started}" is in the future`)
   // In an aircraft that TouchDeck does not recognise, a person can pick any layout. That proves nothing about this one.
   const { title = '', path = '' }: Partial<Detected> = report.detected ?? {}
-  const variant = detectAircraft(aircraft, { title, path })
-  if (variant?.key !== key)
+  if (detectAircraft(aircraft, { title: `${title}`, path: `${path}` })?.key !== key)
     throw new Error(`this report was made in "${title}", which config/aircraft does not recognise as "${key}"`)
   if (!Array.isArray(report.checks)) throw new Error('the list of checks is missing')
   const damaged = report.checks.find((check) => !isCheck(check))
   if (damaged !== undefined) throw new Error(`this check is damaged: ${JSON.stringify(damaged)}`)
   const ids = report.checks.map((check) => check.id)
-  const unknown = ids.filter((id) => !variant.controls.has(id))
-  if (unknown.length) throw new Error(`this aircraft has no such controls: ${unknown.join(', ')}`)
   const repeated = ids.filter((id, i) => ids.indexOf(id) < i)
   if (repeated.length) throw new Error(`these controls are in the report more than once: ${repeated.join(', ')}`)
   return report
@@ -178,12 +207,12 @@ function format(markdown: string): string {
   })
 }
 
-/** Puts the file name in front of a problem. */
-function about<T>(file: string, work: () => T): T {
+/** Puts the file name or an explanation in front of a problem. */
+function about<T>(what: string, work: () => T): T {
   try {
     return work()
   } catch (error) {
-    throw new Error(`${file}: ${(error as Error).message}`)
+    throw new Error(`${what}: ${(error as Error).message}`)
   }
 }
 
@@ -199,14 +228,20 @@ function main(check = false): boolean {
     .filter((name) => name.endsWith('.json'))
     .map((name) => `docs/verification/${name}`)
     .map((file) =>
-      about(file, () => checkReport(basename(file, '.json'), JSON.parse(readFileSync(file, 'utf8')), aircraft)),
+      about(file, () => {
+        // A person may have added an answer with Notepad, which can put an invisible byte order mark in front.
+        const text = readFileSync(file, 'utf8').replace(/^\uFEFF/, '')
+        const data = about('this is not a complete JSON file', () => JSON.parse(text))
+        return checkReport(data, aircraft)
+      }),
     )
+  const mappings = fingerprints('config/aircraft')
 
   // Every document is worked out before the first one is written, so a problem leaves all of them as they were.
   const documents = [...Map.groupBy(aircraft, (a) => a.family.toUpperCase())].map(([family, variants]) => {
     const file = `docs/${family}.md`
     const old = existsSync(file) ? readFileSync(file, 'utf8').replaceAll('\r\n', '\n') : ''
-    const tables = format(renderMatrix(variants, reports))
+    const tables = format(renderMatrix(variants, reports, mappings))
     const text = about(file, () => replaceBetweenMarkers(old, tables))
     return { file, text, changed: text !== old }
   })
