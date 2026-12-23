@@ -18,12 +18,14 @@ body:
     id: versions
     attributes:
       label: Versions
-      placeholder: TouchDeck 0.1.0, MSFS 2024 1.x, iniBuilds A350 1.x, iPad Air
+      placeholder: TouchDeck 0.1.0, MSFS 2024 1.x, iniBuilds A350 2.0.0, iPad Air
     validations:
       required: true
   - type: textarea
     id: details
     attributes:
       label: Details panel
-      description: Tap the aircraft name on the tablet, then "Copy details". Paste the text here.
+      description: >-
+        Tap the aircraft name on the tablet, then "Copy details". Paste the text here. Read it first: it can hold
+        addresses of devices in your home network and your Windows user name.
       render: text

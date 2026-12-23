@@ -4,11 +4,14 @@ What comes next. No dates, no promises. What does not work today is in [KNOWN_LI
 
 ## Next
 
-- Run TouchDeck with the real simulator for the first time and answer the
+- **Use TouchDeck for the first time with the real simulator, on a Windows PC and with a physical tablet.** Answer the
   [open questions](AIRCRAFT_INTEGRATION.md#not-yet-checked-in-the-simulator).
-- Check the controls of all four aircraft in the cockpit and correct wrong names and numbers.
-- Raise the `confidence` of the controls that pass.
-- Compare the names of the A350 with version 2 of the aircraft.
+- **Check every control of the A350 again with version 2 of the aircraft.** Version 2.0.0 came out on 18 December 2026,
+  only for Microsoft Flight Simulator 2024, with a rebuilt cockpit and without a published list of variables. Everything
+  TouchDeck knows about the A350 comes from version 1, up to 1.2.8.
+- Run the guided check of [verify mode](TESTING.md#verify-mode-test-against-the-real-aircraft) with all four aircraft,
+  correct wrong names and numbers, and add the reports to `docs/verification`.
+- Find a second source for the controls whose `confidence` is low or medium.
 
 ## Later
 

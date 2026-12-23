@@ -28,10 +28,14 @@ an open port gives everyone on the internet the same access as your own tablet.
 
 - It has no accounts and asks for no personal data.
 - It sends nothing to the internet: no telemetry, no update check. It connects only to the simulator, on this PC or on
-  the PC you name with `--sim-host`.
+  the PC you name with `--sim-host` or in a file `SimConnect.cfg`.
 
 ## Report a security problem
 
-Please do not open a public issue. Use the private form on GitHub:
+Please do not describe a security problem in a public issue. If private reports are switched on for this project, this
+page has a form that only the maintainers can read:
 <https://github.com/VINTER-VISION-SRL/AIRBUS-TOUCHDECK/security/advisories/new>. Say which version you use, what you did
 and what happened.
+
+If the page shows no form, open an issue that says only that you have found a security problem, without any details, and
+ask for a private way to send them.

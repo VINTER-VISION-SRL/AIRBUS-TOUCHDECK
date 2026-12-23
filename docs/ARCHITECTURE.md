@@ -45,12 +45,14 @@ and adding a family in [ADDING_AIRCRAFT.md](ADDING_AIRCRAFT.md).
 
 ## Session (`src/core/session.ts`)
 
-- One command lane per control. Repeated `set` commands collapse to the latest, `inc`/`dec` counts add up.
+- One command lane per control. Repeated `set` commands collapse to the latest, `inc`/`dec` counts add up. No more than
+  five seconds of work can wait for one control; a command beyond that is refused.
 - Every aircraft load gets a new `epoch`. A command that carries an old epoch is refused with `STALE_AIRCRAFT`, and the
   rest of a running sequence is dropped, so a command meant for one aircraft can never reach another.
 - An aircraft must match exactly one variant. No match, or more than one, gives `AIRCRAFT_UNSUPPORTED`; the user may then
   pick a layout by hand. A recognised aircraft cannot be overridden.
-- A lost link cancels everything that is waiting. The last layout stays on the tablets, disabled, while reconnecting.
+- A lost link cancels everything that is waiting. The last layout stays on the tablets, disabled, while reconnecting. A
+  button that was held down is released when the same aircraft is ready again.
 
 | State                   | Meaning                                                  |
 | ----------------------- | -------------------------------------------------------- |
@@ -72,12 +74,19 @@ The tablet adds one state of its own, "no link to the TouchDeck server", which t
 - `gateway.ts` serves the built UI, the `/connect` page with QR codes, and the WebSocket at `/ws`.
 - `messages.ts` checks every message from a tablet before anything else sees it.
 - `network.ts` lists the addresses a tablet can use and decides which `Host` names are accepted.
+- `verify.ts` is the conversation of `--verify` in the terminal. It operates the controls of the loaded aircraft with
+  the code in `src/core/verify.ts` and writes a report. The gateway does not run during a check, so no tablet can
+  connect.
 - Every `Session` message goes to every tablet. A new tablet first gets `hello`, then `session.snapshot()`.
 - Buttons that a tablet holds down (`press` without `release`) are released when that tablet disconnects.
 - Log entries go only to tablets that asked for them (`debug {on: true}`).
 
-Default port: **8320**. Options: `--port`, `--mock [variant]`, `--sim-host`, `--sim-port`, `--debug`, `--no-open`,
-`--verify`, `--help`, `--version`. The same names work in an optional `touchdeck.json` beside the program.
+Default port: **8320**. Options: `--port`, `--mock [variant]`, `--sim-host`, `--sim-port`, `--verify`, `--debug`,
+`--no-open`, `--help`, `--version`. `--sim-host` and `--sim-port` must be given together.
+
+The same names work in an optional `touchdeck.json` in the folder that holds `src` and `config`: the project folder, or
+`app` in the Windows package. The command line wins over the file. Verify mode writes its reports to `reports` in the
+same folder.
 
 ### Trust boundary
 
@@ -104,6 +113,6 @@ LGPL library stays replaceable. See [LICENSE_DECISION.md](LICENSE_DECISION.md).
 | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | Node.js + TypeScript for everything on the PC | one language for server and tablet, runs without a compiler step in development, a pure JavaScript SimConnect client exists | C#/.NET (needs Windows to build and test), Python (AGPL client) |
 | Web page as the tablet app                    | works on iPad and Android with nothing to install                                                                           | native apps                                                     |
-| No UI framework                               | about 600 controls that each update alone; a control is a few DOM nodes                                                     | React and similar                                               |
+| No UI framework                               | hundreds of controls that each update alone; a control is a few DOM nodes                                                   | React and similar                                               |
 | Adapters as JSON                              | adding or fixing a control needs no code, and a wrong name cannot run code                                                  | adapter classes                                                 |
 | Mock at protocol level                        | tests cover the real bridge                                                                                                 | a second bridge implementation                                  |

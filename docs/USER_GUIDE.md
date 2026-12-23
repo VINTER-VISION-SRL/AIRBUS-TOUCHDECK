@@ -6,6 +6,9 @@ Simulator 2024. Move it in the cockpit and the tablet follows.
 You need a Windows PC with Microsoft Flight Simulator 2024, a tablet or any device with a modern browser, and both on
 the same home network. Nothing is installed on the tablet. TouchDeck has no account and sends nothing to the internet.
 
+Nobody has tried this version with the real simulator, on a Windows PC or on a physical tablet yet. Some controls may do
+nothing or move the wrong thing. Try them on the ground first and watch the cockpit.
+
 ## Start
 
 1. Unzip the download into a folder of your choice.
@@ -15,7 +18,7 @@ the same home network. Nothing is installed on the tablet. TouchDeck has no acco
 
 The first time, Windows may ask two questions:
 
-- "Windows protected your PC": choose "More info", then "Run anyway". The program is not signed yet.
+- "Windows protected your PC": choose "More info", then "Run anyway". `TouchDeck.cmd` is not signed.
 - "Allow this app on your network": allow private networks. Without it the tablet cannot reach the PC.
 
 To stop TouchDeck, close its window.
@@ -32,14 +35,16 @@ To stop TouchDeck, close its window.
 ## Use the controls
 
 - Swipe left or right to change page, or tap a section on the left edge.
-- Tap a switch or button to operate it. Knobs: drag up or down, or tap the lower and upper part for single steps. FCU
-  knobs also have push and pull.
+- Tap a switch or button to operate it.
+- Knobs: drag up or down, or tap the upper or lower half for a single step. If the positions have names, tap the name, or
+  the left or right half for a single step. FCU knobs also have push and pull.
 - Guarded switches need two taps: the first one opens the guard.
 - The tablet shows what the simulator reports, not what you tapped. If the aircraft refuses an action, the control
   stays where it was and tells you.
-- "---" means the simulator has not reported a value yet.
-- Controls that TouchDeck cannot operate in this aircraft are missing or marked. The list is in the documentation of each
-  aircraft.
+- "NO DATA" means that the simulator has reported no value, or one that TouchDeck does not know. "NO FEEDBACK" means that
+  TouchDeck can operate the control but cannot tell whether it worked.
+- Controls that TouchDeck cannot operate in this aircraft are missing or marked UNSUPPORTED. The folder `docs` of the
+  project lists them for each aircraft: https://github.com/VINTER-VISION-SRL/AIRBUS-TOUCHDECK
 
 ## Aircraft
 
@@ -47,9 +52,15 @@ TouchDeck recognises the aircraft and shows its own panels. If it does not recog
 all controls locked. You can then choose a layout by hand. Only do that when the loaded aircraft really is that type: the
 commands of another type can move the wrong things.
 
+The A350 panels were made from what is known about version 1 of the iniBuilds A350. Version 2 came out on 18 December
+2026 with a rebuilt cockpit. With version 2 any control may do nothing or move the wrong thing, and TouchDeck may not
+recognise the aircraft.
+
 ## If something does not work
 
-"MSFS is not connected": start Microsoft Flight Simulator 2024 on the same PC. TouchDeck keeps trying by itself.
+"MSFS is not connected": start Microsoft Flight Simulator 2024 on the same PC. TouchDeck keeps trying by itself. If there
+is a file `SimConnect.cfg` in your user folder or in the folder `app`, TouchDeck looks for the simulator at the address
+in that file.
 
 The tablet cannot open the page:
 
@@ -61,8 +72,9 @@ The tablet cannot open the page:
 "The port is already in use": TouchDeck is already running, or another program uses port 8320. Close the other window, or
 start TouchDeck with another port as described below.
 
-The aircraft is loaded, but controls do nothing: tap the aircraft name in the top bar and look at the log. "Copy details"
-copies everything needed for a problem report.
+The aircraft is loaded, but controls do nothing: tap the aircraft name in the top bar and look at the log. "Copy
+details" copies what a problem report needs. Read the text before you post it: it can hold addresses of devices in your
+home network and your Windows user name.
 
 ## Try it without the simulator
 
@@ -78,10 +90,47 @@ Add options after the program name, for example `TouchDeck.cmd --port 9000`.
     --mock [aircraft]      use the mock simulator
     --sim-host <address>   the simulator runs on another PC
     --sim-port <number>    SimConnect port of that PC
-    --verify               check the controls against the real simulator and write a report
+    --verify               check the controls in the simulator and write a report
     --debug                write more details to the window
     --no-open              do not open the page with the QR code
     --version, --help
+
+`--sim-host` and `--sim-port` must be given together.
+
+To use the same options every time, write them into a text file named `touchdeck.json` in the folder `app` inside the
+TouchDeck folder, not beside `TouchDeck.cmd`. Leave out the dashes, and write `true` for an option without a value:
+
+    { "port": 9000, "no-open": true }
+
+What you type after `TouchDeck.cmd` wins over the file. If you use Notepad, choose "All files" when you save, or the
+file becomes `touchdeck.json.txt`. A new version of TouchDeck is a new folder, so copy the file into it.
+
+## Check the controls in the simulator
+
+TouchDeck can operate the controls of the loaded aircraft one after another and write a report. This is how wrong names
+and numbers are found.
+
+1. Load a flight with a supported aircraft. Park it, set the parking brake, switch the engines off, and switch external
+   power or the APU on. Do not use a flight that you want to keep.
+2. Close TouchDeck if it is running. No tablet can connect during a check.
+3. Open the TouchDeck folder, click the address bar, type `cmd` and press Enter. Then run `TouchDeck.cmd --verify`.
+4. Type 1 or 2:
+   - 1, automatic check: moves every switch that TouchDeck can put back, and puts it back. Nobody has to watch, but the
+     check cannot tell whether the cockpit really moved.
+   - 2, guided check: also tries buttons and knobs once. Sit in the cockpit: after each control TouchDeck asks whether
+     you saw it react. Only your "yes" proves that a control works.
+5. Type the number of a part of the cockpit, or just press Enter to check everything.
+
+The check never touches risky controls, for example fire, landing gear, parking brake, engine masters, oxygen masks
+and everything under a guard. At the end TouchDeck lists them and explains how to check them by hand. It also names
+every control that it could not put back, so that you can move it by hand.
+
+Press Ctrl+C to stop. A control that is being moved is put back first. If Windows then asks "Terminate batch job
+(Y/N)?", type Y.
+
+The report is saved in `app\reports`, and TouchDeck shows the full path. Read it before you share it: the path of the
+aircraft in it can contain your Windows user name. Replace only the name, because the rest of the path shows which
+aircraft it was. Then attach the report to an issue at https://github.com/VINTER-VISION-SRL/AIRBUS-TOUCHDECK/issues
 
 ## Safety and privacy
 
@@ -92,3 +141,9 @@ nothing and has no connection to the internet.
 
 TouchDeck is an independent open-source project. It is not affiliated with or endorsed by Airbus, Microsoft, Asobo Studio
 or iniBuilds.
+
+## Licences
+
+TouchDeck is under the Apache License 2.0, see `LICENSE.txt`. The folder also holds Node.js and small packages by other
+authors; their licences are in the folder `licences`. One of them, node-simconnect, is under the GNU Lesser General
+Public License, version 3 or later. You may replace it with another version in `app\node_modules\node-simconnect`.

@@ -5,7 +5,7 @@ All notable changes. The format follows [Keep a Changelog](https://keepachangelo
 
 ## [Unreleased]
 
-First version, not yet tested against the real simulator.
+First version. Nobody has tried it with the real simulator, on a Windows PC or on a physical tablet yet.
 
 ### Added
 
@@ -14,5 +14,5 @@ First version, not yet tested against the real simulator.
 - Aircraft adapters for the A320neo, A340-300, A350-900 and A350-1000
 - Aircraft detection with a safe manual choice
 - Mock simulator for use and tests without Microsoft Flight Simulator
-- Verify mode that checks the controls against the real simulator
-- Windows package
+- Verify mode that operates the controls in the simulator, asks whether the cockpit reacted and writes a report
+- Windows package: a folder with an unmodified Node.js, nothing to install

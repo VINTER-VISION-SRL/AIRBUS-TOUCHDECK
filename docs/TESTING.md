@@ -3,34 +3,35 @@
 Two different questions, two different answers:
 
 - **Does TouchDeck work?** Automated tests answer that on every change, without a simulator.
-- **Is a mapping right for the real aircraft?** Only a run against Microsoft Flight Simulator 2024 answers that.
+- **Is a mapping right for the real aircraft?** Only a person who watches the cockpit in Microsoft Flight Simulator 2024
+  can answer that.
 
-## Status words
-
-| Word                  | Meaning                                                                           |
-| --------------------- | --------------------------------------------------------------------------------- |
-| `IMPLEMENTED`         | the control exists in the mapping and on the tablet                               |
-| `UNIT TESTED`         | its rules are covered by a unit test                                              |
-| `INTEGRATION TESTED`  | moved in both directions through the real bridge and the mock simulator           |
-| `SIMULATOR VERIFIED`  | moved in the real aircraft by verify mode or by a person following [QA.md](QA.md) |
-| `PARTIALLY SUPPORTED` | only reading or only writing works                                                |
-| `BLOCKED`             | the aircraft offers no way to do it                                               |
-| `UNKNOWN`             | nobody has found out yet                                                          |
+The status of every control in [A320.md](A320.md), [A340.md](A340.md) and [A350.md](A350.md) says which of the two has
+been answered. The words are explained in [CONTROL_MODEL.md](CONTROL_MODEL.md#status-of-a-control).
 
 A green test run never makes a control `SIMULATOR VERIFIED`. The mock simulator derives its reactions from the same
-mapping that is being tested: it proves the path from the tablet to the simulator and back, not the names in the mapping.
+mapping that is being tested: it proves the path from the tablet to the simulator and back, not the names in the
+mapping.
+
+## What nobody has tested yet
+
+- The real simulator. No control of any aircraft has been tried in Microsoft Flight Simulator 2024.
+- A Windows PC. Nobody has used the Windows package, `TouchDeck.cmd` or verify mode on a PC, or seen the question of the
+  Windows firewall. GitHub Actions is set up to run the automated tests on Windows and to start the package there once.
+- A physical tablet. The tablet page is tested only in Google Chrome on a computer, with simulated touch and in the
+  sizes of five tablets. It has never been opened in Safari.
 
 ## Automated tests
 
-| Level       | Command            | Covers                                                                                                     |
-| ----------- | ------------------ | ---------------------------------------------------------------------------------------------------------- |
-| Unit        | `npm test`         | mapping engine, aircraft detection, session, options, addresses, message validation, mock aircraft         |
-| Integration | `npm test`         | bridge against the mock simulator, every control of every aircraft in both directions, reconnects, gateway |
-| Tablet page | `npm run test:ui`  | touch, drag, guards, navigation, every control type, connection states, screen sizes                       |
-| End to end  | `npm run test:e2e` | a browser operating the whole application, and cockpit changes arriving in the browser                     |
+| Level       | Command            | Covers                                                                                                               |
+| ----------- | ------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Unit        | `npm test`         | mapping engine, aircraft detection, session, options, addresses, message validation, verify mode, tables of controls |
+| Integration | `npm test`         | the bridge against the mock simulator, every control of every aircraft in both directions, reconnects, gateway       |
+| Tablet page | `npm run test:ui`  | touch, drag, guards, navigation, every control type, connection states, screen sizes                                 |
+| End to end  | `npm run test:e2e` | a browser operating the whole application, and cockpit changes arriving in the browser                               |
 
-`npm run check` runs all of them plus lint and type check. GitHub Actions does the same on Windows and Linux, builds the
-Windows package and starts it once.
+`npm run check` runs all of them plus lint and type check. GitHub Actions is set up to do the same on Windows
+and Linux, to build the Windows package and to start it once.
 
 The integration tests find the aircraft in `config/aircraft` by themselves. A new control is tested as soon as it is in
 the mapping:
@@ -46,16 +47,54 @@ the mapping:
 
 ## Verify mode: test against the real aircraft
 
-On the PC with the simulator:
+`TouchDeck.cmd --verify` (from the sources: `npm start -- --verify`) operates the controls of the loaded aircraft one
+after another and writes a report. The [user guide](USER_GUIDE.md#check-the-controls-in-the-simulator) describes how to
+start it. A person chooses the kind of check and the part of the cockpit, for example only the overhead panel. There are
+two kinds of check:
 
-1. Load a supported aircraft, parked, engines off.
-2. Run `TouchDeck.cmd --verify` (from the sources: `npm start -- --verify`).
-3. TouchDeck moves each safe control, waits for the aircraft to report the new position, and puts it back. Controls with
-   consequences, such as fire handles and engine masters, are skipped and listed.
-4. The report is written to the `reports` folder. Attach it to an issue or a pull request.
+| Check     | What it does                                                                                                          | What a `pass` proves                                                                         |
+| --------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Automatic | moves every switch that can be read and moved back, and puts it back                                                  | the simulator took a new value and reported it back; for a display, that it reported a value |
+| Guided    | the same, and also presses buttons and turns knobs once; asks a person after each control whether the cockpit reacted | with the answer "yes": the control works                                                     |
 
-The matrices in [A320.md](A320.md), [A340.md](A340.md) and [A350.md](A350.md) are generated from the mappings and from
-these reports.
+Only the answer "yes" makes a control `SIMULATOR VERIFIED`. The simulator may accept a value for a misspelt `L:` name,
+keep it and report it back, so an automatic check cannot notice a wrong name.
 
-Verify mode cannot see whether the right switch moved: it only knows that the variable changed. The checklists in
-[QA.md](QA.md) cover that with human eyes.
+- Never touched: fire and evacuation controls, landing gear, parking brake, pushback, engine masters, manual engine
+  start, thrust, ram air turbine (RAT), emergency generator, generator drive disconnect (IDG), fuel jettison, ditching,
+  oxygen masks, and everything under a guard. Also not moved, because nobody could put it back: a switch or lever whose
+  position cannot be read. At the end TouchDeck lists all of these controls and explains how to check them by hand.
+- Buttons and knobs without a readable position are tried only in the guided check.
+- A switch that jumps back by itself has a spring or does not work. The guided check asks which; the automatic check
+  leaves it open.
+- The switches for electrical power, the APU and ground power come last, because without power the rest shows nothing.
+- A control that does not go back to its old position is marked `NOT PUT BACK` in the report, and TouchDeck names it at
+  the end.
+- Ctrl+C or closing the window ends the check; a control that is being moved is put back first. When the connection to
+  the simulator is lost, TouchDeck names the control that may not be back. In both cases it says INCOMPLETE and saves a
+  report with the controls that were checked.
+- The exit code is 1 when the check is incomplete, a control failed or a person answered "no". Otherwise it is 0, also
+  when the person cancelled at the start.
+- `--verify --mock` checks the mock aircraft. It tests verify mode itself, nothing else. Its reports start with
+  `verify-mock-`, and the tables refuse them.
+
+### From a report to the tables
+
+TouchDeck writes `reports/verify-<variant key>-<date>.json` (in the Windows package: `app\reports`). A report becomes
+part of the documentation like this:
+
+1. Read it. `detected.path` can contain a Windows user name. Replace only that name: the rest of the path shows which
+   aircraft it was, and the tables refuse a report without it.
+2. For each control that you checked by hand, add `"seen": true` or `"seen": false` next to its `id`.
+3. To send it in, attach it to an [issue](https://github.com/VINTER-VISION-SRL/AIRBUS-TOUCHDECK/issues). A maintainer
+   does the rest.
+4. Copy it to `docs/verification`. It can keep its name. An aircraft can have several reports, for example one for each
+   part of the cockpit, and an incomplete report counts for the controls in it.
+5. Run `npm run matrix`. [`scripts/matrix.ts`](../scripts/matrix.ts) refuses a damaged report and a report from the mock
+   simulator or from an aircraft that TouchDeck does not recognise. Then it writes the tables:
+   - For each control the newest check that tried it counts. An automatic check that is newer than a guided one takes
+     its "yes" away, so do not add it.
+   - A check stops counting when the mapping of the control changes. The table then says so, and the control needs a new
+     check.
+6. Commit the report and the changed documents together. CI runs `node scripts/matrix.ts --check` and fails when they do
+   not match.

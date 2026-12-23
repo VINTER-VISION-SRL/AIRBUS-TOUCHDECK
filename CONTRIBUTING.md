@@ -1,12 +1,15 @@
 # Contributing
 
-Thank you for helping. The most useful contributions right now need a simulator, not code: run
-`TouchDeck.cmd --verify` with a supported aircraft and attach the report to an issue.
+Thank you for helping. The most useful contributions right now need a simulator, not code: run `TouchDeck.cmd --verify`
+with a supported aircraft, choose the guided check and attach the report to an issue
+([how](docs/USER_GUIDE.md#check-the-controls-in-the-simulator)). Read the report first: the path of the aircraft in it
+can contain your Windows user name.
 
 ## Report a problem
 
-Use the bug form. In TouchDeck tap the aircraft name, then "Copy details", and paste the result. It holds the aircraft,
-its version, the connection state and the last log lines, and nothing personal.
+Use the bug form. In TouchDeck tap the aircraft name, then "Copy details", and paste the result. It holds the aircraft
+and its folder, the versions, the state of the connection, the last control you touched and the last log lines. Read it
+before you post it: it can contain addresses of devices in your network, names of computers and your Windows user name.
 
 ## Fix or add a control
 
@@ -14,8 +17,9 @@ its version, the connection state and the last log lines, and nothing personal.
    [docs/ADDING_AIRCRAFT.md](docs/ADDING_AIRCRAFT.md).
 2. Change `config/aircraft/<family>/controls.json`. Most fixes need no code.
 3. Say in `sources` how you know: the simulator's developer mode, documentation, or a public project.
-4. Set `confidence` honestly. A control that nobody has seen working in the simulator is not `high`.
-5. Run `npm run check`.
+4. Set `confidence` by how good your sources are, not by whether somebody has tried the control.
+   [docs/CONTROL_MODEL.md](docs/CONTROL_MODEL.md#confidence) explains both.
+5. Run `npm run matrix`, which updates the tables of controls in `docs/`, and then `npm run check`.
 
 ## Change code
 

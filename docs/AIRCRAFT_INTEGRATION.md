@@ -28,6 +28,9 @@ Statements about the simulator and the aircraft have a mark that links to the so
 - The aircraft is recognised by the path of its `aircraft.cfg`.
 - A value that comes back proves nothing. The simulator may keep a number under a misspelt name and report it
   faithfully.
+- **All we know about the A350 comes from version 1**, up to 1.2.8. Version 2 (2.0.0) came out on 18 December 2026, only
+  for MSFS 2024 and with a rebuilt cockpit [P3]. We found no list of its variables, so every control of the A350 has to
+  be checked again ([question 9](#9-only-for-the-a350-do-the-names-of-version-2-still-fit)).
 
 ## What a program outside can do
 
@@ -35,7 +38,7 @@ Statements about the simulator and the aircraft have a mark that links to the so
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------- | -------------------- |
 | `A:` simulator variable | A value of the simulation, with a unit                                                                                                            | yes [D3] | only some; the others give an error [D4] | reads, rarely writes |
 | `L:` local variable     | A number that the maker of the aircraft added. One value for the whole simulator [D2]                                                             | yes [D2] | yes; the last writer wins [D2]           | reads and writes     |
-| `K:` key event          | A command of the simulator. A name with a period is an event that another program defined [D5], here the aircraft, such as `INIB.TOGGLE_GPU` [C2] | no       | yes, with up to five numbers [D6]        | writes, one number   |
+| `K:` key event          | A command of the simulator. A name with a period is an event that another program defined [D5], here the aircraft, such as `INIB.TOGGLE_GPU` [C2] | no       | yes, with up to five numbers [D6]        | writes               |
 | `B:` input event        | A control in the 3D cockpit. The simulator lists those of the loaded aircraft [D7]                                                                | yes [D8] | yes, with a number [D9]                  | writes, can read     |
 | `H:` event              | A message to the program of a cockpit display [D15]                                                                                               | no       | no [D1]                                  | not used             |
 | Calculator code         | A line in the simulator's own small language [D15]                                                                                                | no       | no [D1]                                  | not used             |
@@ -100,6 +103,8 @@ The templates that are new in MSFS 2024 count in other ways [D14]:
 | Lever or knob with end stops              | a fraction of the way, 0 to 1 or −1 to 1                                                    | **other units**, for example 0 to 100 or 0 to 16384 |
 
 All these are rules of the simulator's own templates. A maker can write code that works differently (our conclusion).
+That a number sent from outside does the same as `_Set` is what a user says [C30]; staff answered only that the
+behaviour is by design [S5].
 
 **`_STATE1` and `_TOGGLE_1` are names that iniBuilds chose.** The strobe switch shows that the position cannot be
 guessed from the name [C1]:
@@ -119,7 +124,8 @@ The safe way: put the switch in each position by hand, read the input event and 
   `AIRLINER_APU_MASTER_TOGGLE` moves the APU master switch of the A340-300, and `L:INI_APU_MASTER_SWITCH` holds its
   position [C1].
 - **Some local variables are triggers too.** They go back by themselves after a moment. iniBuilds marks them in its
-  lists for the A340 and the A350 [P1] [P2]. Such a variable cannot show a position.
+  lists for the A340 and the A350 [P1] [P2]. Such a variable cannot show a position. The marks do not always fit: the
+  lists mark the TRUE/MAG button like this, but presets for the A350 by two authors use it as a switch that stays [C1].
 - **The number to read can differ from the number to send**, as with the levers above [D14].
 - **The value of an input event can be old.** It changes only with the event itself and with variables that its author
   chose [D11].
@@ -141,7 +147,7 @@ still speaks of an `.AIR` file; users get the path of an `aircraft.cfg` [C6]. To
 | --------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | A320neo   | `microsoft-a320neo\presets\inibuilds\a20n`                                  | logged by a user in November 2024 [C6]                                                                                      |
 | A340-300  | `inibuilds-a340\presets\inibuilds\a340-300_eis2`                            | logged by another project in September 2026 [C5]. The aircraft has six variants [P4]; the paths of the others are not known |
-| A350-900  | `a350\presets\inibuilds\a350-900`, also with `_default_cabin_ulr` behind it | only in the test data of another project, not logged [C5]                                                                   |
+| A350-900  | `a350\presets\inibuilds\a350-900`, also with `_default_cabin_ulr` behind it | only in the test data of another project, not logged [C5]; not known for version 2                                          |
 | A350-1000 | `a350\presets\inibuilds\a350-1000`                                          | the same [C5]                                                                                                               |
 
 The path leads to the small file of the chosen variant, not to the complete `aircraft.cfg` [C27]. It arrives in several
@@ -155,13 +161,13 @@ better: the A340 and the A380 of iniBuilds both say only `Airbus` [C5].
 
 ## What happens when
 
-| Moment                                  | What the simulator does                                                                                                                                           | What TouchDeck does                                                                                                                           |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Another aircraft is loaded              | The connection stays open (our conclusion). The new path arrives [D20]. The list of input events belongs to the new aircraft [D7]                                 | Refuses commands for the old aircraft and reads everything again                                                                              |
-| Back to the menu                        | Sends flow events such as `BACK_TO_MAIN_MENU` [D21] [D22], since Sim Update 3 [S11]. In an early version a user got neither `Sim` nor `SimStop`, only pause [C17] | Shows no controls while no aircraft is loaded. The best signal for that is [still open](#6-which-signal-says-that-the-flight-is-over)         |
-| Pause                                   | Reports the kind of pause with `Pause_EX1` [D20]                                                                                                                  | A switch that does not move within two seconds brings a message that asks about pause                                                         |
-| Simulator is closed                     | Sends a message [D23], then the connection ends (our conclusion)                                                                                                  | Locks the last page, says that the connection was lost and tries again. After ten seconds it removes the page and asks to start the simulator |
-| Simulator crashes, or the network fails | Perhaps no message; the connection just ends [C9] [C18]                                                                                                           | The same                                                                                                                                      |
+| Moment                                  | What the simulator does                                                                                                                                           | What TouchDeck does                                                                                                                                               |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Another aircraft is loaded              | The connection stays open (our conclusion). The new path arrives [D20]. The list of input events belongs to the new aircraft [D7]                                 | Refuses commands for the old aircraft and reads everything again                                                                                                  |
+| Back to the menu                        | Sends flow events such as `BACK_TO_MAIN_MENU` [D21] [D22], since Sim Update 3 [S11]. In an early version a user got neither `Sim` nor `SimStop`, only pause [C17] | Shows no controls after `BACK_TO_MAIN_MENU` and while no aircraft is loaded. Whether that is enough is [still open](#6-which-signal-says-that-the-flight-is-over) |
+| Pause                                   | Reports the kind of pause with `Pause_EX1` [D20]                                                                                                                  | A switch that does not move within two seconds brings a message that asks about pause                                                                             |
+| Simulator is closed                     | Sends a message [D23], then the connection ends (our conclusion)                                                                                                  | Locks the last page, says that the connection was lost and tries again. After ten seconds it removes the page and asks to start the simulator                     |
+| Simulator crashes, or the network fails | Perhaps no message; the connection just ends [C9] [C18]                                                                                                           | The same                                                                                                                                                          |
 
 The simulator can reset local variables, and only a module inside is told about it [D18]. That is one more reason to
 read everything again after a change (our conclusion).
@@ -170,9 +176,9 @@ read everything again after a change (our conclusion).
 
 **On the same PC** SimConnect uses a named pipe by default [S12]. The user has nothing to set up.
 
-**From another computer** it works only with the options `--sim-host` and `--sim-port`
-([USER_GUIDE.md](USER_GUIDE.md#options)), and only after the simulator was opened by hand: an entry with IPv4, address
-and port in `SimConnect.xml` [D24].
+**From another computer** TouchDeck needs the address: the options `--sim-host` and `--sim-port`
+([USER_GUIDE.md](USER_GUIDE.md#options)), or a file `SimConnect.cfg` in the current folder or in the home folder. The
+simulator must first be opened by hand: an entry with IPv4, address and port in `SimConnect.xml` [D24].
 
 | Simulator from  | Folder of `SimConnect.xml` [D24]                                        |
 | --------------- | ----------------------------------------------------------------------- |
@@ -225,21 +231,21 @@ Each point says what can go wrong and what follows for TouchDeck.
 - **They may be missing right after the aircraft loads.** In MSFS 2020 the list was unreliable until the model was
   complete; that was fixed later [S8]. A project for MSFS 2024 still waits and asks again [C14]. Do the same, and only
   then believe that there are none.
-- **An aircraft without input events answers with a general error**, not with an empty list [S9]. This error is not a
-  broken connection.
+- **An aircraft without input events can answer with a general error** instead of an empty list. This is reported for
+  one aircraft, and staff only think that it is expected [S9]. The error is not a broken connection.
 - **The list can hold a name two or three times** [C15]. Drop the doubles.
 - **They want numbers of 8 bytes** [D10] [S7]. With 4 bytes a user got erratic values [C16] (MSFS 2020). Send every
   number as FLOAT64.
-- **Some buttons want two numbers**: pressed or not, and the time [D13] [S6]. The mapping format knows one number, so
-  such a button cannot be described yet.
+- **Some buttons want two numbers**: pressed or not, and the time [D13] [S6]. The mapping format has only one number for
+  an input event, so such a button cannot be described yet.
 
 ### Key events
 
 - **They carry whole numbers of 32 bits** [D6]. The library refuses a negative number and cuts off a fraction (our
   conclusion from its code). Round first, and convert negative numbers in the bridge.
 - **Events with an index differ in the order.** `MASTER_BATTERY_SET` takes the index first, `APU_GENERATOR_SWITCH_SET`
-  the value first [D27]. Look up each event. The mapping format sends one number, so value and index together are not
-  possible yet.
+  the value first [D27]. Look up each event and write the numbers in its order
+  ([CONTROL_MODEL.md](CONTROL_MODEL.md#writing)).
 
 ### Connection and library
 
@@ -258,19 +264,22 @@ State of the research in December 2026. The files in `config/aircraft` are what 
 | ---------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------- | --------------- |
 | A320neo ([A320.md](A320.md))             | `L:`                 | `K:` for radios, transponder, barometer, flight controls, landing gear, thrust, doors and ground equipment | [C1] [C2]       |
 | A340-300 ([A340.md](A340.md))            | `L:`                 | `B:` for about one control in four, `K:` for radios, flight controls and landing gear                      | [C1] [C3] [P2]  |
-| A350-900, A350-1000 ([A350.md](A350.md)) | `L:`                 | `K:` for flight controls, landing gear and radio frequencies, `B:` for a few controls                      | [C1] [C4] [P1]  |
+| A350-900, A350-1000 ([A350.md](A350.md)) | `L:`                 | `K:` for flight controls, landing gear and radio frequencies, `B:` and `A:` for single controls            | [C1] [C4] [P1]  |
 
 All of them are read through `L:`, and a few standard values through `A:`.
 
 - iniBuilds published lists of variables for the A350 [P1] and the A340 [P2]. For the A320neo we found none, so its
-  names rest on community sources only.
-- Version 2 of the A350 came out on 18 December 2026 with a rebuilt cockpit [P3]. Our names come from version 1. Whether
-  they still exist is [question 9](#9-only-for-the-a350-do-the-names-of-version-2-still-fit).
+  names rest on community sources only. One of them, the A320neo file of YourControls [C2], mixes the names of all
+  iniBuilds aircraft: a name that comes only from there may not exist in the A320neo.
+- **The names of the A350 come from version 1**, up to 1.2.8. Version 2.0.0 came out on 18 December 2026, only for MSFS
+  2024 and with a rebuilt cockpit [P3]. Every control has to be checked again with it:
+  [question 9](#9-only-for-the-a350-do-the-names-of-version-2-still-fit).
 - Updates change things. One of them corrected the three-position switch of the taxi light in the A350 [P6].
 
 ## Not yet checked in the simulator
 
-Nobody has tried these points for TouchDeck. The most important come first; the last one concerns only the A350.
+Nobody has tried these points for TouchDeck. The most important come first; the last one concerns only the A350, but
+all of its controls.
 
 ### 1. What does each aircraft report about itself?
 
@@ -326,9 +335,10 @@ Without the right path TouchDeck does not recognise the aircraft. The user then 
 
 - **Do:** record the flow events, `SimStop`, `Sim`, `Pause_EX1` and the camera state while you leave a flight, restart
   it and load another one.
-- **If the flow events arrive:** lock the tablet with them.
+- **If `BACK_TO_MAIN_MENU` arrives:** nothing to do. TouchDeck already removes the controls then.
 - **If not:** look for another signal. Users see the camera state 32 in the menu, but also for a moment after a pause
-  [C29], so TouchDeck would have to wait before it believes it.
+  [C29], and the documentation calls it "Focus Location", not a menu [D30]. So TouchDeck would have to wait before it
+  believes it.
 
 ### 7. Which numbers do autobrake and thrust levers use?
 
@@ -347,16 +357,19 @@ documentation gives 0 to 16983 [D25], and a user measured −16384 to 16384 [C25
 - **If the module works:** an optional module becomes a real choice for controls that are missing today
   ([ROADMAP.md](ROADMAP.md#later)).
 - **If not:** TouchDeck would need a module of its own. Until then these controls stay unavailable.
-- **If two numbers arrive correctly:** extend the mapping format by a second number. **If not:** buttons that want two
-  numbers stay out.
+- **If two numbers arrive correctly:** allow several numbers for `B:` in the mapping format, as for `K:`. **If not:**
+  buttons that want two numbers stay out.
 
 ### 9. Only for the A350: do the names of version 2 still fit?
 
 - **Do:** load version 2, look up its switches in the simulator's developer mode as described in
   [ADDING_AIRCRAFT.md](ADDING_AIRCRAFT.md), and compare the names with the `controls.json` of the A350. So far only
-  three names are reported for version 2 [C5].
-- **If the names are there:** note it in [A350.md](A350.md).
-- **If some are missing:** correct them, or leave them out. If many are missing, version 2 needs files of its own.
+  three names are reported for version 2 [C5]. Then run the guided check of
+  [verify mode](TESTING.md#verify-mode-test-against-the-real-aircraft), and check by hand what it leaves out.
+- **If the cockpit reacts:** commit the reports as described in [TESTING.md](TESTING.md#from-a-report-to-the-tables),
+  and name the version in [A350.md](A350.md).
+- **If some are missing or do nothing:** correct them, or leave them out. If many are missing, version 2 needs files of
+  its own.
 
 ## Sources
 
@@ -396,42 +409,43 @@ Read up to 23 December 2026. Names and numbers are facts; no text or code was co
 | [D27] | Aircraft electrical events                           | The order of value and index differs                                                       |
 | [D28] | SDK release notes                                    | No change for the endings of input events up to 1.8.2                                      |
 | [D29] | SIMCONNECT_EXCEPTION                                 | The limits of requests and events                                                          |
+| [D30] | Camera variables                                     | Camera state 32 is called "Focus Location"                                                 |
 
 ### S: staff in the developer forum
 
-| Mark  | Topic and post           | What it supports                                                         |
-| ----- | ------------------------ | ------------------------------------------------------------------------ |
-| [S1]  | 8320, post 6 (MSFS 2020) | Key events from outside skip JavaScript and input events of the aircraft |
-| [S2]  | 16608, post 2            | The 737 MAX ignores `AP_ALT_VAR_DEC` from outside                        |
-| [S3]  | 17464, post 2            | An input event is recommended for a button that ignored key events       |
-| [S4]  | 8501, post 5 (MSFS 2020) | Only base names are listed                                               |
-| [S5]  | 6598, post 2 (MSFS 2020) | The endings are left out on purpose in the first version                 |
-| [S6]  | 13472, post 4            | Several numbers in one input event; timed buttons                        |
-| [S7]  | 14453, post 2            | Input events use numbers of 8 bytes                                      |
-| [S8]  | 6572, post 5 (MSFS 2020) | The list was not reliable during loading                                 |
-| [S9]  | 18279                    | No input events: a general error                                         |
-| [S10] | 11229, post 7            | The contents of protected packages stay closed                           |
-| [S11] | 14114, post 2            | Flow events came with Sim Update 3                                       |
-| [S12] | 18221, post 11           | A named pipe is the default                                              |
-| [S13] | 8727, post 22            | The first connection can fail when many programs connect                 |
+| Mark  | Topic and post           | What it supports                                                                     |
+| ----- | ------------------------ | ------------------------------------------------------------------------------------ |
+| [S1]  | 8320, post 6 (MSFS 2020) | Key events from outside skip JavaScript and input events of the aircraft             |
+| [S2]  | 16608, post 2            | The 737 MAX ignores `AP_ALT_VAR_DEC` from outside                                    |
+| [S3]  | 17464, post 2            | An input event is recommended for a button that ignored key events                   |
+| [S4]  | 8501, post 5 (MSFS 2020) | Only base names are listed                                                           |
+| [S5]  | 6598, post 2 (MSFS 2020) | The endings are left out on purpose in the first version                             |
+| [S6]  | 13472, post 4            | Several numbers in one input event; timed buttons                                    |
+| [S7]  | 14453, post 2            | Input events use numbers of 8 bytes                                                  |
+| [S8]  | 6572, post 5 (MSFS 2020) | The list was not reliable during loading                                             |
+| [S9]  | 18279                    | One aircraft without input events gave a general error; staff think that is expected |
+| [S10] | 11229, post 7            | The contents of protected packages stay closed                                       |
+| [S11] | 14114, post 2            | Flow events came with Sim Update 3                                                   |
+| [S12] | 18221, post 11           | A named pipe is the default                                                          |
+| [S13] | 8727, post 22            | The first connection can fail when many programs connect                             |
 
 ### P: iniBuilds
 
-| Mark | Page                              | What it supports                             |
-| ---- | --------------------------------- | -------------------------------------------- |
-| [P1] | List of variables, A350           | Names, numbers and triggers of version 1     |
-| [P2] | List of variables, A340           | Names, numbers and triggers                  |
-| [P3] | A350 version 2, announcement      | Release on 18 December 2026, rebuilt cockpit |
-| [P4] | A340: how to change the variant   | The six variants                             |
-| [P5] | Question about a remote MCDU      | It is not a priority                         |
-| [P6] | A350 version 1.1.0, release notes | The switch of the taxi light was corrected   |
+| Mark | Page                              | What it supports                                                 |
+| ---- | --------------------------------- | ---------------------------------------------------------------- |
+| [P1] | List of variables, A350           | Names, numbers and triggers of version 1                         |
+| [P2] | List of variables, A340           | Names, numbers and triggers                                      |
+| [P3] | A350 version 2, announcement      | Release on 18 December 2026, only for MSFS 2024, rebuilt cockpit |
+| [P4] | A340: how to change the variant   | The six variants                                                 |
+| [P5] | Question about a remote MCDU      | It is not a priority                                             |
+| [P6] | A350 version 1.1.0, release notes | The switch of the taxi light was corrected                       |
 
 ### C: community
 
 | Mark  | Project or post                                 | What it supports                                                                                            |
 | ----- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | [C1]  | HubHop, shared presets                          | Names and numbers of the iniBuilds aircraft, endings of input events                                        |
-| [C2]  | YourControls                                    | Names of the A320neo, `INIB.TOGGLE_GPU`, `INIB.TOGGLE_CHOCKS`                                               |
+| [C2]  | YourControls                                    | Its A320neo file, which mixes names of all iniBuilds aircraft; `INIB.TOGGLE_GPU`, `INIB.TOGGLE_CHOCKS`      |
 | [C3]  | Any2GSX plugins                                 | Chocks: trigger and state are two variables; names of the A340                                              |
 | [C4]  | AirManager panels for the A350                  | Names of the A350                                                                                           |
 | [C5]  | taxi-cam                                        | Paths, `ATC TYPE`, 1,000 entries on the A380, three names of the A350 version 2, hooking into the simulator |
@@ -459,6 +473,7 @@ Read up to 23 December 2026. Names and numbers are facts; no text or code was co
 | [C27] | Developer forum 15386, post 1                   | The path leads to the small file of the variant                                                             |
 | [C28] | Developer forum 8501, post 11                   | Some aircraft list input events but ignore them                                                             |
 | [C29] | Developer forum 16689, post 3                   | Camera state 32 in the menu and after a pause                                                               |
+| [C30] | Developer forum 6598, post 1 (MSFS 2020)        | A number from outside works like `_Set`                                                                     |
 
 [D1]: https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/simconnect-api-reference/
 [D2]: https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/events-and-data/simconnect_addtodatadefinition/
@@ -489,6 +504,7 @@ Read up to 23 December 2026. Names and numbers are facts; no text or code was co
 [D27]: https://docs.flightsimulator.com/msfs2024/retail/programming-apis/key-events/aircraft-electrical-events/
 [D28]: https://docs.flightsimulator.com/msfs2024/retail/introduction/sdk-release-notes/
 [D29]: https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simconnect/api-reference/structures-and-enumerations/simconnect_exception/
+[D30]: https://docs.flightsimulator.com/msfs2024/retail/programming-apis/simvars/camera-variables/
 [S1]: https://devsupport.flightsimulator.com/t/8320/6
 [S2]: https://devsupport.flightsimulator.com/t/16608/2
 [S3]: https://devsupport.flightsimulator.com/t/17464/2
@@ -537,3 +553,4 @@ Read up to 23 December 2026. Names and numbers are facts; no text or code was co
 [C27]: https://devsupport.flightsimulator.com/t/15386/1
 [C28]: https://devsupport.flightsimulator.com/t/8501/11
 [C29]: https://devsupport.flightsimulator.com/t/16689/3
+[C30]: https://devsupport.flightsimulator.com/t/6598/1

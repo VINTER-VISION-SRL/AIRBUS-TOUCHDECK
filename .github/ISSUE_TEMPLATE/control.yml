@@ -10,6 +10,12 @@ body:
     validations:
       required: true
   - type: input
+    id: version
+    attributes:
+      label: Version of the aircraft
+      description: Important for the A350, because version 2 has a rebuilt cockpit
+      placeholder: 2.0.0
+  - type: input
     id: control
     attributes:
       label: Control

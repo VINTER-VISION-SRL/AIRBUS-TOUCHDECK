@@ -4,29 +4,40 @@ What does not work or may not work in this version, why, and what you can do abo
 
 ## Never used with the real simulator
 
-This version has never run against Microsoft Flight Simulator. It was tested only with the mock simulator, an imitation
-that is built into TouchDeck. The names of the switches come from public sources: other projects, shared presets and
-forum posts. For the A340-300 and the A350 there are also lists that iniBuilds published. So some controls may do
-nothing, move the wrong thing or show a wrong position.
+Nobody has used this version with Microsoft Flight Simulator, on a Windows PC or on a physical tablet. The automated
+tests use the mock simulator, an imitation that is built into TouchDeck. It knows only the names in our own files, so it
+cannot find a wrong one.
+
+The names of the switches come from public sources: other projects, shared presets and the documentation of the
+simulator. For the A340-300 and the A350 there are also lists that iniBuilds published. For the A320neo no such list was
+found, so its names are the least certain. So some controls may do nothing, move the wrong thing or show a wrong
+position.
 
 **What you can do:** try the controls on the ground first and watch the cockpit while you tap. If you want to help, run
-[verify mode](TESTING.md#verify-mode-test-against-the-real-aircraft) and send us the report
+the guided check of [verify mode](TESTING.md#verify-mode-test-against-the-real-aircraft) and send us the report
 ([CONTRIBUTING.md](../CONTRIBUTING.md)).
+
+## A350: made for version 1, not tested with version 2
+
+iniBuilds released version 2 of the A350 (2.0.0) on 18 December 2026, only for Microsoft Flight Simulator 2024 and with
+a rebuilt cockpit
+([announcement](https://forum.inibuilds.com/topic/43293-inibuilds-a350-airliner-v2-for-microsoft-flight-simulator-2024-available-now-whats-next/)).
+There is no published list of its variables. Everything TouchDeck knows about the A350 comes from version 1, up to
+1.2.8.
+
+So with version 2 any A350 control may do nothing, move the wrong thing or show a wrong position, and TouchDeck may not
+recognise the aircraft. Every A350 control has to be checked again.
+
+**What you can do:** try every control on the ground first. Run the guided check, and say in every report which version
+of the aircraft you have.
 
 ## The tablet can show a new position although nothing moved
 
 TouchDeck shows what the simulator reports. If the name of a switch is wrong, the simulator may simply keep the number
 under the wrong name and report it back ([why](AIRCRAFT_INTEGRATION.md#names-and-numbers)).
 
-**What you can do:** look at the cockpit when it matters, and report the control.
-
-## A350: the names come from version 1
-
-iniBuilds released version 2 of the A350 on 18 December 2026, with a rebuilt cockpit
-([announcement](https://forum.inibuilds.com/topic/43293-inibuilds-a350-airliner-v2-for-microsoft-flight-simulator-2024-available-now-whats-next/)).
-We do not know yet which controls still work in it, or whether TouchDeck recognises it.
-
-**What you can do:** report what does not work, and say which version of the aircraft you have.
+**What you can do:** look at the cockpit when it matters, and report the control. The guided check finds such
+controls, because a person watches the cockpit.
 
 ## No pictures of the displays
 
