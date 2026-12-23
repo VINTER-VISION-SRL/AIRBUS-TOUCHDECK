@@ -3,7 +3,10 @@ import { join } from 'node:path'
 import type { AircraftView, Detected, Page } from '../shared/protocol.ts'
 import { type Control, compileControl, expandMcdu, type RawControl, type RawMcdu } from './mapping.ts'
 
-/** One rule matches when every pattern it names matches. Patterns are case-insensitive regular expressions. */
+/**
+ * One rule matches when every pattern it names matches. Patterns are regular expressions that ignore upper and lower
+ * case. The simulator reports paths with "\", patterns are written with "/".
+ */
 type MatchRule = Partial<Record<keyof Detected, string>>
 
 interface FamilyFile {
@@ -65,10 +68,11 @@ export function buildFamily(file: FamilyFile, { controls, mcdu }: ControlsFile):
       compiled.set(c.id, compileControl(c))
     }
     const rules = match.map((rule) =>
-      Object.entries(rule).map(([field, pattern]) => ({
-        field: field as keyof Detected,
-        re: new RegExp(pattern, 'i'),
-      })),
+      Object.entries(rule).map(([field, pattern]) => {
+        if (field !== 'title' && field !== 'path')
+          throw new Error(`${key}: a match rule has "title" and "path", not "${field}"`)
+        return { field, re: new RegExp(pattern, 'i') } as const
+      }),
     )
     return {
       key,
@@ -78,7 +82,9 @@ export function buildFamily(file: FamilyFile, { controls, mcdu }: ControlsFile):
       example,
       controls: compiled,
       matches: (detected) =>
-        rules.some((rule) => rule.length > 0 && rule.every(({ field, re }) => re.test(detected[field]))),
+        rules.some(
+          (rule) => rule.length > 0 && rule.every(({ field, re }) => re.test(detected[field].replaceAll('\\', '/'))),
+        ),
     }
   })
 }
