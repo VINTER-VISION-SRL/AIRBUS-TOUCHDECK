@@ -59,13 +59,18 @@ writeFileSync(
   join(licences, 'node.txt'),
   await download(`https://raw.githubusercontent.com/nodejs/node/v${NODE_VERSION}/LICENSE`),
 )
+// The LGPL of node-simconnect asks for the text of the GPL too, and the package does not hold it.
+writeFileSync(join(licences, 'gpl-3.0.txt'), await download('https://www.gnu.org/licenses/gpl-3.0.txt'))
 const packages = readdirSync(join(app, 'node_modules')).filter((name) => !name.startsWith('.'))
 // The fonts are part of the UI build, so they are not in the runtime packages.
 for (const name of [...packages, '@fontsource/b612', '@fontsource/b612-mono']) {
   const dir = join('node_modules', name)
   const file = readdirSync(dir).find((f) => /^licen[cs]e/i.test(f))
-  const { license, homepage } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
-  const text = file ? readFileSync(join(dir, file), 'utf8') : ''
+  const { license, homepage, main } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+  // qrcode-generator has no licence file: its notice is the comment at the top of its code.
+  const text = file
+    ? readFileSync(join(dir, file), 'utf8')
+    : readFileSync(join(dir, main), 'utf8').split(/\n(?!\/\/)/, 1)[0]
   writeFileSync(
     join(licences, `${name.replace(/^@.*\//, '')}.txt`),
     `${name}\n${license}\n${homepage ?? ''}\n\n${text}`,
