@@ -1,0 +1,23 @@
+node_modules/
+dist/
+logs/
+reports/
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+.claude/
+.idea/
+.vscode/
+# never commit simulator or aircraft files
+SimConnect.dll
+SimConnect.cfg
+*.wasm
+*.cgl
+*.spb
+*.dds

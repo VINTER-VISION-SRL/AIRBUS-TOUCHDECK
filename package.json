@@ -1,0 +1,41 @@
+{
+  "name": "airbus-touchdeck",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tablet cockpit controls for Airbus aircraft in Microsoft Flight Simulator 2024",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VINTER-VISION-SRL/AIRBUS-TOUCHDECK.git"
+  },
+  "scripts": {
+    "start": "npm run -s build:ui && node src/server/main.ts",
+    "mock": "npm run -s start -- --mock a320neo",
+    "build:ui": "node scripts/build.ts ui",
+    "build": "node scripts/build.ts",
+    "typecheck": "tsc",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "node --test 'test/{unit,integration}/**/*.test.ts'",
+    "test:e2e": "npm run -s build:ui && node --test 'test/e2e/**/*.test.ts'",
+    "check": "npm run -s lint && npm run -s typecheck && npm test && npm run -s test:e2e"
+  },
+  "dependencies": {
+    "node-simconnect": "^4.2.1",
+    "qrcode-generator": "^2.0.4",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^24.19.5",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "postject": "^1.0.0-alpha.6",
+    "typescript": "^7.1.2"
+  }
+}

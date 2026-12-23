@@ -1,0 +1,23 @@
+{
+  "files": {
+    "includes": ["**", "!dist", "!config/aircraft/*/controls.json", "!docs/research"]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 120
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "semicolons": "asNeeded"
+    }
+  },
+  "linter": {
+    "rules": {
+      "suspicious": {
+        "noThenProperty": "off"
+      }
+    }
+  }
+}
