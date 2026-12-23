@@ -1,0 +1,229 @@
+/**
+ * Fills in the tables of controls in docs/A320.md, docs/A340.md and docs/A350.md.
+ *
+ * They are made from config/aircraft and from the check reports in docs/verification, so the documents cannot fall
+ * behind or claim more than was proven. Start it in the TouchDeck folder. With `--check` it changes nothing and fails
+ * when a document is out of date.
+ */
+import { execFileSync } from 'node:child_process'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { basename, join } from 'node:path'
+import { parseArgs } from 'node:util'
+import { type Aircraft, detectAircraft, loadAircraft } from '../src/core/aircraft.ts'
+import type { Check, VerifyReport } from '../src/core/verify.ts'
+import type { ControlDef, Detected } from '../src/shared/protocol.ts'
+
+const START = '<!-- matrix:start -->'
+const END = '<!-- matrix:end -->'
+
+/** One control in one variant. */
+interface Entry {
+  aircraft: Aircraft
+  def: ControlDef
+  readable: boolean
+  status: string
+  note: string
+}
+
+/** Keeps text from the files inside its table cell: no line breaks, no pipes, no HTML, no formatting. */
+const plain = (text: string): string =>
+  text
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[\\|<*_~`[]/g, '\\$&')
+
+const COLUMNS: Record<string, (entry: Entry) => string> = {
+  Control: ({ def }) => plain(def.label),
+  Id: ({ def }) => `\`${def.id}\``,
+  Type: ({ def }) => def.type,
+  Read: ({ def, readable }) => (readable ? 'yes' : def.lights ? 'lights only' : 'no'),
+  Write: ({ def }) => (def.capability.includes('WRITE') ? 'yes' : 'no'),
+  Evidence: ({ def }) => def.confidence,
+  Status: ({ status }) => status,
+  Note: ({ note }) => note,
+}
+
+/**
+ * The status of a control in one variant and the lines of its note. A `pass` alone does not prove a mapping, see `seen`
+ * in verify.ts. INTEGRATION TESTED relies on test/integration/controls.test.ts, which operates and reads every control.
+ */
+function judge({ capability, note = '' }: ControlDef, check?: Check): [status: string, ...note: string[]] {
+  if (capability === 'UNSUPPORTED') return ['UNSUPPORTED', note || 'no reason given']
+  const detail = check?.detail ?? ''
+  if (check?.seen === false) return ['FAILED IN SIMULATOR', 'the cockpit did not match TouchDeck', detail, note]
+  if (check?.result === 'fail') return ['FAILED IN SIMULATOR', detail, note]
+  // For a control that was moved, the detail names what was not tried and so is not proven.
+  if (check?.seen)
+    return ['SIMULATOR VERIFIED', capability === 'READ_WRITE' && check.result === 'pass' ? detail : '', note]
+  if (capability === 'WRITE') return ['PARTIALLY SUPPORTED', 'position cannot be read', note]
+  return ['INTEGRATION TESTED', note]
+}
+
+/** `same` is one control, once for every variant that has it. */
+function renderRow(same: Entry[], variants: number): string {
+  const name = (entry: Entry) => plain(entry.aircraft.name)
+  const [label, ...cells] = Object.values(COLUMNS).map((column) => {
+    const texts = new Set(same.map(column))
+    if (texts.size === 1) return [...texts].join()
+    return same
+      .filter(column)
+      .map((entry) => `${name(entry)}: ${column(entry)}`)
+      .join('<br>')
+  })
+  const only = same.length < variants ? ` (${same.map(name).join(', ')} only)` : ''
+  return `| ${[label + only, ...cells].join(' | ')} |`
+}
+
+/** Everything between the markers of one document. `aircraft` are the variants of one family. */
+export function renderMatrix(aircraft: Aircraft[], reports: VerifyReport[]): string {
+  const entries = aircraft.flatMap((a) => {
+    const checks = reports.find((report) => report.aircraft === a.key)?.checks
+    return [...a.controls.values()].map(({ def, readable }): Entry => {
+      const [status, ...note] = judge(
+        def,
+        checks?.find((check) => check.id === def.id),
+      )
+      return { aircraft: a, def, readable, status, note: note.filter(Boolean).map(plain).join('<br>') }
+    })
+  })
+
+  const counts = aircraft.map((a) => {
+    const own = entries.filter((entry) => entry.aircraft === a)
+    const count = (word: string) => own.filter(({ def, status }) => def.capability === word || status === word).length
+    const failed = count('FAILED IN SIMULATOR')
+    return [
+      `**${plain(a.name)}:** ${own.length} controls.`,
+      `${count('READ_WRITE')} can be operated and show the real position or lights,`,
+      `${count('WRITE')} can only be operated, ${count('READ')} can only be shown.`,
+      `Not supported: ${count('UNSUPPORTED')}.`,
+      `Confirmed in the real simulator: ${count('SIMULATOR VERIFIED') || 'none yet'}.`,
+      ...(failed ? [`Failed in the real simulator: ${failed}.`] : []),
+    ].join(' ')
+  })
+
+  const titles = Object.keys(COLUMNS)
+  const head = `| ${titles.join(' | ')} |\n| ${titles.map(() => '---').join(' | ')} |`
+  const byPanel = Map.groupBy(entries, ({ def }) => `${def.section}/${def.panel}`)
+  const pages = aircraft
+    .flatMap((a) => a.pages)
+    .flatMap((page) => {
+      const tables = page.panels.flatMap((panel) => {
+        const key = `${page.section}/${panel}`
+        const found = byPanel.get(key)
+        // Variants share their pages, and a panel can be on two pages: it gets one table.
+        if (!found || !byPanel.delete(key)) return []
+        const rows = [...Map.groupBy(found, ({ def }) => def.id).values()].map((same) =>
+          renderRow(same, aircraft.length),
+        )
+        return [`#### ${plain(panel)}`, [head, ...rows].join('\n')]
+      })
+      return tables.length ? [`### ${plain(page.title)}`, ...tables] : []
+    })
+
+  return [
+    ...counts,
+    "INTEGRATION TESTED means that a control works with TouchDeck's own mock simulator; it does not prove that the real aircraft reacts. Only SIMULATOR VERIFIED does.",
+    ...pages,
+  ].join('\n\n')
+}
+
+/** Fills every pair of markers, so a copy cannot keep old claims. */
+export function replaceBetweenMarkers(text: string, table: string): string {
+  const block = new RegExp(`^${START}$.*?^${END}$`, 'gms')
+  if (!block.test(text))
+    throw new Error(`add these two lines where the tables belong (create the file if it is missing):\n${START}\n${END}`)
+  return text.replace(block, () => `${START}\n\n${table.trim()}\n\n${END}`)
+}
+
+const isCheck = (check: Check | null): boolean =>
+  typeof check?.id === 'string' &&
+  ['pass', 'fail', 'manual', 'skipped'].includes(check.result) &&
+  ['boolean', 'undefined'].includes(typeof check.seen) &&
+  ['string', 'undefined'].includes(typeof check.detail)
+
+/** A report comes from another computer and counts as proof, so everything the tables use is checked first. */
+export function checkReport(key: string, data: unknown, aircraft: Aircraft[]): VerifyReport {
+  const report = data as VerifyReport | null
+  if (report?.mode !== 'simulator')
+    throw new Error(
+      `this report is not from the real simulator (mode "${report?.mode}"), so it says nothing about the real aircraft`,
+    )
+  if (report.aircraft !== key) throw new Error(`the file name says "${key}", the report says "${report.aircraft}"`)
+  // In an aircraft that TouchDeck does not recognise, a person can pick any layout. That proves nothing about this one.
+  const { title = '', path = '' }: Partial<Detected> = report.detected ?? {}
+  const variant = detectAircraft(aircraft, { title, path })
+  if (variant?.key !== key)
+    throw new Error(`this report was made in "${title}", which config/aircraft does not recognise as "${key}"`)
+  if (!Array.isArray(report.checks)) throw new Error('the list of checks is missing')
+  const damaged = report.checks.find((check) => !isCheck(check))
+  if (damaged !== undefined) throw new Error(`this check is damaged: ${JSON.stringify(damaged)}`)
+  const ids = report.checks.map((check) => check.id)
+  const unknown = ids.filter((id) => !variant.controls.has(id))
+  if (unknown.length) throw new Error(`this aircraft has no such controls: ${unknown.join(', ')}`)
+  const repeated = ids.filter((id, i) => ids.indexOf(id) < i)
+  if (repeated.length) throw new Error(`these controls are in the report more than once: ${repeated.join(', ')}`)
+  return report
+}
+
+/** Biome pads the tables, so the result is exactly what `npm run lint` expects. */
+function format(markdown: string): string {
+  const root = join(import.meta.dirname, '..')
+  const biome = join(root, 'node_modules/@biomejs/biome/bin/biome')
+  if (!existsSync(biome)) throw new Error('A tool that this command needs is not installed yet. Run this first: npm ci')
+  return execFileSync(process.execPath, [biome, 'format', '--stdin-file-path=docs/matrix.md'], {
+    cwd: root,
+    input: markdown,
+    encoding: 'utf8',
+    maxBuffer: Infinity,
+  })
+}
+
+/** Puts the file name in front of a problem. */
+function about<T>(file: string, work: () => T): T {
+  try {
+    return work()
+  } catch (error) {
+    throw new Error(`${file}: ${(error as Error).message}`)
+  }
+}
+
+/** Returns false when `check` found a document that is out of date. */
+function main(check = false): boolean {
+  const { aircraft, problems } = existsSync('config/aircraft')
+    ? loadAircraft('config/aircraft')
+    : { aircraft: [], problems: [] }
+  if (problems.length) throw new Error(problems.join('\n'))
+  if (!aircraft.length) throw new Error('No aircraft in config/aircraft. Start this command in the TouchDeck folder.')
+
+  const reports = (existsSync('docs/verification') ? readdirSync('docs/verification') : [])
+    .filter((name) => name.endsWith('.json'))
+    .map((name) => `docs/verification/${name}`)
+    .map((file) =>
+      about(file, () => checkReport(basename(file, '.json'), JSON.parse(readFileSync(file, 'utf8')), aircraft)),
+    )
+
+  // Every document is worked out before the first one is written, so a problem leaves all of them as they were.
+  const documents = [...Map.groupBy(aircraft, (a) => a.family.toUpperCase())].map(([family, variants]) => {
+    const file = `docs/${family}.md`
+    const old = existsSync(file) ? readFileSync(file, 'utf8').replaceAll('\r\n', '\n') : ''
+    const tables = format(renderMatrix(variants, reports))
+    const text = about(file, () => replaceBetweenMarkers(old, tables))
+    return { file, text, changed: text !== old }
+  })
+  for (const { file, text, changed } of documents) {
+    if (changed && !check) writeFileSync(file, text)
+    const result = check ? 'out of date. To fix it, run: node scripts/matrix.ts' : 'updated'
+    console.log(`${file}: ${changed ? result : 'up to date'}`)
+  }
+  return !check || !documents.some(({ changed }) => changed)
+}
+
+if (import.meta.main) {
+  try {
+    const { values } = parseArgs({ options: { check: { type: 'boolean' } } })
+    if (!main(values.check)) process.exitCode = 1
+  } catch (error) {
+    console.error((error as Error).message)
+    process.exitCode = 1
+  }
+}
