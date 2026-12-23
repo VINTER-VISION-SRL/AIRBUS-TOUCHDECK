@@ -1,10 +1,21 @@
 import assert from 'node:assert/strict'
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { type TestContext, test } from 'node:test'
 import { setImmediate as flush } from 'node:timers/promises'
-import { buildFamily } from '../../src/core/aircraft.ts'
-import type { RawControl } from '../../src/core/mapping.ts'
+import { buildFamily, loadAircraft } from '../../src/core/aircraft.ts'
+import { compileControl, type RawControl } from '../../src/core/mapping.ts'
 import { Session } from '../../src/core/session.ts'
-import { type Check, type VerifyOptions, VerifyStopped, verify } from '../../src/core/verify.ts'
+import {
+  type Check,
+  fingerprint,
+  fingerprints,
+  kindOf,
+  type VerifyOptions,
+  VerifyStopped,
+  verify,
+} from '../../src/core/verify.ts'
 import { FakeBridge } from '../helpers/fake-bridge.ts'
 
 const A320 = { title: 'Airbus A320neo', path: 'SimObjects/a320/aircraft.cfg' }
@@ -50,7 +61,7 @@ function setup(
   const bridge = new Cockpit()
   bridge.rules = rules
   const variants = [{ key: 'a320', name: 'A320neo', match: [{ path: 'a320' }], example: { title: '', path: 'a320' } }]
-  const pages = [{ section: 'overhead' as const, title: 'P', panels: ['P'] }]
+  const pages = (['overhead', 'fcu'] as const).map((section) => ({ section, title: section, panels: ['P'] }))
   const session = new Session(bridge, buildFamily({ family: 'A320', variants, pages }, { controls }))
   const load = () => {
     bridge.emit('aircraft', A320)
@@ -332,7 +343,7 @@ test('a position that does not last is not a pass', async (t) => {
   assert.deepEqual(await run({ pauseMs: undefined }), [
     { id: 'a.bat', result: 'fail', detail: `ON: ${gone}` },
     { id: 'a.fan', result: 'fail', detail: 'NOT PUT BACK, move it to OFF by hand' },
-    { id: 'a.crs', result: 'fail', detail: `step up: ${gone}` },
+    { id: 'a.crs', result: 'manual', detail: 'jumps back by itself: step up; not tried: step down' },
     { id: 'a.mode', result: 'fail', detail: `step up: ${gone}` },
   ])
   // The knob went back by itself, so it needs no step down.
@@ -349,24 +360,89 @@ test('without a value nothing is moved', async (t) => {
   assert.deepEqual(sent, [])
 })
 
-test('displays and lights need something to compare', async (t) => {
-  const light = (id: string, ref: string) => define(id, { type: 'display', lights: { FAULT: ref } })
-  const controls = [volts, bat, light('a.lit', 'L:LIT'), light('a.dark', 'L:DARK')]
-  const { run } = setup(t, controls, { 'L:BAT': 0, 'L:LIT': 1, 'L:DARK': 0 })
+test('what a wrong variable name would show too cannot be confirmed, but the cockpit can differ', async (t) => {
+  const light = (id: string, on: string) => define(id, { type: 'display', lights: { FAULT: on } })
+  const controls = [
+    ...[volts, bat, { ...volts, id: 'a.amps', read: 'L:AMPS' }],
+    ...[light('a.lit', 'L:LIT'), light('a.dark', 'L:DARK'), light('a.no_power', 'L:DARK == 0')],
+  ]
+  const { run } = setup(t, controls, { 'L:BAT': 0, 'L:AMPS': 0, 'L:LIT': 1, 'L:DARK': 0 })
   const asked: string[] = []
-  const ask = async ({ id }: { id: string }) => asked.push(id) > 0
-  const checks = await run({ ask })
+  const answer = (seen: boolean) => ({
+    ask: async ({ id }: { id: string }) => {
+      asked.push(id)
+      return seen
+    },
+  })
+  const results = (checks: Check[]) => checks.map(({ id, result, seen }) => [id, result, seen])
+  const checks = await run(answer(true))
+  assert.deepEqual(results(checks), [
+    ['a.volts', 'fail', undefined],
+    ['a.bat', 'pass', true],
+    ['a.amps', 'manual', undefined],
+    ['a.lit', 'pass', true],
+    ['a.dark', 'manual', undefined],
+    ['a.no_power', 'manual', undefined],
+  ])
+  assert.deepEqual(asked, ['a.bat', 'a.amps', 'a.lit', 'a.dark', 'a.no_power'])
+  const nothing = 'as with a wrong variable name'
   assert.deepEqual(
-    checks.map(({ id, result, seen }) => [id, result, seen]),
-    [
-      ['a.volts', 'fail', undefined],
-      ['a.bat', 'pass', true],
-      ['a.lit', 'pass', true],
-      ['a.dark', 'manual', undefined],
-    ],
+    checks.slice(2).map(({ detail }) => detail),
+    [`0 V, ${nothing}`, 'FAULT lit', `nothing lit, ${nothing}`, `FAULT lit, ${nothing}`],
   )
-  assert.equal(checks[2]?.detail, 'FAULT lit')
-  assert.deepEqual(asked, ['a.bat', 'a.lit'])
+  assert.deepEqual(results(await run(answer(false))).slice(2), [
+    ['a.amps', 'manual', false],
+    ['a.lit', 'pass', false],
+    ['a.dark', 'manual', false],
+    ['a.no_power', 'manual', false],
+  ])
+  assert.deepEqual(results(await run())[2], ['a.amps', 'manual', undefined])
+})
+
+test('a yes names what always looked as with a wrong variable name', async (t) => {
+  const lights = { FAULT: 'L:FAULT', OFF: 'L:BAT == 0', AVAIL: 'L:AVAIL', COLD: 'L:TEMP == 0' }
+  const start = define('a.start', { type: 'button', states: onOff, read: 'L:START', write: { press: 'K:START' } })
+  const never = { ...start, id: 'a.never', read: 'L:NEVER' }
+  const controls = [{ ...bat, lights }, start, never, { ...volts, lights: { LOW: 'L:LOW' } }]
+  const values = { 'L:BAT': 0, 'L:FAULT': 0, 'L:AVAIL': 0, 'L:TEMP': 0, 'L:START': 0, 'L:VOLTS': 28 }
+  const { run } = setup(t, controls, values, {
+    'L:BAT': (value) => ({ 'L:BAT': value, 'L:AVAIL': value }),
+    'K:START': () => silent,
+  })
+  const unproven = (checks: Check[]) => checks.map((check) => check.unproven)
+  const proven = controls.map(() => undefined)
+  assert.deepEqual(unproven(await run({ ask: async () => true })), [['FAULT', 'COLD'], ['value'], ['value'], ['LOW']])
+  assert.deepEqual(unproven(await run({ ask: async () => false })), proven)
+  assert.deepEqual(unproven(await run()), proven)
+})
+
+test('the person hears what TouchDeck showed, or swapped positions would stay hidden', async (t) => {
+  const light = define('a.light', { type: 'korry', lights: { ON: 'L:LIGHT' }, write: 'K:LIGHT_PUSH' })
+  const dead = { ...hdg, id: 'a.dead', read: 'L:DEAD', write: 'L:DEAD' }
+  const controls = [knob, { ...bat, lights: { OFF: 'L:BAT == 0' } }, hdg, crs, button, light, volts, dead]
+  const values = { 'L:KNOB': 1, 'L:BAT': 0, 'L:HDG': 100, 'L:CRS': 5, 'L:LIGHT': 0, 'L:VOLTS': 28.06, 'L:DEAD': 5 }
+  const { run } = setup(t, controls, values, {
+    ...steps(5, (value) => value),
+    'K:LIGHT_PUSH': () => ({ 'L:LIGHT': 1 }),
+    'L:DEAD': () => silent,
+  })
+  const heard: unknown[] = []
+  await run({
+    ask: async ({ id }, _check, _jumpsBack, shown) => {
+      heard.push([id, shown])
+      return true
+    },
+  })
+  assert.deepEqual(heard, [
+    ['a.knob', 'OFF, then ON, then back to AUTO'],
+    ['a.bat', 'ON (nothing lit), then back to OFF (OFF lit)'],
+    ['a.hdg', '101, then back to 100'],
+    ['a.crs', '6, then back to 5'],
+    ['a.button', undefined],
+    ['a.light', 'ON lit'],
+    ['a.volts', '28.1 V'],
+    ['a.dead', undefined],
+  ])
 })
 
 test('a button is pressed only when somebody watches, and only once', async (t) => {
@@ -387,7 +463,7 @@ test('a button is pressed only when somebody watches, and only once', async (t) 
   assert.deepEqual(await run({ ask: async () => true }), [
     { id: 'a.button', result: 'manual', seen: true },
     { id: 'a.light', result: 'manual', detail: 'before the press: nothing lit, after it: ON lit', seen: true },
-    { id: 'a.vs', result: 'manual', seen: true },
+    { id: 'a.vs', result: 'manual', detail: 'tried: step up, step down, push, pull', seen: true },
   ])
   assert.deepEqual(sent, ['L:BUTTON=1', 'L:BUTTON=0', 'K:LIGHT_PUSH', 'K:VS_UP', 'K:VS_DN', 'K:VS_IN', 'K:VS_OUT'])
 })
@@ -404,11 +480,69 @@ test('a press that cannot be sent fails and does not stop the run', async (t) =>
   ])
 })
 
-test('risky controls are never touched', async (t) => {
-  const risky = ['fire.eng1', 'evac.cmd', 'gear.lever', 'eng.master1', 'eng.man_start_2']
+/** Every control that can move the aircraft, ruin the flight or not be undone. */
+const NEVER_MOVED = {
+  'it is for a fire or an evacuation': [
+    ...['fire.eng1_pb', 'fire.eng1_agent1', 'fire.apu_agent', 'fire.test', 'evac.cmd'],
+    ...['cargo.fwd_agent', 'cargo.aft_agent', 'cargo.fwd_disch'],
+  ],
+  'it belongs to the landing gear': ['gear.lever', 'gear.grav_ext'],
+  'the aircraft could roll away': ['brk.park', 'brk.parking', 'ground.chocks'],
+  'it moves the aircraft': ['ground.pushback'],
+  'it starts, stops or drives an engine': [
+    ...['eng.master1', 'eng.man_start_2', 'eng.start1', 'eng.thr1', 'eng.rev2', 'eng.throttle'],
+  ],
+  'it is for emergency power and cannot be put back': [
+    ...['hyd.rat_man_on', 'emer.man_on', 'emer.gen', 'emer.gen_test', 'emer.rat_test'],
+  ],
+  'a disconnected generator drive stays disconnected': ['elec.idg1', 'elec.idg4_disc'],
+  'it dumps fuel': ['fuel.jettison', 'fuel.jett_arm'],
+  'it is for a landing on water': ['press.ditching'],
+  'it drops the oxygen masks': ['oxy.mask_man_on', 'oxy.pax_deploy'],
+}
+
+for (const [why, ids] of Object.entries(NEVER_MOVED))
+  test(`never touched, because ${why}: ${ids.join(', ')}`, async (t) => {
+    const controls = ids.flatMap((id) => [
+      { ...bat, id },
+      { ...button, id: `${id}_pb` },
+    ])
+    const { run, sent } = setup(t, controls, { 'L:BAT': 0 })
+    const checks = await run({ ask: async () => assert.fail('there is nothing to see') })
+    assert.deepEqual(
+      checks,
+      controls.map(({ id }) => ({ id, result: 'skipped', detail: `not touched, because ${why}` })),
+    )
+    assert.deepEqual(sent, [])
+  })
+
+test('what only sounds like a risky control is checked', () => {
+  const fine = [
+    ...['eng.mode_sel', 'eng.ign', 'cargo.smoke_test', 'cargo.aft_temp', 'emer.gen1_line', 'elec.bat1', 'elec.gen1'],
+    ...['brk.antiskid', 'brk.fan', 'fuel.ctr_l', 'press.mode_sel', 'oxy.crew_supply', 'hyd.eng1_pump'],
+    ...['a.gear', 'a.fire', 'fcu.ap_disc', 'fcu.athr_disc'], // disconnecting only makes a sound
+  ]
+  for (const id of fine) assert.equal(kindOf(compileControl({ ...bat, id })), 'move', id)
+})
+
+test('looking at a risky system moves nothing, so its displays are checked', () => {
+  for (const id of ['gear.nose', 'fire.light', 'fuel.jett_qty', 'brk.park_press'])
+    assert.equal(kindOf(compileControl({ ...volts, id })), 'read', id)
+})
+
+test('risky and guarded controls are never touched', async (t) => {
+  const reasons = {
+    'fire.eng1': 'it is for a fire or an evacuation',
+    'eng.master1': 'it starts, stops or drives an engine',
+    'a.guarded': 'it is under a guard',
+    'gear.guarded': 'it belongs to the landing gear',
+    'fire.test': 'it is for a fire or an evacuation',
+  }
   const controls = [
-    ...risky.map((id) => ({ ...bat, id })),
+    { ...bat, id: 'fire.eng1' },
+    { ...bat, id: 'eng.master1' },
     { ...bat, id: 'a.guarded', guard: true },
+    { ...bat, id: 'gear.guarded', guard: true },
     { ...button, id: 'fire.test' },
     { ...hdg, id: 'eng.mode' },
     { ...hdg, id: 'a.gear' },
@@ -417,10 +551,9 @@ test('risky controls are never touched', async (t) => {
   const asked: string[] = []
   const ask = async ({ id }: { id: string }) => asked.push(id) > 0
   const checks = await run({ ask })
-  const detail = 'not touched, please check it by hand'
   assert.deepEqual(
     checks.slice(0, -2),
-    [...risky, 'a.guarded', 'fire.test'].map((id) => ({ id, result: 'skipped', detail })),
+    Object.entries(reasons).map(([id, why]) => ({ id, result: 'skipped', detail: `not touched, because ${why}` })),
   )
   assert.deepEqual(asked, ['eng.mode', 'a.gear'])
   assert.deepEqual(sent, ['L:HDG=2', 'L:HDG=1', 'L:HDG=2', 'L:HDG=1'])
@@ -441,7 +574,7 @@ test('a control is not moved when it could not be put back', async (t) => {
     { id: 'a.fine', result: 'skipped', detail: stays('100') },
     {
       id: 'a.blind',
-      result: 'manual',
+      result: 'skipped',
       detail: 'not moved, because its position cannot be read and so not be put back',
     },
   ])
@@ -476,25 +609,185 @@ test('other controls that change are listed as effects', async (t) => {
   const { run } = setup(t, [bat, volts, hdg], { 'L:BAT': 0, 'L:VOLTS': 0, 'L:HDG': 5 }, { 'L:BAT': power })
   assert.deepEqual(await run(), [
     { id: 'a.bat', result: 'pass', effects: ['a.volts'] },
-    { id: 'a.volts', result: 'pass', detail: '0 V' },
+    { id: 'a.volts', result: 'manual', detail: '0 V, as with a wrong variable name' },
     { id: 'a.hdg', result: 'pass' },
   ])
 })
 
-test('electrical power comes last and unsupported controls are left out', async (t) => {
-  const controls = [{ ...bat, id: 'elec.bat1' }, define('a.none', { type: 'button' }), { ...hdg, id: 'elec.x' }, knob]
+test('what can end the power or the alignment comes last and unsupported controls are left out', async (t) => {
+  const controls = [
+    { ...bat, id: 'ground.gpu' },
+    { ...bat, id: 'apu.master' },
+    { ...bat, id: 'elec.bat1' },
+    { ...bat, id: 'adirs.ir1' },
+    define('a.none', { type: 'button' }),
+    { ...hdg, id: 'elec.x' },
+    knob,
+  ]
   const { run } = setup(t, controls, { 'L:BAT': 0, 'L:HDG': 5, 'L:KNOB': 0 })
   const progress: unknown[] = []
   const checks = await run({ onCheck: ({ id }, done, total) => progress.push([id, done, total]) })
   assert.deepEqual(
     checks.map(({ id }) => id),
-    ['a.knob', 'elec.bat1', 'elec.x'],
+    ['a.knob', 'adirs.ir1', 'elec.bat1', 'elec.x', 'apu.master', 'ground.gpu'],
   )
   assert.deepEqual(progress, [
-    ['a.knob', 1, 3],
-    ['elec.bat1', 2, 3],
-    ['elec.x', 3, 3],
+    ['a.knob', 1, 6],
+    ['adirs.ir1', 2, 6],
+    ['elec.bat1', 3, 6],
+    ['elec.x', 4, 6],
+    ['apu.master', 5, 6],
+    ['ground.gpu', 6, 6],
   ])
+})
+
+test('one section can be checked alone', async (t) => {
+  const { run, sent } = setup(t, [bat, { ...hdg, section: 'fcu' }, knob], { 'L:BAT': 0, 'L:HDG': 5, 'L:KNOB': 0 })
+  const totals: number[] = []
+  const checks = await run({ section: 'fcu', onCheck: (_, __, total) => totals.push(total) })
+  assert.deepEqual(checks, [{ id: 'a.hdg', result: 'pass' }])
+  assert.deepEqual(totals, [1])
+  assert.deepEqual(sent, ['L:HDG=6', 'L:HDG=5'])
+})
+
+const LOCKS = { LOCK: 0, NORM: 1, UNLOCK: 2 }
+const door = define('a.door', { type: 'selector', states: LOCKS, read: 'L:DOOR', write: 'L:DOOR' })
+/** TouchDeck lets go of the switch itself. */
+const released = {
+  ...door,
+  write: { LOCK: ['L:DOOR=0', 'wait:500', 'L:DOOR=1'], NORM: 'L:DOOR=1', UNLOCK: ['L:DOOR=2', 'wait:500', 'L:DOOR=1'] },
+}
+const trim = define('a.trim', {
+  type: 'rotary',
+  value: { min: 0, max: 2, step: 1 },
+  read: 'L:DOOR',
+  write: { inc: ['L:DOOR=2', 'wait:200', 'L:DOOR=1'], dec: ['L:DOOR=0', 'wait:200', 'L:DOOR=1'] },
+})
+const bothWays = 'LOCK: the simulator did not report it back; UNLOCK: the simulator did not report it back'
+const jumps = 'jumps back by itself: LOCK, UNLOCK'
+
+/** All of these switches rest in the middle, at 1. Without a person nobody knows whether they work. */
+for (const [name, raw, rules, result, detail, spring, expected] of [
+  [
+    'that TouchDeck releases',
+    released,
+    {},
+    'manual',
+    jumps,
+    jumps,
+    ['L:DOOR=0', 'L:DOOR=1', 'L:DOOR=2', 'L:DOOR=1', 'L:DOOR=1'],
+  ],
+  [
+    'that only knows steps',
+    trim,
+    {},
+    'manual',
+    'jumps back by itself: step up',
+    'jumps back by itself: step up',
+    ['L:DOOR=2', 'L:DOOR=1', 'L:DOOR=0', 'L:DOOR=1'],
+  ],
+  [
+    'that is faster than the simulator can report',
+    door,
+    { 'L:DOOR': () => ({ 'L:DOOR': 1 }) },
+    'fail',
+    bothWays,
+    jumps,
+    ['L:DOOR=0', 'L:DOOR=2', 'L:DOOR=1'],
+  ],
+  [
+    'with a spring on one side only',
+    door,
+    { 'L:DOOR': (value: number) => ({ 'L:DOOR': Math.min(value, 1) }) },
+    'fail',
+    'UNLOCK: the simulator did not report it back',
+    'jumps back by itself: UNLOCK',
+    ['L:DOOR=0', 'L:DOOR=2', 'L:DOOR=1'],
+  ],
+] as [string, RawControl, Record<string, Rule>, Check['result'], string, string, string[]][])
+  test(`a switch with a spring ${name} is neither broken nor proven until a person has watched it`, async (t) => {
+    const { id } = raw
+    const { run, sent } = setup(t, [raw], { 'L:DOOR': 1 }, rules)
+    assert.deepEqual(await run(), [{ id, result, detail }])
+    assert.deepEqual(sent.splice(0), expected)
+
+    const questions: unknown[] = []
+    const answer = (seen: boolean | undefined) => async (_: unknown, check: Check, jumpsBack?: string) => {
+      questions.push([check.result, jumpsBack])
+      return seen
+    }
+    assert.deepEqual(await run({ ask: answer(true) }), [{ id, result: 'pass', detail: spring, seen: true }])
+    assert.deepEqual(await run({ ask: answer(false) }), [{ id, result, detail, seen: false }])
+    assert.deepEqual(await run({ ask: answer(undefined) }), [{ id, result, detail }])
+    assert.deepEqual(questions, Array(3).fill([result, spring.replace('jumps back by itself: ', '')]))
+  })
+
+test('a control without a spring that jumps back is broken, whatever the person has seen', async (t) => {
+  const still = (ref: string, value: number) => ({ [ref]: () => ({ [ref]: value }) })
+  const lever = define('a.lever', { type: 'lever', states: onOff, read: 'L:LEVER', write: 'L:LEVER' })
+  const values = { 'L:BAT': 0, 'L:LEVER': 0, 'L:HDG': 5, 'L:DOOR': 1, 'L:KNOB': 1 }
+  const { bridge, run } = setup(t, [bat, lever, hdg, door, knob], values, {
+    ...still('L:BAT', 0),
+    ...still('L:LEVER', 0),
+    ...still('L:HDG', 5),
+    'L:DOOR': (value) => (value === 2 ? silent : { 'L:DOOR': 0 }), // stays at LOCK
+  })
+  bridge.rules['L:KNOB'] = (value) => {
+    if (value === 0) setTimeout(() => bridge.emit('problem', { ref: 'L:KNOB', message: 'No such variable' }), 10)
+    return { 'L:KNOB': 1 }
+  }
+  const asked: unknown[] = []
+  const ask = async ({ id }: { id: string }, _: Check, jumpsBack?: string) => {
+    asked.push([id, jumpsBack])
+    return true
+  }
+  const missing = 'the simulator did not report it back'
+  assert.deepEqual(await run({ ask }), [
+    { id: 'a.bat', result: 'fail', detail: `ON: ${missing}`, seen: true, unproven: ['value'] },
+    { id: 'a.lever', result: 'fail', detail: `ON: ${missing}`, seen: true, unproven: ['value'] },
+    { id: 'a.hdg', result: 'fail', detail: `6: ${missing}`, seen: true },
+    {
+      id: 'a.door',
+      result: 'fail',
+      detail: `NOT PUT BACK, move it to NORM by hand; UNLOCK: ${missing}`,
+      seen: true,
+    },
+    { id: 'a.knob', result: 'fail', detail: `OFF: No such variable; ON: ${missing}`, seen: true },
+  ])
+  assert.deepEqual(
+    asked,
+    ['a.bat', 'a.lever', 'a.hdg', 'a.door', 'a.knob'].map((id) => [id, undefined]),
+  )
+})
+
+test('a position that was only passed on the way to another one was not reached', async (t) => {
+  const { bridge, run } = setup(t, [door], { 'L:DOOR': 2 })
+  bridge.rules['L:DOOR'] = (value) => {
+    if (value !== 0) return silent
+    setTimeout(() => bridge.emit('values', { 'L:DOOR': 0 }), 10)
+    setTimeout(() => bridge.emit('values', { 'L:DOOR': 2 }), 20)
+    return { 'L:DOOR': 1 }
+  }
+  const [check] = await run({ pauseMs: undefined })
+  assert.deepEqual([check?.result, check?.detail?.split(': ')[0]], ['fail', 'LOCK'])
+  assert.match(`${check?.detail}`, /; NORM: the simulator did not report it back$/)
+})
+
+test('a knob that has reached its end stop has no spring', async (t) => {
+  const { run } = setup(t, [{ ...crs, ...positions }], { 'L:CRS': 1 }, atEndStop())
+  const ask = async (_: unknown, __: Check, jumpsBack?: string) => !jumpsBack
+  assert.deepEqual(await run({ ask }), [{ id: 'a.crs', result: 'fail', detail: noAnswer, seen: true }])
+})
+
+test('a switch with a spring can start from a position where it stays', async (t) => {
+  const { bridge, run, sent } = setup(t, [door], { 'L:DOOR': 0 })
+  bridge.rules['L:DOOR'] = (value) => {
+    if (value === 2) setTimeout(() => bridge.emit('values', { 'L:DOOR': 1 }), 80)
+    return { 'L:DOOR': value }
+  }
+  const detail = 'jumps back by itself: UNLOCK'
+  assert.deepEqual(await run({ pauseMs: undefined }), [{ id: 'a.door', result: 'manual', detail }])
+  assert.deepEqual(sent, ['L:DOOR=1', 'L:DOOR=2', 'L:DOOR=0'])
 })
 
 test('the answer is kept, and a control can be repeated', async (t) => {
@@ -672,4 +965,61 @@ test('a question nobody answers does not hold up the end', async (t) => {
     return new Promise<undefined>(() => {})
   }
   assert.deepEqual(await run({ ask, signal: stop.signal }), [{ id: 'a.bat', result: 'pass' }])
+})
+
+test('the fingerprint changes with everything a control reads or sends, and with nothing else', () => {
+  const raw = define('a.x', {
+    type: 'rotary',
+    states: { LOW: 0, HIGH: 1 },
+    value: { min: 0, max: 9, scale: 2 },
+    read: 'L:X',
+    write: { set: 'K:X={VALUE},1,2,3,4', push: ['K:Y', 'wait:100'] },
+    lights: { FAULT: 'L:F' },
+  })
+  const set = (event: string) => ({ write: { set: event, push: ['K:Y', 'wait:100'] } })
+  const others: Partial<RawControl>[] = [
+    { type: 'selector' },
+    { states: { LOW: 0, HIGH: 2 } },
+    { states: { HIGH: 1, LOW: 0 } }, // the order says which way is up
+    { states: undefined },
+    { value: { min: 0, max: 9, scale: 3 } },
+    { value: { min: 0, max: 8, scale: 2 } },
+    { read: 'L:X2' },
+    { read: { if: 'L:X', then: 1, else: 0 } },
+    { lights: { FAULT: 'L:F2' } },
+    { lights: { OFF: 'L:F' } },
+    { write: { set: 'K:X={VALUE},1,2,3,4', push: ['K:Y', 'wait:200'] } },
+    set('K:X=1,{VALUE},2,3,4'),
+    set('K:X={VALUE},0,2,3,4'),
+    set('K:X={VALUE},1,0,3,4'),
+    set('K:X={VALUE},1,2,0,4'),
+    set('K:X={VALUE},1,2,3,0'),
+    set('K:X={VALUE},1,2,3'),
+  ]
+  const all = [raw, ...others.map((other) => ({ ...raw, ...other }))].map(fingerprint)
+  assert.equal(new Set(all).size, all.length)
+
+  const same = { label: 'X', panel: 'Q', note: 'n', sources: ['s'], confidence: 'low' as const }
+  assert.equal(fingerprint({ ...raw, ...same }), fingerprint(raw))
+  assert.match(fingerprint(raw), /^[0-9a-f]{12}$/)
+})
+
+test('every control of every variant has a fingerprint, and a family that cannot be read is left out', (t) => {
+  const demo = join(import.meta.dirname, '../fixtures/aircraft')
+  const dir = mkdtempSync(join(tmpdir(), 'touchdeck-'))
+  t.after(() => rmSync(dir, { recursive: true }))
+  cpSync(join(demo, 'demo'), join(dir, 'a-broken'), { recursive: true })
+  writeFileSync(join(dir, 'a-broken/controls.json'), '{')
+  writeFileSync(join(dir, 'README.md'), 'no family')
+  cpSync(join(demo, 'demo'), join(dir, 'demo'), { recursive: true })
+
+  const idsOf = (ids: Iterable<string>) => [...ids].sort()
+  const found = fingerprints(dir)
+  const { aircraft } = loadAircraft(demo)
+  assert.deepEqual(
+    [...found].map(([key, controls]) => [key, idsOf(controls.keys())]),
+    aircraft.map(({ key, controls }) => [key, idsOf(controls.keys())]),
+  )
+  for (const print of [...found.values()].flatMap((controls) => [...controls.values()])) assert.match(print, /^\w{12}$/)
+  assert.deepEqual(fingerprints(join(dir, 'nowhere')), new Map())
 })
