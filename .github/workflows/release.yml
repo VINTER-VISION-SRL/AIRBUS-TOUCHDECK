@@ -1,0 +1,45 @@
+name: Release
+
+# A tag like v0.1.0 makes a draft with the package. The owner reads it and publishes it by hand.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  draft:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: TouchDeck-*
+          # The artifact is the zip file itself.
+          skip-decompress: true
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # The version in this name comes from package.json.
+          zip="TouchDeck-${GITHUB_REF_NAME#v}-windows-x64.zip"
+          if [ ! -f "$zip" ]; then
+            echo "::error::The tag $GITHUB_REF_NAME does not match the version in package.json, which made $(ls)."
+            exit 1
+          fi
+          sha256sum "$zip" > "$zip.sha256"
+          gh release create "$GITHUB_REF_NAME" "$zip" "$zip.sha256" --draft --verify-tag \
+            --title "TouchDeck $GITHUB_REF_NAME" --notes-file - <<EOF
+          1. Download \`$zip\`.
+          2. Extract it, open the folder \`TouchDeck\` and read \`README.txt\`.
+
+          What does not work yet: https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/KNOWN_LIMITATIONS.md
+          EOF
