@@ -6,7 +6,7 @@
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": ">=24.3"
   },
   "repository": {
     "type": "git",
@@ -15,8 +15,7 @@
   "scripts": {
     "start": "npm run -s build:ui && node src/server/main.ts",
     "mock": "npm run -s start -- --mock a320neo",
-    "build:ui": "node scripts/build.ts ui",
-    "build": "node scripts/build.ts",
+    "build:ui": "node scripts/build.ts",
     "typecheck": "tsc",
     "lint": "biome check .",
     "format": "biome check --write .",
@@ -29,7 +28,6 @@
   },
   "dependencies": {
     "node-simconnect": "^4.2.1",
-    "qrcode-generator": "^2.0.4",
     "ws": "^8.23.4"
   },
   "devDependencies": {
@@ -40,7 +38,7 @@
     "@types/ws": "^8.18.2",
     "esbuild": "^0.28.2",
     "playwright-core": "^1.66.1",
-    "postject": "^1.0.0-alpha.6",
+    "qrcode-generator": "^2.0.4",
     "typescript": "^7.1.2"
   }
 }
