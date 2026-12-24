@@ -11,17 +11,27 @@ nothing or move the wrong thing. Try them on the ground first and watch the cock
 
 ## Start
 
-1. Unzip the download into a folder of your choice.
-2. Double-click `TouchDeck.cmd`. The simulator may already be running, or you can start it later.
-3. A page with a QR code opens on the PC. Scan it with the tablet's camera and open the link.
-4. The top bar on the tablet shows the aircraft and READY as soon as a supported aircraft is loaded.
+1. Open https://github.com/VINTER-VISION-SRL/AIRBUS-TOUCHDECK/releases on the PC and download the file whose name ends in
+   `windows-x64.zip`, not "Source code".
+2. Right-click the zip file, choose "Extract All" and a folder of your choice. TouchDeck does not run inside the zip
+   file.
+3. Open the folder `TouchDeck` in there and double-click `TouchDeck.cmd`. Windows may show it without `.cmd`. The
+   simulator may already be running, or you can start it later.
+4. A page with a QR code opens on the PC. Scan it with the tablet's camera and open the link.
+5. The top bar on the tablet shows the aircraft and READY as soon as a supported aircraft is loaded.
 
-The first time, Windows may ask two questions:
+The first time, Windows may ask some of these questions:
 
+- "Open File - Security Warning": choose "Run".
 - "Windows protected your PC": choose "More info", then "Run anyway". `TouchDeck.cmd` is not signed.
-- "Allow this app on your network": allow private networks. Without it the tablet cannot reach the PC.
+- A question of the firewall about Node.js JavaScript Runtime, the program that runs TouchDeck: allow it. If you can
+  choose the networks, allow private ones only. Without this the tablet cannot reach the PC.
 
-To stop TouchDeck, close its window.
+If Windows blocks `TouchDeck.cmd` and offers no way to go on, delete the extracted folder. Right-click the zip file,
+choose "Properties", tick "Unblock" and press OK. Then extract it again. Only do this with a zip file from the address
+in step 1.
+
+If TouchDeck cannot start, its window stays open and shows the reason. To stop TouchDeck, close its window.
 
 ## Set up the tablet
 
@@ -59,15 +69,19 @@ recognise the aircraft.
 ## If something does not work
 
 "MSFS is not connected": start Microsoft Flight Simulator 2024 on the same PC. TouchDeck keeps trying by itself. If there
-is a file `SimConnect.cfg` in your user folder or in the folder `app`, TouchDeck looks for the simulator at the address
-in that file.
+is a file `SimConnect.cfg` in your user folder or beside `TouchDeck.cmd`, TouchDeck looks for the simulator at the
+address in that file.
 
 The tablet cannot open the page:
 
 1. Check that tablet and PC are on the same network, not on a guest network.
 2. Type the address shown in the TouchDeck window into the tablet's browser, including the number after the colon.
-3. In Windows, open "Allow an app through Windows Firewall" and tick "Private" for Node.js JavaScript Runtime.
+3. In Windows, open "Allow an app through Windows Firewall", choose "Change settings" and tick "Private" for Node.js
+   JavaScript Runtime. If it is not in the list, choose "Allow another app" and then `node.exe` in the folder `app`.
 4. Check that Windows treats your network as private: Settings, Network & internet, your connection, "Private network".
+
+TouchDeck stands still after a click into its window: press Esc. Some versions of Windows hold a program while text in
+its window is selected.
 
 "The port is already in use": TouchDeck is already running, or another program uses port 8320. Close the other window, or
 start TouchDeck with another port as described below.
@@ -78,13 +92,13 @@ home network and your Windows user name.
 
 ## Try it without the simulator
 
-Open a command prompt in the TouchDeck folder and run `TouchDeck.cmd --mock`. A mock simulator takes the place of the
-real one, and the tablet shows a permanent "MOCK SIMULATOR" banner. `TouchDeck.cmd --mock a350-900` starts with another
-aircraft.
+Open the TouchDeck folder, click the address bar, type `cmd` and press Enter. A window opens, the command prompt. Type
+`TouchDeck.cmd --mock` there and press Enter. A mock simulator takes the place of the real one, and the tablet shows a
+permanent "MOCK SIMULATOR" banner. `TouchDeck.cmd --mock a350-900` starts with another aircraft.
 
 ## Options
 
-Add options after the program name, for example `TouchDeck.cmd --port 9000`.
+Add options after the program name, in the command prompt as above, for example `TouchDeck.cmd --port 9000`.
 
     --port <number>        port for the tablets (default 8320)
     --mock [aircraft]      use the mock simulator
@@ -146,4 +160,5 @@ or iniBuilds.
 
 TouchDeck is under the Apache License 2.0, see `LICENSE.txt`. The folder also holds Node.js and small packages by other
 authors; their licences are in the folder `licences`. One of them, node-simconnect, is under the GNU Lesser General
-Public License, version 3 or later. You may replace it with another version in `app\node_modules\node-simconnect`.
+Public License, version 3 or later. You may replace it with another version in `app\node_modules\node-simconnect`. Its
+source code is at https://github.com/EvenAR/node-simconnect

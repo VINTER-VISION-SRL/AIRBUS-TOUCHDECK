@@ -4,10 +4,12 @@ For people who want to change TouchDeck. To use it, read the [user guide](USER_G
 
 ## Set up
 
-You need Node.js 24 or newer. Only the check against the real simulator needs Windows and Microsoft Flight Simulator
+You need Node.js 24.3 or newer. Only the check against the real simulator needs Windows and Microsoft Flight Simulator
 2024; everything else is made to run on Windows, macOS and Linux.
 
 ```bash
+git clone https://github.com/VINTER-VISION-SRL/AIRBUS-TOUCHDECK.git
+cd AIRBUS-TOUCHDECK
 npm ci
 ```
 
@@ -60,7 +62,7 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) first, then [CONTROL_MODEL.md](CONTROL_M
 - Sources run without a build step, so only TypeScript syntax that can be erased is allowed: no enums, no parameter
   properties. Imports end in `.ts`.
 - Aircraft knowledge belongs into `config/aircraft`. Code that asks which aircraft is loaded is a bug.
-- Three runtime dependencies are enough. A new one needs a reason that a few lines of code cannot replace, and a licence
+- Two runtime dependencies are enough. A new one needs a reason that a few lines of code cannot replace, and a licence
   that fits [LICENSE_DECISION.md](LICENSE_DECISION.md).
 - The tablet shows only what the simulator reports.
 
@@ -78,6 +80,20 @@ Run `npm start` on the PC with MSFS 2024. To find out what a control does:
 ## Package
 
 `npm run package` puts the official, unmodified `node.exe`, the sources, the built page and the runtime dependencies into
-`dist/TouchDeck`, and zips it. It downloads Node.js from nodejs.org and checks its SHA-256, and downloads the licence
-texts of Node.js and the GPL. To change the Node.js version, change version and checksum in `scripts/package.ts`
-together.
+`dist/TouchDeck`, and zips it. It works on Windows and macOS; Linux needs `bsdtar` for the zip.
+
+It downloads `node.exe` and the licence texts of Node.js, the GPL and `qrcode-generator`, and compares each file with a
+SHA-256 in `scripts/package.ts`. To change the Node.js version, change it there together with the checksums of
+`node.exe` and of its licence.
+
+`node scripts/smoke.ts dist/TouchDeck` starts the package with and without the mock simulator, opens its pages and moves
+a switch. On Windows it uses the `node.exe` of the package, elsewhere your own. CI is set up to do this on Windows after
+every push, in a folder with a space and an umlaut in its name, and to keep the zip file with the run.
+
+## Release
+
+1. Write the new version into `CHANGELOG.md`, and into `package.json` and `package-lock.json` with
+   `npm version 0.2.0 --no-git-tag-version`. Commit all three.
+2. Push a tag with the same version on that commit: `v0.2.0`.
+3. The workflow Release runs all checks and makes a draft with the zip file and its SHA-256. Read it on GitHub and
+   publish it there by hand.
