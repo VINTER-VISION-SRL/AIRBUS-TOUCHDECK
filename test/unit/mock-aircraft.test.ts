@@ -297,12 +297,18 @@ test('raw numbers that no write mentions are found', (t) => {
       read: 'L:FLAPS',
       write: { UP: 'K:FLAPS_SET=0', FULL: 'K:FLAPS_SET=16384' },
     }),
+    make('x.lever', {
+      states: { RET: 0, HALF: 1, FULL: 2 },
+      read: { if: 'L:LEVER < 0.25', then: 0, else: { if: 'L:LEVER < 0.75', then: 1, else: 2 } },
+      write: { RET: 'K:LEVER_SET=0', HALF: 'K:LEVER_SET=8192', FULL: 'K:LEVER_SET=16383' },
+    }),
   )
   assert.deepEqual(run('x.gear', 'set', 'DOWN'), ['DOWN', 'DOWN'])
   assert.equal(get('A:GEAR POSITION:0,percent'), 100)
   assert.deepEqual(run('x.spoilers', 'set', 'FULL'), ['FULL', 'FULL'])
   assert.equal(get('A:SPOILERS HANDLE POSITION,position 16k'), 16384)
   assert.deepEqual(run('x.flaps', 'set', 'FULL'), ['FULL', 'FULL'])
+  assert.deepEqual(run('x.lever', 'set', 'HALF'), ['HALF', 'HALF'])
 })
 
 test('two controls with the same event and variable move together, and once', (t) => {

@@ -254,8 +254,8 @@ export class MockAircraft {
     const written = own.flatMap(({ steps }) => steps.flatMap(({ numbers }) => numbers.map(Number)))
     for (let count = 1; count <= 3; count++) {
       // A control does not tell which raw numbers it knows. It writes some, and the others are mostly small. One
-      // variable alone may also be a percentage, but there are too many ways to combine those.
-      const small = Array(count === 1 ? 101 : 21).keys()
+      // variable alone may also be a percentage or a fraction, but there are too many ways to combine those.
+      const small = [...Array(count === 1 ? 101 : 21).keys()].flatMap((n) => (count === 1 ? [n, n / 100] : n))
       const numbers = new Set([...written.flatMap((n) => [n, n + 1, n - 1]), ...small, -1])
       let best: Change[] | undefined
       let least = limit
