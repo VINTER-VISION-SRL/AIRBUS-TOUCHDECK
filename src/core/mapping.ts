@@ -10,6 +10,7 @@ import {
   type ControlState,
   type ControlType,
   type ErrorCode,
+  type Keyboard,
   OPS,
   type Op,
   SECTIONS,
@@ -42,6 +43,7 @@ export interface RawControl {
   value?: ValueSpec & { scale?: number }
   read?: RawRead
   write?: RawWrite
+  /** Legend to condition: one comparison, or several joined by "&&". */
   lights?: Record<string, string>
   confidence: Confidence
   sources?: string[]
@@ -49,6 +51,8 @@ export interface RawControl {
 }
 
 export interface RawMcdu {
+  /** What the aircraft calls its units, if they are not MCDUs. */
+  name?: string
   /** Unit number to action template. `{KEY}` is replaced by the aircraft's name of the key. */
   units: Record<string, string>
   keys: Record<string, string>
@@ -58,6 +62,8 @@ export interface RawMcdu {
 }
 
 export interface Control {
+  /** As it is written in the file. */
+  raw: RawControl
   def: ControlDef
   /** Every simulator variable this control needs to watch. */
   refs: string[]
@@ -82,7 +88,8 @@ const same = (a: number, b: number) => Math.abs(a - b) < EPSILON
 function parseRef(text: string): string {
   if (text.startsWith('H:'))
     throw new Error(`"${text}" cannot be used: a program outside the simulator cannot send H: events`)
-  const variable = /^([LB]):([\w .:-]+)$/.exec(text)
+  // A name may contain spaces, but not a second variable: "L:A and L:B" is no name.
+  const variable = /^([LB]):(?!.* [A-Z]:)([\w .:-]+)$/.exec(text)
   if (variable) return `${variable[1]}:${variable[2]?.trim()}`
   const simvar = /^A:([\w ]+(?::\d+)?)\s*,\s*([\w ]+)$/.exec(text)
   if (simvar) return `A:${simvar[1]?.trim()},${simvar[2]?.trim()}`
@@ -110,7 +117,7 @@ function watch(text: string, refs: Set<string>): (get: Get) => number | undefine
   }
 }
 
-function condition(text: string, refs: Set<string>): (get: Get) => boolean | undefined {
+function comparison(text: string, refs: Set<string>): (get: Get) => boolean | undefined {
   const m = /^(.+?)\s*(==|!=|>=|<=|>|<)\s*(-?\d+(?:\.\d+)?)$/.exec(text)
   const number = watch(m?.[1] ?? text, refs)
   const compare = COMPARE[m?.[2] ?? '!=']
@@ -118,6 +125,15 @@ function condition(text: string, refs: Set<string>): (get: Get) => boolean | und
   return (get) => {
     const n = number(get)
     return n === undefined ? undefined : compare?.(n, operand)
+  }
+}
+
+/** Every part must be true. As long as one part is unknown, nobody knows. */
+function condition(text: string, refs: Set<string>): (get: Get) => boolean | undefined {
+  const parts = text.split('&&').map((part) => comparison(part.trim(), refs))
+  return (get) => {
+    const results = parts.map((part) => part(get))
+    return results.includes(undefined) ? undefined : !results.includes(false)
   }
 }
 
@@ -165,11 +181,17 @@ const toActions = (steps: Step[], requested = 0): SimAction[] =>
     return args[0] === undefined ? { ref: step.ref } : { ref: step.ref, value: args[0] }
   })
 
+/** What is wrong, for the person who wrote the file. The engine's own words, "x is not a function", help nobody. */
+export const reason = (error: unknown): string =>
+  error instanceof TypeError
+    ? 'something in it does not have the form that docs/ADDING_AIRCRAFT.md and docs/CONTROL_MODEL.md show'
+    : (error as Error).message
+
 export function compileControl(raw: RawControl): Control {
   try {
     return compile(raw)
   } catch (error) {
-    throw new Error(`${raw.id}: ${(error as Error).message}`)
+    throw new Error(`${raw.id}: ${reason(error)}`)
   }
 }
 
@@ -238,6 +260,7 @@ function compile(raw: RawControl): Control {
   }
 
   return {
+    raw,
     def,
     refs: [...refs],
     readable: Boolean(read),
@@ -271,17 +294,24 @@ function compile(raw: RawControl): Control {
   }
 }
 
+/** The units of a keyboard. Each one has a panel of its own. */
+export function keyboardUnits({ name = 'MCDU', units }: RawMcdu): Keyboard[] {
+  if (typeof name !== 'string' || !name.trim()) throw new Error('"name" must be a text, for example "MCDU"')
+  return Object.keys(units).map((unit) => ({ panel: `${name} ${unit}`, name, unit }))
+}
+
 /** A keyboard is one template and a list of keys, so it does not need one entry per key in the file. */
-export function expandMcdu({ units, keys, confidence, sources, note }: RawMcdu): RawControl[] {
-  if (Array.isArray(keys)) throw new Error('mcdu: keys must be an object like { "DIR": "DIR" }, not a list')
-  return Object.entries(units).flatMap(([unit, template]) =>
+export function expandMcdu(mcdu: RawMcdu): RawControl[] {
+  const { units, keys, confidence, sources, note } = mcdu
+  if (Array.isArray(keys)) throw new Error('keys must be an object like { "DIR": "DIR" }, not a list')
+  return keyboardUnits(mcdu).flatMap(({ panel, unit }) =>
     Object.entries(keys).map(([key, name]) => ({
       id: `mcdu${unit}.${key.toLowerCase()}`,
       section: 'mcdu' as const,
-      panel: `MCDU ${unit}`,
+      panel,
       label: key,
       type: 'button' as const,
-      write: template.replace('{KEY}', name),
+      write: (units[unit] as string).replace('{KEY}', name),
       confidence,
       sources,
       note,

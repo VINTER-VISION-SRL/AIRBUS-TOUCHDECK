@@ -79,6 +79,13 @@ export interface Page {
   panels: string[]
 }
 
+/** A panel that is a keyboard: unit number `unit` of the kind `name`, for example `MCDU`. Its keys are its controls. */
+export interface Keyboard {
+  panel: string
+  name: string
+  unit: string
+}
+
 export interface AircraftChoice {
   key: string
   name: string
@@ -92,11 +99,14 @@ export interface AircraftView {
   /** True when the user picked the aircraft by hand. */
   manual: boolean
   pages: Page[]
+  /** Missing when the aircraft has none. */
+  keyboards?: Keyboard[]
   controls: ControlDef[]
 }
 
 export interface Detected {
   title: string
+  /** Tablets, the log and reports get it without what comes before the packages: that can name a person. */
   path: string
 }
 

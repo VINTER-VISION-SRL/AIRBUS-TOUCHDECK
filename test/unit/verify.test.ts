@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type TestContext, test } from 'node:test'
@@ -1001,7 +1001,7 @@ test('the fingerprint changes with everything a control reads or sends, and with
 
   const same = { label: 'X', panel: 'Q', note: 'n', sources: ['s'], confidence: 'low' as const }
   assert.equal(fingerprint({ ...raw, ...same }), fingerprint(raw))
-  assert.match(fingerprint(raw), /^[0-9a-f]{12}$/)
+  assert.equal(fingerprint(raw), '2a9b59d80587', 'calculated in another way, every finished check is lost')
 })
 
 test('every control of every variant has a fingerprint, and a family that cannot be read is left out', (t) => {
@@ -1020,6 +1020,15 @@ test('every control of every variant has a fingerprint, and a family that cannot
     [...found].map(([key, controls]) => [key, idsOf(controls.keys())]),
     aircraft.map(({ key, controls }) => [key, idsOf(controls.keys())]),
   )
-  for (const print of [...found.values()].flatMap((controls) => [...controls.values()])) assert.match(print, /^\w{12}$/)
+  const written = JSON.parse(readFileSync(join(demo, 'demo/controls.json'), 'utf8')).controls as RawControl[]
+  for (const controls of found.values()) {
+    for (const print of controls.values()) assert.match(print, /^\w{12}$/)
+    for (const raw of written.filter(({ id }) => controls.has(id)))
+      assert.equal(
+        controls.get(raw.id),
+        fingerprint(raw),
+        `${raw.id}: loading must not change it, or finished checks are lost`,
+      )
+  }
   assert.deepEqual(fingerprints(join(dir, 'nowhere')), new Map())
 })

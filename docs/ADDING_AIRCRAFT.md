@@ -13,7 +13,7 @@ exposes its cockpit, not for typing.
        {
          "key": "a330-200",
          "name": "A330-200",
-         "match": [{ "title": "a330-200", "path": "a330" }],
+         "match": [{ "path": "/a330-200/" }],
          "example": { "title": "A330-200 House", "path": "SimObjects\\Airplanes\\a330-200\\aircraft.cfg" }
        }
      ],
@@ -21,20 +21,31 @@ exposes its cockpit, not for typing.
    }
    ```
 
-   `title` and `path` are case-insensitive regular expressions, tested against the aircraft title and the folder of its
-   `aircraft.cfg`. Write `/` between folders in `path`: TouchDeck turns the `\` that the simulator reports into `/`
-   before it compares. All fields of a rule must match, one rule is enough. Exactly one variant in the whole application
-   may match an aircraft: if two do, TouchDeck selects neither. `example` is a title and path the simulator really
-   reports: the mock simulator uses it, and a test checks that it is recognised.
+   `key` is the short name of the variant. No other aircraft may have the same one.
+
+   `match` is a list of rules, and one that fits is enough. `path` is a case-insensitive regular expression for the path
+   of the `aircraft.cfg`. Write `/` between folders: TouchDeck turns the `\` that the simulator reports into `/` before
+   it compares. Be exact, `a330` alone would also fit the A330-300: if two variants in the whole application match an
+   aircraft, TouchDeck selects neither. A rule can test the `title` too, and then both must match. But the title can
+   change with the livery, so `npm test` wants every aircraft to be recognised by its path alone.
+
+   `example` is a title and path the simulator really reports: the mock simulator uses it, and a test checks that it is
+   recognised. The details on the tablet show both. There the path starts at the folder with the packages, because the
+   part before it can contain the name of a person.
 3. **Find the variables.** Start with the simulator's own developer mode (Behaviors window: hover a switch, press
    Ctrl+G). Write down for each control what changes when it is moved and what moves it. Do not copy files or code from
    the aircraft.
 4. **Write the controls** as described in [CONTROL_MODEL.md](CONTROL_MODEL.md). Use the ids that other aircraft already
-   use for the same control: `elec.bat1` is battery 1 everywhere. Name the `sources`, and set `confidence` by how good
-   they are, not by whether the control works ([CONTROL_MODEL.md](CONTROL_MODEL.md#confidence)).
-5. **Leave out what you do not know.** A missing control is better than one that does nothing.
+   use for the same control: `elec.bat1` is battery 1 everywhere. Name the [sources](CONTROL_MODEL.md#sources), and set
+   the [confidence](CONTROL_MODEL.md#confidence) by how good they are, not by whether the control works.
+5. **Never guess.** A missing control is better than one that does nothing.
+   - Not looked for yet: leave the control out.
+   - Looked for, but no name is known: write the control without `read`, `write` and `lights`, with the confidence
+     `low`, and give the reason in `note`. The tablet shows it greyed out, and your note in the details, so everybody
+     sees that it is a known gap.
 6. **Run the checks**: `npm test` loads every mapping, moves every writable control in the mock simulator and compares the
-   result.
+   result. A control with a mistake is left out, and a line says which one and why
+   ([CONTROL_MODEL.md](CONTROL_MODEL.md#mistakes)).
 7. **Try it on the tablet**: `npm start -- --mock a330-200`.
 8. **Document it** in `docs/<FAMILY>.md`, with the family in capital letters, for example `docs/A330.md`: what works,
    what does not, and why. Put these two lines where the tables of controls belong, then run `npm run matrix`. CI fails

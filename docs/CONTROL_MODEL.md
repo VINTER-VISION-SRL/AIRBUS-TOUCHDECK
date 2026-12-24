@@ -1,12 +1,15 @@
 # Control model
 
 For developers. It describes how a cockpit control is written down in `config/aircraft/<family>/controls.json`, and what
-TouchDeck makes of it. The code is [`src/core/mapping.ts`](../src/core/mapping.ts), and
-[`src/core/session.ts`](../src/core/session.ts) for the [order of commands](#order-of-commands).
+TouchDeck makes of it. The other file, `aircraft.json`, is described in [ADDING_AIRCRAFT.md](ADDING_AIRCRAFT.md). The
+code is [`src/core/mapping.ts`](../src/core/mapping.ts), and [`src/core/session.ts`](../src/core/session.ts) for the
+[order of commands](#order-of-commands).
 
 Unit tests cover reading, writing and the order of commands. Nothing here has been tried in the real simulator yet.
 
 ## One control
+
+`controls.json` holds a list, `{ "controls": [ … ] }`. This is one entry of it:
 
 ```json
 {
@@ -20,7 +23,7 @@ Unit tests cover reading, writing and the order of commands. Nothing here has be
   "write": { "toggle": "L:EXAMPLE_BAT1_COMMAND=1" },
   "lights": { "FAULT": "L:EXAMPLE_BAT1_FAULT", "OFF": "L:EXAMPLE_BAT1 == 0" },
   "confidence": "high",
-  "sources": ["hubhop", "yourcontrols"]
+  "sources": ["hubhop:A320", "yourcontrols:1234"]
 }
 ```
 
@@ -28,22 +31,26 @@ Unit tests cover reading, writing and the order of commands. Nothing here has be
 | ------------ | ----------------------------------------------------------------------------------------------- |
 | `id`         | stable name, lower case, `system.control`. Every aircraft uses the same id for the same control |
 | `section`    | `overhead`, `fcu`, `efis`, `pedestal`, `mcdu`, `ecam`, `displays` or `flight`                   |
-| `panel`      | panel title. It must appear on a page in `aircraft.json`                                        |
+| `panel`      | panel title. It must appear on a page of the same section in `aircraft.json`                    |
 | `label`      | text on the control                                                                             |
 | `type`       | see [Types](#types)                                                                             |
 | `states`     | position name → raw simulator number, in the order shown. Required for `toggle` and `selector`  |
 | `value`      | number controls: `min`, `max`, `step`, `wrap`, `unit`, `decimals`, `scale`                      |
 | `read`       | where the position or number comes from                                                         |
 | `write`      | what to send                                                                                    |
-| `lights`     | legend → condition. The legend is lit while the condition holds                                 |
+| `lights`     | legend → condition, see [Reading](#reading). The legend is lit while the condition holds        |
 | `guard`      | `true` asks for a lift of the guard before the control works                                    |
 | `only`       | variants that have this control, for example `["a350-1000"]`. Left out: all                     |
 | `confidence` | how good the sources are: `high`, `medium` or `low`. Required, see [Confidence](#confidence)    |
-| `sources`    | where the names come from                                                                       |
+| `sources`    | where the names come from, in short codes, see [Sources](#sources)                              |
 | `note`       | anything a pilot or developer must know. Shown in the details panel                             |
 
+What can be read or operated needs `sources`. A control without `read`, `write` and `lights` needs a `note`, and so does
+one with the confidence `low`. `npm test` checks both.
+
 `scale` multiplies the simulator number to get the shown one: raw `2992` with `scale` `0.01` shows `29.92`. A requested
-number is divided by it before it is sent.
+number is divided by it before it is sent. `min`, `max` and `step` belong to the number that is shown: here `28`, `31`
+and `0.01`, not `2800`, `3100` and `1`.
 
 Positions with a whole number as their name come first, the lowest one at the front, wherever they stand in the file.
 
@@ -69,7 +76,9 @@ Positions with a whole number as their name come first, the lowest one at the fr
 | Choice                       | `{ "if": "L:NAME == 1", "then": "L:OTHER", "else": 0 }`, which may be nested |
 
 A condition is a variable, or a variable, an operator (`==` `!=` `>=` `<=` `>` `<`) and a number. A variable alone means
-"not zero".
+"not zero". Several conditions can be joined by `&&`, and then all of them must hold. For example, this AVAIL light goes
+out while ON is lit: `"AVAIL": "L:EXAMPLE_EXT_AVAIL && L:EXAMPLE_EXT_ON == 0"`. There is no "or", and there are no
+brackets.
 
 A simulator variable with the unit `bool` or `boolean` counts as 0 or 1. The simulator may report -1 for "yes", and that
 is 1 here.
@@ -93,13 +102,13 @@ An action is a target and a number:
 
 `{VALUE}` is the requested position or number as the simulator counts it: the number from `states`, or the number from
 the tablet divided by `scale`. It works wherever the operation is `set` in the table below. The other operations have no
-such number, so a mapping that uses `{VALUE}` there does not load.
+such number, so `{VALUE}` is a [mistake](#mistakes) there.
 
 The number can be left out. For `set`, `"L:NAME"` is short for `"L:NAME={VALUE}"`. In `toggle` and in all other
 operations the simulator then gets 0.
 
-`H:` events cannot be used, because a program outside the simulator cannot send them. A mapping that names one does not
-load.
+`H:` events cannot be used, because a program outside the simulator cannot send them. They are a [mistake](#mistakes)
+too.
 
 `write` takes one action, a list of actions, or an object that names operations or positions:
 
@@ -170,23 +179,59 @@ the number and reports it back. Only a person who sees the cockpit react proves 
 | `low`      | inferred, for example from another variant                                  |
 
 It is about the sources only. A control with `high` may never have been tried, and one with `low` may turn out to work:
-what was tried is its [status](#status-of-a-control). A control without one of the three words does not load.
+what was tried is its [status](#status-of-a-control). A control without one of the three words has a
+[mistake](#mistakes).
+
+## Sources
+
+`sources` has one short code for each place where the names of the control were found:
+
+| Code                      | Place                                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `hubhop:<set>`            | HubHop, the presets of MobiFlight. The set names the aircraft, and sometimes the simulator: `A350-2024` |
+| `yourcontrols:<line>`     | YourControls: the line in its file for the A320neo                                                      |
+| `inibuilds:<list>:<NAME>` | a list of variables that iniBuilds published, and the name in it                                        |
+| `sdk:<NAME>`              | the documentation of the simulator: a variable or an event                                              |
+| `any2gsx:<plugin>:<NAME>` | a plugin of Any2GSX, and the name in it                                                                 |
+| `airmanager:<id>`         | an Air Manager panel, by its id                                                                         |
+| `taxicam:<file>:<line>`   | Taxi Cam: a file of the project, and the line in it                                                     |
+
+If you found a name yourself, the code says how, in one word: `developer-mode`. The end of
+[AIRCRAFT_INTEGRATION.md](AIRCRAFT_INTEGRATION.md#sources) links to these places, and
+[LICENSE_DECISION.md](LICENSE_DECISION.md#where-the-variable-names-come-from) says what was taken from them.
 
 ## Keyboards
 
-An MCDU is one template per unit and a list of keys, in the `mcdu` part of `controls.json`:
+An MCDU is one template per unit and a list of keys. Both stand in `mcdu`, next to the list `controls`:
 
 ```json
 {
   "units": { "1": "L:EXAMPLE_MCDU1_{KEY}=1" },
   "keys": { "DIR": "DIR", "A": "KEY_A" },
   "confidence": "medium",
-  "sources": ["hubhop"]
+  "sources": ["hubhop:A320"]
 }
 ```
 
 `keys` is an object: text on the key → name in the aircraft. Every key becomes a button with the id `mcdu1.dir`, on the
 panel `MCDU 1`. `confidence`, `sources` and `note` count for all of them.
+
+If the keyboards of the aircraft are no MCDUs, say what they are called: with `"name": "KCCU"` the panels are `KCCU 1`
+and `KCCU 2`. Use these titles in `aircraft.json` too. The ids stay the same, `mcdu1.dir`.
+
+## Mistakes
+
+TouchDeck checks the files when it starts. It never guesses what a mistake was meant to be:
+
+- **A control with a mistake is left out**, and the rest of the aircraft works. One line in the log names the file, the
+  control and the reason: `a330/controls.json: elec.bat1: states are required. TouchDeck leaves this out.`
+- **An id that occurs twice is left out altogether**, because nobody can tell which one is right. Two controls may share
+  an id only if `only` gives them to different variants.
+- **The whole folder is left out** if one of its two files is missing or is not JSON, or if `aircraft.json` has a
+  mistake. TouchDeck must be sure which aircraft is loaded, and for that it needs every rule. If two folders have the
+  same aircraft, for example a folder and its copy, TouchDeck uses only the first one.
+
+`npm test` fails as long as there is one of these lines.
 
 ## Status of a control
 

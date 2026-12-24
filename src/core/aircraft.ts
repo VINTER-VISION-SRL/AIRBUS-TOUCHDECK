@@ -1,7 +1,15 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { AircraftView, Detected, Page } from '../shared/protocol.ts'
-import { type Control, compileControl, expandMcdu, type RawControl, type RawMcdu } from './mapping.ts'
+import type { AircraftView, Detected, Keyboard, Page } from '../shared/protocol.ts'
+import {
+  type Control,
+  compileControl,
+  expandMcdu,
+  keyboardUnits,
+  type RawControl,
+  type RawMcdu,
+  reason,
+} from './mapping.ts'
 
 /**
  * One rule matches when every pattern it names matches. Patterns are regular expressions that ignore upper and lower
@@ -28,49 +36,106 @@ export interface Aircraft {
   name: string
   family: string
   pages: Page[]
+  keyboards: Keyboard[]
   /** What the simulator reports for this aircraft. The mock simulator presents itself with it. */
   example: Detected
   controls: Map<string, Control>
   matches(detected: Detected): boolean
 }
 
-const readJson = <T>(...path: string[]): T => JSON.parse(readFileSync(join(...path), 'utf8')) as T
-
-/** Loads every aircraft family below `dir`. A family with a mistake is reported and left out; the others still work. */
+/**
+ * Loads every aircraft family below `dir`. A control with a mistake is left out, and one line says so. A family is left
+ * out as a whole when one of its files cannot be understood: exactly one aircraft must match, and that is only safe to
+ * say when every rule is there.
+ */
 export function loadAircraft(dir: string): { aircraft: Aircraft[]; problems: string[] } {
   const aircraft: Aircraft[] = []
-  const problems: string[] = []
+  // Variants share most controls. The same mistake in several of them is one problem.
+  const problems = new Set<string>()
   for (const folder of readdirSync(dir, { withFileTypes: true })) {
     if (!folder.isDirectory()) continue
+    let file = ''
+    const read = (name: string) => {
+      file = `${folder.name}/${name}`
+      // Notepad may put an invisible byte order mark in front.
+      return JSON.parse(readFileSync(join(dir, file), 'utf8').replace(/^\uFEFF/, ''))
+    }
     try {
-      aircraft.push(
-        ...buildFamily(
-          readJson<FamilyFile>(dir, folder.name, 'aircraft.json'),
-          readJson<ControlsFile>(dir, folder.name, 'controls.json'),
-        ),
-      )
+      const controls: ControlsFile = read('controls.json')
+      if (!Array.isArray(controls.controls)) throw new Error('"controls" must be a list')
+      const leaveOut = (mistake: string) =>
+        problems.add(`${folder.name}/controls.json: ${mistake}. TouchDeck leaves this out.`)
+      const family = buildFamily(read('aircraft.json'), controls, leaveOut)
+      const keys = [...aircraft, ...family].map((a) => a.key)
+      const twice = keys.find((key, i) => keys.indexOf(key) < i)
+      if (twice) throw new Error(`the key "${twice}" is used twice`)
+      aircraft.push(...family)
     } catch (error) {
-      problems.push(`${folder.name}: ${(error as Error).message}`)
+      // The text of a file error names the folders of this computer. The text of a JSON error can have several lines.
+      const why = 'code' in (error as Error) ? 'the file is missing or cannot be read' : reason(error)
+      problems.add(`${file}: ${why.replace(/\s+/g, ' ')}. TouchDeck leaves this aircraft out.`)
     }
   }
-  return { aircraft, problems }
+  return { aircraft, problems: [...problems] }
 }
 
-export function buildFamily(file: FamilyFile, { controls, mcdu }: ControlsFile): Aircraft[] {
-  const raw: FamilyControl[] = [...controls, ...(mcdu ? expandMcdu(mcdu) : [])]
+/** `onMistake` gets a line for each control that is left out. Without it the first mistake is an error. */
+export function buildFamily(
+  file: FamilyFile,
+  { controls, mcdu }: ControlsFile,
+  onMistake: (mistake: string) => void = (mistake) => {
+    throw new Error(mistake)
+  },
+): Aircraft[] {
   const panels = new Set(file.pages.flatMap((p) => p.panels.map((panel) => `${p.section}/${panel}`)))
+  const variants = file.variants.map((v) => v.key)
+  let keys: RawControl[] = []
+  let keyboards: Keyboard[] = []
+  if (mcdu)
+    try {
+      keys = expandMcdu(mcdu)
+      keyboards = keyboardUnits(mcdu)
+    } catch (error) {
+      onMistake(`mcdu: ${reason(error)}`)
+    }
   return file.variants.map(({ key, name, match, example }) => {
+    if (!key || !name || !match || !example) throw new Error('every variant needs "key", "name", "match" and "example"')
     const compiled = new Map<string, Control>()
-    for (const c of raw) {
-      if (c.only && !c.only.includes(key)) continue
-      if (compiled.has(c.id)) throw new Error(`${c.id}: defined twice`)
-      if (!panels.has(`${c.section}/${c.panel}`)) throw new Error(`${c.id}: no page shows the panel "${c.panel}"`)
-      compiled.set(c.id, compileControl(c))
+    const seen = new Set<string>()
+    /** Adds a control of this variant, or returns what is wrong with it. */
+    const add = (c: FamilyControl, i: number): string[] => {
+      if (typeof c?.id !== 'string') return [`entry ${i + 1} has no id`]
+      const { only = variants } = c
+      if (!Array.isArray(only) || !only.length || only.some((variant) => !variants.includes(variant)))
+        return [`${c.id}: "only" must be a list of variants of this aircraft: ${variants.join(', ')}`]
+      if (!only.includes(key)) return []
+      if (seen.has(c.id)) {
+        // Nobody knows which one is right, so the first one goes as well.
+        compiled.delete(c.id)
+        return [`${c.id}: defined twice`]
+      }
+      seen.add(c.id)
+      if (!panels.has(`${c.section}/${c.panel}`))
+        return [`${c.id}: no page of the section "${c.section}" shows the panel "${c.panel}"`]
+      try {
+        compiled.set(c.id, compileControl(c))
+        return []
+      } catch (error) {
+        return [(error as Error).message]
+      }
+    }
+    for (const mistake of controls.flatMap(add)) onMistake(mistake)
+    for (const [panel, unit] of Map.groupBy(keys, (c) => c.panel)) {
+      const mistakes = unit.flatMap(add)
+      // What is wrong with a keyboard is wrong with each of its keys. One line is enough.
+      if (mistakes.length === unit.length) onMistake(`all keys of ${panel}, for example ${mistakes[0]}`)
+      else for (const mistake of mistakes) onMistake(mistake)
     }
     const rules = match.map((rule) =>
       Object.entries(rule).map(([field, pattern]) => {
         if (field !== 'title' && field !== 'path')
           throw new Error(`${key}: a match rule has "title" and "path", not "${field}"`)
+        if (!pattern) throw new Error(`${key}: the "${field}" of a match rule is empty and would fit every aircraft`)
         return { field, re: new RegExp(pattern, 'i') } as const
       }),
     )
@@ -79,6 +144,7 @@ export function buildFamily(file: FamilyFile, { controls, mcdu }: ControlsFile):
       name,
       family: file.family,
       pages: file.pages,
+      keyboards,
       example,
       controls: compiled,
       matches: (detected) =>
@@ -101,5 +167,6 @@ export const describeAircraft = (a: Aircraft, manual: boolean): AircraftView => 
   family: a.family,
   manual,
   pages: a.pages,
+  ...(a.keyboards.length && { keyboards: a.keyboards }),
   controls: [...a.controls.values()].map((c) => c.def),
 })

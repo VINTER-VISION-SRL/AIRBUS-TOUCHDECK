@@ -9,7 +9,7 @@ import { setImmediate as flush } from 'node:timers/promises'
 import { buildFamily } from '../../src/core/aircraft.ts'
 import type { RawControl } from '../../src/core/mapping.ts'
 import { Session } from '../../src/core/session.ts'
-import { fingerprint, fingerprints } from '../../src/core/verify.ts'
+import { type Check, fingerprint } from '../../src/core/verify.ts'
 import { runVerify } from '../../src/server/verify.ts'
 import { FakeBridge } from '../helpers/fake-bridge.ts'
 
@@ -41,15 +41,19 @@ class Cockpit extends FakeBridge {
   }
 }
 
+/** Without the mapping that every check names: one test looks at it, the others need not repeat it. */
+const readReport = (path: string) =>
+  JSON.parse(readFileSync(path, 'utf8'), (key, value) => (key === 'mapping' ? undefined : value))
+
 /** A person at a terminal and an A320 that is ready. */
-function setup(t: TestContext, controls: RawControl[], variant = 'a320') {
+function setup(t: TestContext, controls: RawControl[]) {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: new Date(2026, 11, 23, 9, 5) })
   const dir = mkdtempSync(join(tmpdir(), 'touchdeck-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const reportsDir = join(dir, 'reports')
 
   const bridge = new Cockpit()
-  const variants = ['a321', variant].map((key) => {
+  const variants = ['a321', 'a320'].map((key) => {
     const path = key
     return { key, name: `${key.toUpperCase()}neo`, match: [{ path }], example: { title: '', path } }
   })
@@ -57,10 +61,9 @@ function setup(t: TestContext, controls: RawControl[], variant = 'a320') {
     { section: 'overhead' as const, title: 'Overhead', panels: ['P'] },
     { section: 'fcu' as const, title: 'FCU', panels: ['F'] },
   ]
-  const family = { family: 'A320', variants, pages }
-  const session = new Session(bridge, buildFamily(family, { controls }))
+  const session = new Session(bridge, buildFamily({ family: 'A320', variants, pages }, { controls }))
   const load = () => {
-    bridge.emit('aircraft', A320)
+    bridge.emit('aircraft', { ...A320, path: `C:/Users/Anna/${A320.path}` })
     bridge.emit('values', { ...Object.fromEntries(bridge.watched.map((ref) => [ref, 0])), 'L:volts': 28.06 })
   }
   session.start()
@@ -84,7 +87,7 @@ function setup(t: TestContext, controls: RawControl[], variant = 'a320') {
       }
     })
     let running = true
-    const settings = { mode: 'simulator' as const, version: '1.2.3', reportsDir, aircraftDir: dir, input, output }
+    const settings = { mode: 'simulator' as const, version: '1.2.3', reportsDir, input, output }
     const exit = runVerify(session, { ...settings, ...options }).finally(() => {
       running = false
     })
@@ -96,10 +99,9 @@ function setup(t: TestContext, controls: RawControl[], variant = 'a320') {
     assert.ok(input.isPaused(), 'the input is still open, so the program could not end')
     const code = await exit
     const files = existsSync(reportsDir) ? readdirSync(reportsDir).sort() : []
-    const report = files[0] && JSON.parse(readFileSync(join(reportsDir, files[0]), 'utf8'))
-    return { code, text, files, report }
+    return { code, text, files, report: files[0] && readReport(join(reportsDir, files[0])) }
   }
-  return { bridge, dir, family, load, input, output, reportsDir, run, sent: bridge.sent }
+  return { bridge, dir, load, input, output, reportsDir, run, sent: bridge.sent }
 }
 
 test('the person is warned first, and Enter cancels without moving anything', async (t) => {
@@ -173,35 +175,12 @@ test('the automatic check shows one line per control, a summary and the path of 
   assert.equal(code, 0)
 })
 
-test('the report says which mapping was checked, also when somebody edits the file meanwhile', async (t) => {
-  const { dir, family, input, run } = setup(t, [lamp('bat'), button])
-  const write = (controls: RawControl[]) =>
-    writeFileSync(join(dir, 'a320', 'controls.json'), JSON.stringify({ controls }))
-  mkdirSync(join(dir, 'a320'))
-  writeFileSync(join(dir, 'a320', 'aircraft.json'), JSON.stringify(family))
-  write([lamp('bat'), button])
-  const edit = () => {
-    write([{ ...button, id: 'a.bat' }])
-    input.write('1\n')
-  }
-  const { report } = await run([edit])
-  assert.deepEqual(report.checks, [
-    { id: 'a.bat', result: 'pass', mapping: fingerprint(lamp('bat')) },
-    {
-      id: 'a.button',
-      result: 'manual',
-      detail: 'not pressed, because nobody was asked to watch',
-      mapping: fingerprint(button),
-    },
-  ])
-})
-
-test('the mapping is looked up where the server loads the aircraft from', async (t) => {
-  const { run } = setup(t, [{ ...lamp('bat'), id: 'elec.bat1' }], 'a320neo')
-  const { report } = await run(['1'], { aircraftDir: undefined })
-  const real = fingerprints(join(import.meta.dirname, '../../config/aircraft')).get('a320neo')
-  assert.ok(report.checks[0].mapping)
-  assert.equal(report.checks[0].mapping, real?.get('elec.bat1'))
+test('the report says which mapping was checked', async (t) => {
+  const { reportsDir, run } = setup(t, [lamp('bat'), button])
+  await run(['1'])
+  const { checks } = JSON.parse(readFileSync(join(reportsDir, REPORT), 'utf8'))
+  const mappings = checks.map(({ mapping }: Check) => mapping)
+  assert.deepEqual(mappings, [fingerprint(lamp('bat')), fingerprint(button)])
 })
 
 test('one part of the cockpit can be checked alone', async (t) => {
@@ -548,7 +527,7 @@ test('every answer is saved at once, because the PC can crash in the middle of a
   assert.equal(report.complete, true)
   assert.deepEqual(files, [REPORT])
   // It was replaced as a whole. A crash in the middle of overwriting it would lose all answers.
-  const early = JSON.parse(readFileSync(second, 'utf8'))
+  const early = readReport(second)
   assert.deepEqual(early, { ...report, complete: false, checks: report.checks.slice(0, 1) })
 })
 

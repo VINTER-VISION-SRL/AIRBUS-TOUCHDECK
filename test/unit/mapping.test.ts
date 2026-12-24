@@ -234,6 +234,35 @@ test('conditional reads and SimVars with units', () => {
   assert.deepEqual(logo.plan('set', 'ON', null), [{ ref: 'A:LIGHT LOGO,bool', value: 1 }])
 })
 
+test('a condition can ask for several things at once', () => {
+  const external = make({
+    id: 'elec.ext1',
+    type: 'korry',
+    states: { OFF: 0, ON: 1 },
+    read: { if: 'L:EXT_ON>0&&A:EXTERNAL POWER AVAILABLE:1,bool', then: 1, else: 0 },
+    lights: { AVAIL: 'A:EXTERNAL POWER AVAILABLE:1,bool==1 && L:EXT_ON==0', ON: 'L:EXT_ON' },
+  })
+  const [on, available] = external.refs
+  assert.deepEqual(external.refs, ['L:EXT_ON', 'A:EXTERNAL POWER AVAILABLE:1,bool'])
+  const state = (raw: Record<string, number>) => external.state(from(raw))
+  assert.deepEqual(state({ [`${on}`]: 0, [`${available}`]: -1 }), { value: 'OFF', lit: ['AVAIL'] })
+  assert.deepEqual(state({ [`${on}`]: 1, [`${available}`]: -1 }), { value: 'ON', lit: ['ON'] })
+  assert.deepEqual(state({ [`${on}`]: 0, [`${available}`]: 0 }), { value: 'OFF', lit: [] })
+  assert.deepEqual(
+    state({ [`${available}`]: 1 }),
+    { value: null, lit: [] },
+    'one unknown part leaves all of it unknown',
+  )
+})
+
+test('a condition has no "or", no brackets and no part without a variable', () => {
+  const light = (text: string) => make({ id: 'elec.x', type: 'korry', lights: { ON: text } })
+  const signs = ['L:A==1 || L:B==0', 'L:A==1 & L:B==0', '(L:A==1 && L:B==0)', 'L:A==1 &&', '&& L:B', 'L:A && 1']
+  for (const text of [...signs, 'L:A and L:B', 'L:A or L:B == 1', 'B:A and not L:B'])
+    assert.throws(() => light(text), /^Error: elec\.x: cannot read variable "/, text)
+  assert.deepEqual(light('L:Bus 1:a and b').refs, ['L:Bus 1:a and b'], 'a name may contain spaces')
+})
+
 test('keeps physical order when a position label looks like a number', () => {
   const c = make({ id: 'a.b', type: 'selector', states: { ZOOM: 0, '10': 1, '20': 2 }, read: 'L:R', write: 'L:R' })
   assert.deepEqual(c.def.states, ['ZOOM', '10', '20'])
@@ -278,10 +307,24 @@ test('expands a keyboard template into one button per key', () => {
   for (const { confidence, sources, note } of keys) assert.deepEqual({ confidence, sources, note }, evidence)
 })
 
+test('the units of a keyboard are called what the file calls them, and the ids of their keys stay the same', () => {
+  const units = { '1': 'L:KEYS1_{KEY}=1', '2': 'L:KEYS2_{KEY}=1' }
+  const panels = (name?: string) =>
+    expandMcdu({ ...(name && { name }), units, keys: { DEST: 'DEST' }, confidence: 'low' }).map((k) => [k.id, k.panel])
+  assert.deepEqual(panels(), [
+    ['mcdu1.dest', 'MCDU 1'],
+    ['mcdu2.dest', 'MCDU 2'],
+  ])
+  assert.deepEqual(panels('KCCU'), [
+    ['mcdu1.dest', 'KCCU 1'],
+    ['mcdu2.dest', 'KCCU 2'],
+  ])
+})
+
 test('refuses a keyboard whose keys are a list, because the names would be lost', () => {
   const keys = ['A', 'B'] as never
   assert.throws(
     () => expandMcdu({ units: { '1': 'L:CDU1_{KEY}=1' }, keys, confidence: 'high' }),
-    /mcdu.*keys.*\{ "DIR"/,
+    /^Error: keys must be an object like \{ "DIR"/,
   )
 })

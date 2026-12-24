@@ -1,13 +1,13 @@
 import { once } from 'node:events'
 import { renameSync, writeFileSync } from 'node:fs'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { resolve } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import type { Session } from '../core/session.ts'
 import {
   type Check,
   checklist,
-  fingerprints,
+  fingerprint,
   howMany,
   type Kind,
   kindOf,
@@ -24,8 +24,6 @@ interface VerifyRun {
   mode: VerifyReport['mode']
   version: string
   reportsDir: string
-  /** The folder the aircraft were loaded from. */
-  aircraftDir?: string
   input?: NodeJS.ReadableStream
   output?: NodeJS.WritableStream
   /** Does the same as Ctrl+C. */
@@ -97,18 +95,8 @@ function save(dir: string, name: string, report: VerifyReport, own?: string): st
  */
 export async function runVerify(
   session: Session,
-  {
-    mode,
-    version,
-    reportsDir,
-    aircraftDir = join(import.meta.dirname, '../../config/aircraft'),
-    input = process.stdin,
-    output = process.stdout,
-    signal,
-  }: VerifyRun,
+  { mode, version, reportsDir, input = process.stdin, output = process.stdout, signal }: VerifyRun,
 ): Promise<number> {
-  // Read at the start like the aircraft itself, because somebody could edit a mapping while the check runs.
-  const mappings = fingerprints(aircraftDir)
   const say = (...lines: string[]) => {
     // Some of the text comes from the simulator. It must not control the terminal.
     for (const line of lines) output.write(`${line.replace(/\p{Cc}/gu, '?')}\n`)
@@ -192,6 +180,7 @@ export async function runVerify(
     const started = new Date()
     const list = checklist(aircraft, section)
     const names = new Map(list.map(({ def }) => [def.id, `${def.panel} / ${def.label}`]))
+    const mappings = new Map(list.map(({ def, raw }) => [def.id, fingerprint(raw)]))
     const describe = ({ id, detail }: Check) => `${names.get(id)}${detail ? `: ${detail}` : ''}`
 
     /** Tells the person where to look before something moves there. */
@@ -237,7 +226,7 @@ export async function runVerify(
         detected,
         section,
         complete,
-        checks: checks.map((check) => ({ ...check, mapping: mappings.get(aircraft.key)?.get(check.id) })),
+        checks: checks.map((check) => ({ ...check, mapping: mappings.get(check.id) })),
       }
       try {
         path = save(reportsDir, name, report, path)

@@ -1,9 +1,8 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync } from 'node:fs'
 import type { ControlDef, ControlState, Detected, Op, Section, ServerMessage } from '../shared/protocol.ts'
-import type { Aircraft } from './aircraft.ts'
-import { CommandError, type Control, expandMcdu, type RawControl, type RawMcdu } from './mapping.ts'
+import { type Aircraft, loadAircraft } from './aircraft.ts'
+import { CommandError, type Control, type RawControl } from './mapping.ts'
 import type { Session } from './session.ts'
 
 /** Written by `--verify` and read by scripts/matrix.ts to fill the tables in docs/A320.md, A340.md and A350.md. */
@@ -81,31 +80,12 @@ export const fingerprint = ({ type, read, write, states, value, lights }: RawCon
     .digest('hex')
     .slice(0, 12)
 
-interface FamilyFiles {
-  variants: { key: string }[]
-  controls: (RawControl & { only?: string[] })[]
-  mcdu?: RawMcdu | null
-}
-
-/**
- * Variant key to control id to fingerprint. A loaded aircraft does not keep its mapping as it was written, so the
- * files are read again. A family that cannot be read is left out: loadAircraft() reports it.
- */
+/** Variant key to control id to fingerprint. What has a mistake is left out: loadAircraft() reports it. */
 export function fingerprints(dir: string): Map<string, Map<string, string>> {
-  const found = new Map<string, Map<string, string>>()
-  for (const folder of existsSync(dir) ? readdirSync(dir) : []) {
-    const read = (name: string): FamilyFiles => JSON.parse(readFileSync(join(dir, folder, name), 'utf8'))
-    try {
-      const { variants } = read('aircraft.json')
-      const { controls, mcdu } = read('controls.json')
-      const all: FamilyFiles['controls'] = [...controls, ...(mcdu ? expandMcdu(mcdu) : [])]
-      for (const { key } of variants) {
-        const own = all.filter(({ only }) => !only || only.includes(key))
-        found.set(key, new Map(own.map((control) => [control.id, fingerprint(control)])))
-      }
-    } catch {}
-  }
-  return found
+  const { aircraft } = existsSync(dir) ? loadAircraft(dir) : { aircraft: [] }
+  return new Map(
+    aircraft.map(({ key, controls }) => [key, new Map([...controls].map(([id, { raw }]) => [id, fingerprint(raw)]))]),
+  )
 }
 
 export const howMany = (n: number) => `${n} control${n === 1 ? '' : 's'}`

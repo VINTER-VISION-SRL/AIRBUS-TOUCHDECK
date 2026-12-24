@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { type TestContext, test } from 'node:test'
 import { setImmediate as flush } from 'node:timers/promises'
-import { buildFamily } from '../../src/core/aircraft.ts'
+import { buildFamily, detectAircraft } from '../../src/core/aircraft.ts'
 import { log } from '../../src/core/log.ts'
 import type { RawControl } from '../../src/core/mapping.ts'
 import { type Command, Session } from '../../src/core/session.ts'
@@ -50,15 +50,17 @@ const controls = [
   },
 ] as RawControl[]
 const pages = [{ section: 'overhead' as const, title: 'P', panels: ['P'] }]
-const fleet = [
-  ...buildFamily(
+const a320 = (controls: RawControl[]) =>
+  buildFamily(
     {
       family: 'A320',
       variants: [{ key: 'a320', name: 'A320neo', match: [{ path: 'a320' }], example: { title: '', path: 'a320' } }],
       pages,
     },
     { controls },
-  ),
+  )
+const fleet = [
+  ...a320(controls),
   ...buildFamily(
     {
       family: 'A350',
@@ -73,10 +75,10 @@ const A350 = { title: 'Airbus A350-900', path: 'SimObjects/a350/aircraft.cfg' }
 const OTHER = { title: 'Cessna 172', path: 'SimObjects/c172/aircraft.cfg' }
 const lost = { wasOpen: true, reason: 'quit' }
 
-function setup(t: TestContext) {
+function setup(t: TestContext, aircraft = fleet) {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const bridge = new FakeBridge()
-  const session = new Session(bridge, fleet)
+  const session = new Session(bridge, aircraft)
   const messages: ServerMessage[] = []
   session.on('message', (m) => messages.push(m))
   const last = <T extends ServerMessage['type']>(type: T) =>
@@ -495,4 +497,96 @@ test('a count repeats turns only', async (t) => {
   send('a.bcn', 'set', 'ON', 3)
   await pass(200)
   assert.deepEqual(bridge.sent, ['L:BCN_CMD=1'])
+})
+
+test('an aircraft that reports nothing is ready at once, because no value will ever come', async (t) => {
+  const { bridge, session, messages, send, pass } = setup(t, a320(controls.filter(({ id }) => id === 'a.horn')))
+  const load = () => {
+    bridge.emit('open', 'Test simulator')
+    bridge.emit('aircraft', A320)
+  }
+  session.start()
+  load()
+  assert.deepEqual(
+    messages.flatMap((m) => (m.type === 'status' ? [m.state] : [])),
+    ['CONNECTING', 'CONNECTED', 'AIRCRAFT_LOADING', 'AIRCRAFT_READY'],
+  )
+  send('a.horn', 'press')
+  await pass(60)
+  bridge.emit('closed', lost)
+  load()
+  await pass(60)
+  assert.deepEqual(bridge.sent, ['L:HORN=1', 'L:HORN=0'], 'a button that was held is released here as well')
+})
+
+test('loading that takes 30 seconds says once what to do, and goes on waiting', async (t) => {
+  const { bridge, session, messages, last, pass, state } = setup(t)
+  session.start()
+  bridge.emit('open', 'Test simulator')
+  bridge.emit('aircraft', A320)
+  await pass(20_000)
+  bridge.emit('aircraft', A350)
+  await pass(29_900)
+  assert.equal(last('status')?.message, 'Loading A350-900…', 'the time starts again with every aircraft')
+  await pass(200)
+  assert.equal(state(), 'AIRCRAFT_LOADING')
+  assert.match(last('status')?.message ?? '', /A350-900.*cockpit.*load the flight again/)
+  assert.deepEqual(session.snapshot()[0], last('status'), 'a tablet that connects now is told as well')
+  const before = messages.length
+  await pass(60_000)
+  assert.equal(messages.length, before)
+  bridge.emit('values', { 'L:BAT': 0 })
+  assert.equal(state(), 'AIRCRAFT_READY')
+})
+
+test('the words about slow loading never come when something else has happened meanwhile', async (t) => {
+  const { bridge, session, messages, last, pass, state } = setup(t)
+  session.start()
+  bridge.emit('open', 'Test simulator')
+  for (const [event, after] of [
+    [() => bridge.emit('values', { 'L:BAT': 0 }), 'AIRCRAFT_READY'],
+    [() => bridge.emit('aircraft', null), 'CONNECTED'],
+    [() => bridge.emit('aircraft', OTHER), 'AIRCRAFT_UNSUPPORTED'],
+    [() => bridge.emit('closed', lost), 'SIMULATOR_UNAVAILABLE'],
+    [() => session.stop(), 'DISCONNECTED'],
+  ] as const) {
+    bridge.emit('aircraft', A320)
+    assert.equal(state(), 'AIRCRAFT_LOADING')
+    await pass(29_000)
+    event()
+    await pass(40_000)
+    assert.equal(state(), after)
+  }
+  assert.ok(!messages.some((m) => m.type === 'status' && m.message.includes('load the flight again')))
+  assert.equal(last('status')?.message, 'TouchDeck is not connected to the simulator.')
+})
+
+test('what comes before the packages in a path stays in the core, because it can name a person', (t) => {
+  const { bridge, session, messages, last } = setup(t)
+  session.start()
+  bridge.emit('open', 'Test simulator')
+  const plane = 'SimObjects\\Airplanes\\A320\\presets\\official\\a320\\config\\aircraft.cfg'
+  const roaming = 'C:\\Users\\Anna\\AppData\\Roaming\\Microsoft Flight Simulator 2024'
+  for (const [before, kept] of [
+    ['', plane],
+    [`${roaming}\\Packages\\`, `Community\\maker-aircraft\\${plane}`],
+    ['C:\\Users\\Community\\Anna\\', `Community\\maker-aircraft\\${plane}`],
+    ['D:\\Anna\\', `Official2024\\Steam\\maker-aircraft\\content\\${plane}`],
+    ['c:\\users\\anna\\packages\\', `streamedpackages\\maker-aircraft\\content\\${plane.toLowerCase()}`],
+    ['.\\LocalState\\', `streamedpackages\\maker-aircraft\\content\\${plane}`],
+    ['E:/Anna/', plane.replaceAll('\\', '/')],
+    ['E:/Anna/', `Community/maker-aircraft/${plane.replaceAll('\\', '/')}`],
+    ['E:\\Anna\\a320\\', 'aircraft.cfg'],
+  ] as const) {
+    bridge.emit('aircraft', { title: 'A320', path: before + kept })
+    assert.equal(last('aircraft')?.aircraft?.key, 'a320', `${before + kept} is recognised with the complete path`)
+    assert.deepEqual(last('status')?.detected, { title: 'A320', path: kept })
+    assert.deepEqual(session.snapshot()[0], last('status'))
+    if (kept !== 'aircraft.cfg') assert.ok(detectAircraft(fleet, { title: 'A320', path: kept }), 'enough for a report')
+  }
+  bridge.emit('aircraft', { ...OTHER, path: `${roaming}\\c172.cfg` })
+  session.select('a320')
+  bridge.emit('aircraft', { ...OTHER, path: `${roaming}\\c172.cfg` })
+  assert.equal(last('aircraft')?.aircraft?.manual, true, 'a reload of the same aircraft keeps the choice')
+  assert.doesNotMatch(JSON.stringify([messages, log.history]), /anna/i)
 })

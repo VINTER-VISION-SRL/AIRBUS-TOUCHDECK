@@ -463,7 +463,7 @@ test('the command stops with a plain reason and leaves the document alone', (t) 
   assert.deepEqual(run(['--check']), { status: 1, stdout: `docs/A320.md: up to date\n${OUTDATED}`, stderr: '' })
 
   save('config/aircraft/a350/controls.json', { controls: [control('elec.x'), control('elec.x')] })
-  stops(/^a350: elec\.x: defined twice\n$/)
+  stops(/^a350\/controls\.json: elec\.x: defined twice\. /)
   rmSync(join(dir, 'config'), { recursive: true })
   stops(/^No aircraft in config\/aircraft\./, ['--check'])
 })

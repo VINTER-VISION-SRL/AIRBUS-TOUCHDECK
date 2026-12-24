@@ -14,6 +14,8 @@ const MAX_WAITING_MS = 5_000
 const CONFIRM_MS = 2_000
 /** After this long without a link the simulator counts as closed. */
 const RECONNECT_GRACE_MS = 10_000
+/** After this long without a value of the aircraft the user is told what to do. */
+const SLOW_LOAD_MS = 30_000
 
 export interface Command {
   epoch: number
@@ -39,6 +41,10 @@ interface Pending extends PromiseWithResolvers<boolean> {
 }
 
 type Status = Extract<ServerMessage, { type: 'status' }>
+
+/** What comes before the packages in the path of an aircraft. It can name the user of the computer. */
+const BEFORE_PACKAGES =
+  /^(.*[\\/])?(?=(community|official|streamedpackages)\d*[\\/].*simobjects[\\/])|^(.*[\\/])?(?=simobjects[\\/])|^.*[\\/]/i
 
 // Looked up on each call so tests can replace the global timer.
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
@@ -69,7 +75,8 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
   #pending = new Map<string, Pending>()
   /** Buttons that are down in the simulator. They outlive a lost link, because nobody can let go of them then. */
   #held = new Set<Control>()
-  #grace: NodeJS.Timeout | undefined
+  /** What happens when the status stays as it is for too long. */
+  #timer: NodeJS.Timeout | undefined
 
   constructor(bridge: Bridge, aircraft: Aircraft[]) {
     super()
@@ -79,7 +86,6 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
       if (this.#status.state === 'DISCONNECTED') this.#setStatus('CONNECTING', 'Connecting to the simulator…')
     })
     bridge.on('open', (simulator) => {
-      clearTimeout(this.#grace)
       this.#simulator = simulator
       this.#setStatus('CONNECTED', 'Connected. Load a flight to begin.')
     })
@@ -95,7 +101,6 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
 
   stop() {
     this.#setStatus('DISCONNECTED', 'TouchDeck is not connected to the simulator.')
-    clearTimeout(this.#grace)
     this.#cancel(new CommandError('NOT_READY', 'TouchDeck is closing'))
     this.#bridge.stop()
   }
@@ -170,8 +175,7 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
     if (wasOpen) {
       this.#cancel(new CommandError('NOT_READY', 'The connection to the simulator was lost'))
       this.#setStatus('RECONNECTING', 'The connection to the simulator was lost. Reconnecting…', { reason })
-      clearTimeout(this.#grace)
-      this.#grace = setTimeout(() => this.#unavailable(reason), RECONNECT_GRACE_MS)
+      this.#timer = setTimeout(() => this.#unavailable(reason), RECONNECT_GRACE_MS)
     } else if (this.#status.state === 'CONNECTING') {
       this.#unavailable(reason)
     }
@@ -210,8 +214,16 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
   #load(aircraft: Aircraft, manual: boolean) {
     for (const held of this.#held) if (aircraft.controls.get(held.def.id) !== held) this.#held.delete(held)
     this.#reset(aircraft, manual)
-    this.#setStatus('AIRCRAFT_LOADING', `Loading ${aircraft.name}…`, { aircraft: aircraft.key, manual })
+    const loading = (message: string) =>
+      this.#setStatus('AIRCRAFT_LOADING', message, { aircraft: aircraft.key, manual })
+    loading(`Loading ${aircraft.name}…`)
+    this.#timer = setTimeout(
+      loading,
+      SLOW_LOAD_MS,
+      `The ${aircraft.name} does not report its switches yet. Start the flight and wait until you sit in the cockpit; if you are already there, load the flight again.`,
+    )
     this.#bridge.watch([...this.#users.keys()])
+    if (!this.#users.size) this.#ready() // no value will ever come
   }
 
   #unload() {
@@ -262,7 +274,10 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
       if (pending && isAt(control, next.value, pending.value)) this.#settle(id)?.resolve(true)
     }
     if (Object.keys(changed).length) this.emit('message', this.#stateMessage(changed, false))
-    if (this.#status.state !== 'AIRCRAFT_LOADING') return
+    if (this.#status.state === 'AIRCRAFT_LOADING') this.#ready()
+  }
+
+  #ready() {
     this.#setStatus('AIRCRAFT_READY', `${this.#active?.name} is ready.`)
     // The release of a button that was down when the link broke could not be sent before.
     for (const { def } of this.#held)
@@ -376,12 +391,15 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
   }
 
   #setStatus(state: ConnectionState, message: string, data?: Record<string, unknown>) {
+    clearTimeout(this.#timer)
     this.#status = {
       type: 'status',
       state,
       message,
       ...(this.#simulator && { simulator: this.#simulator }),
-      ...(this.#detected && { detected: this.#detected }),
+      ...(this.#detected && {
+        detected: { ...this.#detected, path: this.#detected.path.replace(BEFORE_PACKAGES, '') },
+      }),
     }
     log.write('info', 'connection', `${state}: ${message}`, data)
     this.emit('message', this.#status)
