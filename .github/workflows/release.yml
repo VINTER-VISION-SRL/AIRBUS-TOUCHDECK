@@ -35,6 +35,10 @@ jobs:
             echo "::error::The tag $GITHUB_REF_NAME does not match the version in package.json, which made $(ls)."
             exit 1
           fi
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "::error::GitHub already has a draft or release for $GITHUB_REF_NAME. Delete the draft, or use a new version."
+            exit 1
+          fi
           sha256sum "$zip" > "$zip.sha256"
           gh release create "$GITHUB_REF_NAME" "$zip" "$zip.sha256" --draft --verify-tag \
             --title "TouchDeck $GITHUB_REF_NAME" --notes-file - <<EOF
