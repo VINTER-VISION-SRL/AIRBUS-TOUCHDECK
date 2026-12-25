@@ -1597,7 +1597,7 @@
       "write": "L:INI_APU_START_BUTTON=1",
       "lights": {
         "AVAIL": "L:INI_APU_AVAILABLE",
-        "ON": "L:INI_APU_START_BUTTON==1"
+        "ON": "L:INI_APU_START_BUTTON==1 && L:INI_APU_AVAILABLE==0"
       },
       "confidence": "low",
       "sources": [
@@ -3366,21 +3366,6 @@
       "note": "The range is an assumption."
     },
     {
-      "id": "rmp3.key_0",
-      "section": "overhead",
-      "panel": "RMP 3 KEYPAD",
-      "label": "0",
-      "type": "button",
-      "write": "L:RMP_OVHD_NUM_0_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1101",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_OVHD_NUM_0_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
       "id": "rmp3.key_1",
       "section": "overhead",
       "panel": "RMP 3 KEYPAD",
@@ -3511,6 +3496,21 @@
         "yourcontrols:1098",
         "hubhop:A350-2020",
         "inibuilds:key-lvars-2025-02:RMP_OVHD_NUM_9_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp3.key_0",
+      "section": "overhead",
+      "panel": "RMP 3 KEYPAD",
+      "label": "0",
+      "type": "button",
+      "write": "L:RMP_OVHD_NUM_0_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1101",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_OVHD_NUM_0_KEY"
       ],
       "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
     },
@@ -6587,19 +6587,6 @@
       "note": "Taken from the name of the value. It may show something else."
     },
     {
-      "id": "atc.key_0",
-      "section": "pedestal",
-      "panel": "ATC/TCAS",
-      "label": "0",
-      "type": "button",
-      "write": "L:INI_TCAS_0_COMMAND=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:3847"
-      ],
-      "note": "Taken from the name of the value. Whether it works is not known."
-    },
-    {
       "id": "atc.key_1",
       "section": "pedestal",
       "panel": "ATC/TCAS",
@@ -6687,6 +6674,19 @@
       "confidence": "low",
       "sources": [
         "yourcontrols:3841"
+      ],
+      "note": "Taken from the name of the value. Whether it works is not known."
+    },
+    {
+      "id": "atc.key_0",
+      "section": "pedestal",
+      "panel": "ATC/TCAS",
+      "label": "0",
+      "type": "button",
+      "write": "L:INI_TCAS_0_COMMAND=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:3847"
       ],
       "note": "Taken from the name of the value. Whether it works is not known."
     },
@@ -8954,21 +8954,6 @@
       "note": "The range is an assumption."
     },
     {
-      "id": "rmp1.key_0",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYPAD",
-      "label": "0",
-      "type": "button",
-      "write": "L:RMP_CPT_NUM_0_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:921",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_CPT_NUM_0_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
       "id": "rmp1.key_1",
       "section": "pedestal",
       "panel": "RMP 1 KEYPAD",
@@ -9100,6 +9085,21 @@
         "yourcontrols:918",
         "hubhop:A350-2020",
         "inibuilds:key-lvars-2025-02:RMP_CPT_NUM_9_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.key_0",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYPAD",
+      "label": "0",
+      "type": "button",
+      "write": "L:RMP_CPT_NUM_0_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:921",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_CPT_NUM_0_KEY"
       ],
       "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
     },
@@ -9386,21 +9386,6 @@
       "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
     },
     {
-      "id": "rmp2.key_0",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYPAD",
-      "label": "0",
-      "type": "button",
-      "write": "L:RMP_FO_NUM_0_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1011",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_FO_NUM_0_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
       "id": "rmp2.key_1",
       "section": "pedestal",
       "panel": "RMP 2 KEYPAD",
@@ -9532,6 +9517,21 @@
         "yourcontrols:1008",
         "hubhop:A350-2020",
         "inibuilds:key-lvars-2025-02:RMP_FO_NUM_9_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.key_0",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYPAD",
+      "label": "0",
+      "type": "button",
+      "write": "L:RMP_FO_NUM_0_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1011",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_FO_NUM_0_KEY"
       ],
       "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
     },
@@ -10878,12 +10878,11 @@
       "id": "clock.run",
       "section": "displays",
       "panel": "CLOCK",
-      "label": "ET RUN/STP/RST",
-      "type": "selector",
+      "label": "ET RUN/STP",
+      "type": "toggle",
       "states": {
         "RUN": 0,
-        "STP": 1,
-        "RST": 2
+        "STP": 1
       },
       "read": "L:INI_CLOCK_RUN_STATE",
       "write": "L:INI_CLOCK_RUN_STATE",
@@ -10893,6 +10892,26 @@
         "hubhop:A340"
       ],
       "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
+    },
+    {
+      "id": "clock.et_rst",
+      "section": "displays",
+      "panel": "CLOCK",
+      "label": "ET RST",
+      "type": "button",
+      "write": {
+        "press": [
+          "L:INI_CLOCK_RUN_STATE=2",
+          "wait:200"
+        ],
+        "release": "L:INI_CLOCK_RUN_STATE=1"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:819",
+        "hubhop:A340"
+      ],
+      "note": "Resets the elapsed time. Then the clock is on STP. Taken over from other iniBuilds aircraft. Check once."
     },
     {
       "id": "clock.gps",
