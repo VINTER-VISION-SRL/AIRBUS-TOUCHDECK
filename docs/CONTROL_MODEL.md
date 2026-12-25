@@ -196,6 +196,15 @@ what was tried is its [status](#status-of-a-control). A control without one of t
 | `airmanager:<id>`         | an Air Manager panel, by its id                                                                         |
 | `taxicam:<file>:<line>`   | Taxi Cam: a file of the project, and the line in it                                                     |
 
+What stands behind the codes that occur most:
+
+- **HubHop sets:** `A320`, `A330`, `A340`, `A380` and so on are presets that people made for that aircraft. A set with
+  a year is for one simulator: `A350-2024` for Microsoft Flight Simulator 2024, `A350-2020` for the one before.
+  `MS-A320-2024` is for the A320neo that comes with Microsoft Flight Simulator 2024.
+- **iniBuilds lists:** `key-lvars-2025-02` was published for the A350, `A340-LVARs-V1.0` for the A340-300.
+- A source for another aircraft is only a hint. iniBuilds often uses the same name in several aircraft, but not always.
+  That is why such controls have a low confidence until somebody has tried them.
+
 If you found a name yourself, the code says how, in one word: `developer-mode`. The end of
 [AIRCRAFT_INTEGRATION.md](AIRCRAFT_INTEGRATION.md#sources) links to these places, and
 [LICENSE_DECISION.md](LICENSE_DECISION.md#where-the-variable-names-come-from) says what was taken from them.
