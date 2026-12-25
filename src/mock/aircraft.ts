@@ -3,11 +3,12 @@
  * writes that a mapping plans for an operation are recognised when they arrive, and then the variables that the
  * control reads are changed until it shows what was asked for.
  *
- * It models the wiring and not the systems: moving BAT 1 changes BAT 1 and nothing else.
+ * It models the wiring and not the systems: moving BAT 1 changes BAT 1 and nothing else, and a key that reports only
+ * through its lights goes on with one press and off with the next.
  */
 import { isDeepStrictEqual } from 'node:util'
 import type { Control, Get } from '../core/mapping.ts'
-import type { Op, ValueSpec } from '../shared/protocol.ts'
+import type { ControlState, Op, ValueSpec } from '../shared/protocol.ts'
 import { keyOf, type SimWrite } from './simconnect-server.ts'
 
 /** The raw variables of the simulator. One that was never set reads 0. */
@@ -34,17 +35,26 @@ interface Operation {
   /** How many of the steps have arrived. */
   done: number
   requested: number
+  /** The lights before the first step. */
+  lit: string[]
 }
 
 /** An aircraft puts its command variables back to 0 by itself. */
 const RESET_MS = 80
 /** Positions of a parked aircraft without power. */
 const PARKED = ['OFF', 'UP', 'NORM', 'NORMAL', '0']
+/** Legends that say that a key is on, the clearest first. A press switches no other light, so never a warning. */
+const ON = ['ON', 'ARM', 'ARMED', 'AVAIL', 'VOR 1', 'VOR 2']
 /** Another control without a position is worse than any number of controls that only change. */
 const LOST = 1e6
 const TURNS: Partial<Record<Op, number>> = { inc: 1, dec: -1 }
 
 const same = (a: number, b: number) => Math.abs(a - b) < 1e-4
+const at =
+  (position: string | number) =>
+  ({ value }: ControlState) =>
+    value === position
+const onLight = ({ def: { lights = [] } }: Control) => ON.find((legend) => lights.includes(legend))
 
 function operationsOf(control: Control): Operation[] {
   const { ops, states, value: { min, max } = {} } = control.def
@@ -60,7 +70,7 @@ function operationsOf(control: Control): Operation[] {
     }
   }
   const operation = (op: Op, steps: Step[], targets: string[] = []): Operation => {
-    return { control, op, targets, steps, done: 0, requested: 0 }
+    return { control, op, targets, steps, done: 0, requested: 0, lit: [] }
   }
   return ops.flatMap((op) => {
     if (op !== 'set') return operation(op, stepsOf(op))
@@ -111,8 +121,11 @@ export class MockAircraft {
     this.#controls = controls
     this.#variables = variables
     const all = [...controls.values()].flatMap(operationsOf)
-    // The others (press, push, pull, ...) name no position that they lead to.
-    this.#operations = all.filter(({ control, op }) => control.readable && (op === 'set' || op in TURNS))
+    // The others (push, pull, ...) do not tell what they lead to. The light of a key that is held follows its writes.
+    this.#operations = all.filter(({ control, op }) => {
+      if (control.readable) return op === 'set' || op in TURNS
+      return op === 'press' && !control.def.ops.includes('release') && onLight(control)
+    })
     const steps = all.flatMap((operation) => operation.steps)
     for (const { ref, key } of steps) {
       this.refs.add(ref)
@@ -142,7 +155,7 @@ export class MockAircraft {
       const wanted = PARKED.filter((label) => states.includes(label))
       if (this.#position(control) === null) wanted.push(...states)
       for (const label of wanted) {
-        const changes = this.#changesFor(control, label, control.refs, LOST)
+        const changes = this.#changesFor(control, at(label), control.refs, LOST)
         if (!changes) continue
         this.#apply(changes)
         break
@@ -150,8 +163,8 @@ export class MockAircraft {
     }
   }
 
-  /** Reacts to a write. The variable itself has its new number already. */
-  write({ ref, value }: SimWrite, numbers = [value]): void {
+  /** Reacts to a write. The variable itself has its new number already; `before` is its old one. */
+  write({ ref, value }: SimWrite, numbers = [value], before?: number): void {
     const key = keyOf(ref)
     if (this.#momentary.has(key)) {
       clearTimeout(this.#resets.get(key))
@@ -160,7 +173,8 @@ export class MockAircraft {
         setTimeout(() => this.#variables.set(ref, 0), RESET_MS),
       )
     }
-    const finished = this.#operations.filter((operation) => this.#advance(operation, key, numbers))
+    const past = this.#after(before === undefined ? [] : [[ref, before]])
+    const finished = this.#operations.filter((operation) => this.#advance(operation, key, numbers, past))
     // The end of a long sequence can look like a short one, so the longest counts.
     finished.sort((a, b) => a.steps.length - b.steps.length)
     const moved = new Map(finished.map((operation) => [operation.control, operation]))
@@ -174,9 +188,9 @@ export class MockAircraft {
     if (!control) throw new Error(`${id} does not exist`)
     const { states, value: { min = -Infinity, max = Infinity } = {} } = control.def
     let changes: Change[] | undefined
-    if (states?.some((label) => label === value)) changes = this.#changesFor(control, value)
+    if (states?.some((label) => label === value)) changes = this.#changesFor(control, at(value))
     else if (!states && typeof value === 'number' && value >= min && value <= max)
-      changes = this.#turnTo(control, (scale) => value / scale) ?? this.#changesFor(control, value)
+      changes = this.#turnTo(control, (scale) => value / scale) ?? this.#changesFor(control, at(value))
     if (!changes) throw new Error(`${id} cannot be moved to ${value}`)
     this.#apply(changes)
   }
@@ -190,8 +204,8 @@ export class MockAircraft {
   }
 
   /** Follows an operation through its writes. True when this was the last one. */
-  #advance(operation: Operation, key: string, sent: number[]): boolean {
-    const { steps } = operation
+  #advance(operation: Operation, key: string, sent: number[], past: Get): boolean {
+    const { control, steps } = operation
     if (!steps.some((step) => step.key === key)) return false
     const fits = (step: Step | undefined) =>
       step?.key === key &&
@@ -199,13 +213,19 @@ export class MockAircraft {
     if (!fits(steps[operation.done])) operation.done = 0 // Someone broke the sequence off.
     const step = steps[operation.done]
     if (!step || !fits(step)) return false
+    if (!operation.done) operation.lit = control.state(past).lit ?? []
     if (step.numbers.includes(null)) operation.requested = sent[step.numbers.indexOf(null)] ?? 0
     operation.done = (operation.done + 1) % steps.length
     return operation.done === 0
   }
 
   #reactionTo(operation: Operation): Change[] {
-    const { control, op, targets, steps, requested } = operation
+    const { control, op, targets, steps, requested, lit } = operation
+    if (op === 'press') {
+      const on = onLight(control)
+      const wanted = control.def.lights?.filter((legend) => (legend === on) !== lit.includes(legend))
+      return this.#changesFor(control, (state) => isDeepStrictEqual(state.lit, wanted), control.refs, LOST) ?? []
+    }
     const turn = TURNS[op] ?? 0
     // A variable that the operation writes itself has its number already, so only the others may change.
     const refs = control.refs.filter((ref) => !steps.some(({ key }) => key === keyOf(ref)))
@@ -215,7 +235,7 @@ export class MockAircraft {
       const target = turn
         ? states[states.indexOf(String(position)) + turn]
         : targets.find((label) => label !== position)
-      return (target !== undefined && this.#changesFor(control, target, refs)) || []
+      return (target !== undefined && this.#changesFor(control, at(target), refs)) || []
     }
     const to = (scale: number, now: number) => (turn ? turned(value, now * scale, turn) / scale : requested)
     return this.#turnTo(control, to, refs) ?? []
@@ -245,11 +265,17 @@ export class MockAircraft {
   }
 
   /**
-   * The fewest changes that bring a control to a position, and among those the ones that disturb the others least.
+   * The fewest changes that bring a control into a state, and among those the ones that disturb the others least.
    * Undefined when nothing leads there with less harm than `limit`.
    */
-  #changesFor(control: Control, target: string | number, refs = control.refs, limit = Infinity): Change[] | undefined {
-    if (this.#position(control) === target) return []
+  #changesFor(
+    control: Control,
+    isWanted: (state: ControlState) => boolean,
+    refs = control.refs,
+    limit = Infinity,
+  ): Change[] | undefined {
+    const leadsThere = (changes: Change[]) => isWanted(control.state(this.#after(changes)))
+    if (leadsThere([])) return []
     const own = this.#operations.filter((operation) => operation.control === control)
     const written = own.flatMap(({ steps }) => steps.flatMap(({ numbers }) => numbers.map(Number)))
     for (let count = 1; count <= 3; count++) {
@@ -260,7 +286,7 @@ export class MockAircraft {
       let best: Change[] | undefined
       let least = limit
       for (const changes of choices(refs, count, numbers)) {
-        if (this.#position(control, changes) !== target) continue
+        if (!leadsThere(changes)) continue
         const harm = this.#harm(control, changes)
         if (harm >= least) continue
         best = changes

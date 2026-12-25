@@ -37,8 +37,8 @@ export async function startMockSimulator(
 ): Promise<MockSimulator> {
   const server = new SimConnectServer('TouchDeck Mock Simulator')
   let loaded: MockAircraft | undefined
-  server.on('write', (write, numbers) => {
-    loaded?.write(write, numbers)
+  server.on('write', (write, numbers, before) => {
+    loaded?.write(write, numbers, before)
     onWrite?.(write, numbers)
   })
   return {
@@ -52,6 +52,7 @@ export async function startMockSimulator(
       const inputEvents = [...(loaded?.refs ?? [])].filter((ref) => ref.startsWith('B:')).map((ref) => ref.slice(2))
       server.setAircraft(variant ? { ...variant.example, inputEvents } : null)
       loaded?.reset()
+      if (loaded) server.set('A:SIM ON GROUND,Bool', 1)
     },
     get: (ref) => server.get(ref),
     set: (ref, value) => server.set(ref, value),

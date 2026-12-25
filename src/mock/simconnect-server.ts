@@ -147,8 +147,11 @@ function send({ socket }: Client, id: number, ...fields: (number | Buffer)[]): v
 const isNews = ({ epsilon, format: { read } }: Datum, last: Buffer | undefined, now: Buffer) =>
   !last || (read ? Math.abs(read(now, 0) - read(last, 0)) > epsilon : !now.equals(last))
 
-/** An event that was sent with several numbers has all of them in `numbers`, and the first one in `value`. */
-export class SimConnectServer extends EventEmitter<{ write: [write: SimWrite, numbers?: number[]] }> {
+/**
+ * An event that was sent with several numbers has all of them in `numbers`, and the first one in `value`. `before` is
+ * what a variable read until this write.
+ */
+export class SimConnectServer extends EventEmitter<{ write: [write: SimWrite, numbers?: number[], before?: number] }> {
   readonly #name: string
   readonly #server = createServer({ noDelay: true }, (socket) => this.#accept(socket))
   readonly #clients = new Set<Client>()
@@ -313,9 +316,10 @@ export class SimConnectServer extends EventEmitter<{ write: [write: SimWrite, nu
   }
 
   #write(ref: string, value: number): void {
+    const before = this.get(ref)
     this.#values.set(keyOf(ref), value)
     this.#tellChanges()
-    this.emit('write', { ref, value })
+    this.emit('write', { ref, value }, undefined, before)
   }
 
   #addToDefinition(client: Client, packet: Buffer): Problem | undefined {

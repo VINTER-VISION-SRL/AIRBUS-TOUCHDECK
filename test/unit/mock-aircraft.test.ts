@@ -38,8 +38,9 @@ function cockpit(t: TestContext, ...list: Control[]) {
     const isEvent = ref.startsWith('K:')
     const sent = isEvent ? numbers.map(Math.round) : numbers
     const [value = 0] = sent
+    const before = isEvent ? undefined : get(ref)
     if (!isEvent) set(ref, value)
-    model.write({ ref, value }, sent)
+    model.write({ ref, value }, sent, before)
   }
   /** Does what a tablet asks for. Returns the position after every action, and the one that is left in the end. */
   const run = (id: string, op: Op, value?: string | number) => {
@@ -351,6 +352,54 @@ test('a button that is lit while it is pressed still flips its control', (t) => 
   )
   assert.deepEqual(run('x.gen', 'set', 'ON'), ['OFF', 'OFF', 'ON', 'ON'])
   assert.deepEqual(state('x.gen'), { value: 'ON', lit: [] })
+})
+
+/** A key that reports nothing but its lights. */
+const key = (id: string, write: RawControl['write'], lights: Record<string, string>) =>
+  make(id, { type: 'korry', write, lights })
+
+test('a key without a position goes on with one press and off with the next, and lights no warning', (t) => {
+  const { run, set, state } = cockpit(
+    t,
+    key('x.ap', 'K:AP', { FAULT: 'L:AP_FAULT', ON: 'L:AP' }),
+    key('x.vor', ['L:VOR_CMD=1', 'wait:200', 'L:VOR_CMD=0'], { 'ADF 1': 'L:ADF', 'VOR 1': 'L:VOR' }),
+    key('x.start', 'L:START=1', { AVAIL: 'L:RUNNING', ON: 'L:START==1 && L:RUNNING==0' }),
+    key('x.idg', 'L:IDG=1', { FAULT: 'L:IDG_FAULT', SMOKE: 'L:IDG_SMOKE' }),
+    key('x.call', { press: 'L:CALL=1', release: 'L:CALL=0' }, { ON: 'L:CALL' }),
+  )
+  set('L:AP_FAULT', 1)
+  const after = (id: string, ...ops: Op[]) =>
+    ops.map((op) => {
+      run(id, op)
+      return state(id).lit
+    })
+  assert.deepEqual(after('x.ap', 'press', 'press'), [['FAULT', 'ON'], ['FAULT']], 'a warning stays as it is')
+  assert.deepEqual(after('x.vor', 'press', 'press'), [['VOR 1'], []])
+  assert.deepEqual(after('x.start', 'press', 'press', 'press'), [['ON'], [], ['ON']], 'it writes what its light reads')
+  assert.deepEqual(after('x.idg', 'press', 'press'), [[], []])
+  assert.deepEqual(after('x.call', 'press', 'release'), [['ON'], []], 'a key that is held is on as long as the finger')
+})
+
+test('keys that share a variable never tell different stories', (t) => {
+  const { run, state, at } = cockpit(
+    t,
+    make('x.page', { type: 'display', states: { NONE: 0, ENG: 1, BLEED: 4 }, read: 'L:PAGE' }),
+    key('x.eng', 'L:PUSH_ENG=1', { ON: 'L:SHOWN && L:PAGE==1' }),
+    key('x.bleed', 'L:PUSH_BLEED=1', { ON: 'L:SHOWN && L:PAGE==4' }),
+    key('x.clr1', 'L:PUSH_CLR=1', { ON: 'L:CLR' }),
+    key('x.clr2', 'L:PUSH_CLR=1', { ON: 'L:CLR' }),
+  )
+  const after = (id: string) => {
+    run(id, 'press')
+    return ['x.eng', 'x.bleed', 'x.clr1', 'x.clr2'].filter((one) => state(one).lit?.length)
+  }
+  assert.deepEqual(after('x.eng'), ['x.eng'])
+  assert.equal(at('x.page'), 'ENG')
+  assert.deepEqual(after('x.bleed'), ['x.bleed'])
+  assert.equal(at('x.page'), 'BLEED')
+  assert.deepEqual(after('x.bleed'), [])
+  assert.deepEqual(after('x.clr1'), ['x.clr1', 'x.clr2'])
+  assert.deepEqual(after('x.clr2'), [])
 })
 
 test('a control that writes the variable it reads shows what was written and nothing better', (t) => {
