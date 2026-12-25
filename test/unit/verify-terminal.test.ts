@@ -62,9 +62,11 @@ function setup(t: TestContext, controls: RawControl[]) {
     { section: 'fcu' as const, title: 'FCU', panels: ['F'] },
   ]
   const session = new Session(bridge, buildFamily({ family: 'A320', variants, pages }, { controls }))
+  /** It does not say whether it stands on the ground. That must not hold up a check. */
   const load = () => {
     bridge.emit('aircraft', { ...A320, path: `C:/Users/Anna/${A320.path}` })
-    bridge.emit('values', { ...Object.fromEntries(bridge.watched.map((ref) => [ref, 0])), 'L:volts': 28.06 })
+    const switches = bridge.watched.filter((ref) => ref.startsWith('L:'))
+    bridge.emit('values', { ...Object.fromEntries(switches.map((ref) => [ref, 0])), 'L:volts': 28.06 })
   }
   session.start()
   bridge.emit('open', 'Test simulator')
@@ -482,15 +484,51 @@ test('it waits for an aircraft it knows and shows every status once', async (t) 
   assert.equal(code, 0)
 })
 
-test('the caller can stop it while it waits', async (t) => {
-  const { bridge, run } = setup(t, [lamp('bat')])
-  bridge.emit('aircraft', null)
-  const stop = new AbortController()
-  setTimeout(() => stop.abort(), 500)
-  const { code, text } = await run([], { signal: stop.signal })
-  assert.match(text, /Load a flight to begin\.\nCancelled\. Nothing was moved\.\n$/)
-  assert.equal(code, 0)
+test('in the air it moves nothing, and goes on after the landing', async (t) => {
+  const { bridge, run, sent } = setup(t, [lamp('bat')])
+  const ground = (value: number) => bridge.emit('values', { 'A:SIM ON GROUND,Bool': value })
+  ground(0)
+  let before: string[] = []
+  setTimeout(() => {
+    before = [...sent]
+    ground(1)
+  }, 60_000)
+  const { code, text, report } = await run(['1'])
+  const lines = text.split('\n')
+  assert.deepEqual(lines.slice(2, 5), [
+    'A320neo is ready.',
+    'The aircraft is in the air. Land and park it, then the check can start.',
+    '',
+  ])
+  assert.ok(lines[5]?.startsWith('Found: A320neo'), lines[5])
+  assert.deepEqual([code, before, sent, report.complete], [0, [], ['L:bat=1', 'L:bat=0'], true])
+  assert.ok(!JSON.stringify(report).includes('GROUND'))
 })
+
+test('it stops when the aircraft takes off, and says why', async (t) => {
+  const { bridge, run, sent } = setup(t, [lamp('one'), lamp('two')])
+  bridge.reacts = () => {
+    bridge.emit('values', { 'A:SIM ON GROUND,Bool': 0 })
+    return true
+  }
+  const { code, text, report } = await run(['1'])
+  assert.match(text, /^INCOMPLETE: The aircraft is in the air\. 1 of 2 controls were checked\.$/m)
+  assert.deepEqual([code, sent, report.complete], [1, ['L:one=1', 'L:one=0'], false], 'the first one was put back')
+})
+
+for (const [what, happens] of Object.entries({
+  'a flight': (bridge: Cockpit) => bridge.emit('aircraft', null),
+  'the landing': (bridge: Cockpit) => bridge.emit('values', { 'A:SIM ON GROUND,Bool': 0 }),
+}))
+  test(`the caller can stop it while it waits for ${what}`, async (t) => {
+    const { bridge, run } = setup(t, [lamp('bat')])
+    happens(bridge)
+    const stop = new AbortController()
+    setTimeout(() => stop.abort(), 500)
+    const { code, text } = await run([], { signal: stop.signal })
+    assert.match(text, /(Load a flight to begin|then the check can start)\.\nCancelled\. Nothing was moved\.\n$/)
+    assert.equal(code, 0)
+  })
 
 test('the mock simulator cannot be confused with the real one', async (t) => {
   const { run } = setup(t, [lamp('bat')])

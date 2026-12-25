@@ -65,6 +65,9 @@ function wordFor({ result, seen }: Check): keyof typeof MEANINGS {
   return ({ pass: 'OK', manual: 'BY HAND', skipped: 'SKIPPED' } as const)[result]
 }
 
+// Looked up on each call so tests can replace the global timer.
+const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
 const cannotSave = (error: Error): never => {
   throw new Error(`TouchDeck cannot save the report: ${error.message}`, { cause: error })
 }
@@ -125,16 +128,22 @@ export async function runVerify(
 
   async function waitForAircraft(): Promise<Found | undefined> {
     let last = ''
+    const tell = (text: string) => {
+      if (text !== last) say(text)
+      last = text
+    }
     const show = (m?: ServerMessage) => {
-      if (m?.type !== 'status' || m.message === last) return
-      last = m.message
-      say(last)
+      if (m?.type === 'status') tell(m.message)
     }
     show(session.snapshot()[0])
     session.on('message', show)
-    while (!quit.aborted && !readyAircraft(session)) await once(session, 'message', { signal: quit }).catch(() => {})
+    while (!quit.aborted && (session.inTheAir || !readyAircraft(session)))
+      if (session.inTheAir) {
+        tell('The aircraft is in the air. Land and park it, then the check can start.')
+        await delay(500) // the session does not tell when it lands
+      } else await once(session, 'message', { signal: quit }).catch(() => {})
     session.off('message', show)
-    return readyAircraft(session)
+    return quit.aborted ? undefined : readyAircraft(session)
   }
 
   function menu({ aircraft, detected }: Found) {

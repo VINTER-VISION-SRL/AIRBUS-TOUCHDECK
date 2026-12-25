@@ -908,6 +908,31 @@ test('stopping does not hide a control that is not back', async (t) => {
   ])
 })
 
+test('nothing moves in the air, and a take-off ends the run before the next control', async (t) => {
+  const { bridge, run, sent } = setup(t, [bat, hdg], { 'L:BAT': 0, 'L:HDG': 100 })
+  const ground = (value: number) => bridge.emit('values', { 'A:SIM ON GROUND,Bool': value })
+  const isStopped = (ids: string[]) => (error: unknown) => {
+    assert.ok(error instanceof VerifyStopped)
+    assert.equal(error.message, 'The aircraft is in the air.')
+    assert.deepEqual(
+      error.checks.map(({ id }) => id),
+      ids,
+    )
+    return true
+  }
+  ground(0)
+  await assert.rejects(run(), isStopped([]))
+  assert.deepEqual(sent, [])
+
+  ground(1)
+  bridge.rules['L:BAT'] = (value) => {
+    if (value) ground(0)
+    return { 'L:BAT': value }
+  }
+  await assert.rejects(run(), isStopped(['a.bat']))
+  assert.deepEqual(sent, ['L:BAT=1', 'L:BAT=0'], 'it was put back, and the heading stays alone')
+})
+
 test('nothing is sent after the flight has changed', async (t) => {
   const { bridge, run, load, sent } = setup(t, [hdg, knob, bat], { 'L:HDG': 5, 'L:KNOB': 1, 'L:BAT': 0 })
   bridge.rules['L:KNOB'] = () => {

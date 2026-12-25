@@ -127,7 +127,7 @@ test('connection states follow the simulator', async (t) => {
   assert.equal(state(), 'CONNECTED')
   bridge.emit('aircraft', A320)
   assert.equal(state(), 'AIRCRAFT_LOADING')
-  assert.deepEqual(bridge.watched, ['L:BAT', 'L:BCN', 'L:HDG'])
+  assert.deepEqual(bridge.watched, ['A:SIM ON GROUND,Bool', 'L:BAT', 'L:BCN', 'L:HDG'])
   bridge.emit('values', { 'L:BAT': 1 })
   assert.equal(state(), 'AIRCRAFT_READY')
 
@@ -141,6 +141,24 @@ test('connection states follow the simulator', async (t) => {
   assert.equal(state(), 'AIRCRAFT_READY')
   bridge.emit('aircraft', null)
   assert.equal(state(), 'CONNECTED')
+})
+
+test('no tablet hears whether the aircraft stands on the ground, and no aircraft becomes ready by it', (t) => {
+  const { bridge, session, messages, ready, state } = setup(t)
+  session.start()
+  bridge.emit('open', 'Test simulator')
+  bridge.emit('aircraft', A320)
+  const before = messages.length
+  const answers = [undefined, 0, 1, 0].map((value) => {
+    if (value !== undefined) bridge.emit('values', { 'A:SIM ON GROUND,Bool': value })
+    return session.inTheAir
+  })
+  assert.deepEqual(answers, [false, true, false, true], 'without an answer nobody knows that it flies')
+  assert.equal(messages.length, before)
+  assert.equal(state(), 'AIRCRAFT_LOADING')
+
+  ready()
+  assert.equal(session.inTheAir, false, 'the next flight has to say it again')
 })
 
 test('sends full state once, then only what changed', (t) => {

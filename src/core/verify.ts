@@ -63,7 +63,7 @@ export interface VerifyOptions {
   pauseMs?: number
 }
 
-/** The run ended early because the connection or the aircraft is gone. */
+/** The run ended early because the connection or the aircraft is gone, or because it is in the air. */
 export class VerifyStopped extends Error {
   /** Everything that was finished before. */
   checks: Check[]
@@ -202,7 +202,8 @@ function unprovenIn(control: Control, shown: ControlState[]): string[] {
 
 /**
  * Operates one control after another and records what the simulator reports back. Every control that can be read
- * returns to its original position. Throws VerifyStopped when the connection or the aircraft is lost.
+ * returns to its original position. Throws VerifyStopped when the connection or the aircraft is lost, and before it
+ * would move anything in the air.
  */
 export async function verify(
   session: Session,
@@ -410,6 +411,7 @@ export async function verify(
     let original: Position = null
     for (;;) {
       if (kind === 'move' || (kind === 'press' && ask)) await pause()
+      if (session.inTheAir) lost.abort('The aircraft is in the air.')
       if (halt.aborted) return undefined
       // Kept for a repeat: after a failed attempt to put it back, the control is not in its original position.
       original ??= state(id).value

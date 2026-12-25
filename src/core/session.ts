@@ -16,6 +16,8 @@ const CONFIRM_MS = 2_000
 const RECONNECT_GRACE_MS = 10_000
 /** After this long without a value of the aircraft the user is told what to do. */
 const SLOW_LOAD_MS = 30_000
+/** Read with every aircraft, but it belongs to no control, so no tablet hears of it. */
+const ON_GROUND = 'A:SIM ON GROUND,Bool'
 
 export interface Command {
   epoch: number
@@ -103,6 +105,11 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
     this.#setStatus('DISCONNECTED', 'TouchDeck is not connected to the simulator.')
     this.#cancel(new CommandError('NOT_READY', 'TouchDeck is closing'))
     this.#bridge.stop()
+  }
+
+  /** False too when the simulator does not say where the aircraft is. */
+  get inTheAir(): boolean {
+    return this.#raw.get(ON_GROUND) === 0
   }
 
   /** Everything a tablet needs after it connects. */
@@ -226,7 +233,7 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
       SLOW_LOAD_MS,
       `The ${aircraft.name} does not report its switches yet. Start the flight and wait until you sit in the cockpit; if you are already there, load the flight again.`,
     )
-    this.#bridge.watch([...this.#users.keys()])
+    this.#bridge.watch([ON_GROUND, ...this.#users.keys()])
     if (!this.#users.size) this.#ready() // no value will ever come
   }
 
@@ -259,10 +266,8 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
   #onValues(values: Record<string, number>) {
     const touched = new Set<Control>()
     for (const [ref, value] of Object.entries(values)) {
-      const users = this.#users.get(ref)
-      if (!users) continue
       this.#raw.set(ref, value)
-      for (const control of users) touched.add(control)
+      for (const control of this.#users.get(ref) ?? []) touched.add(control)
     }
     if (!touched.size) return
 

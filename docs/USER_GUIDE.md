@@ -96,6 +96,10 @@ Open the TouchDeck folder, click the address bar, type `cmd` and press Enter. A 
 `TouchDeck.cmd --mock` there and press Enter. A mock simulator takes the place of the real one, and the tablet shows a
 permanent "MOCK SIMULATOR" banner. `TouchDeck.cmd --mock a350-900` starts with another aircraft.
 
+The mock aircraft has switches, keys and lights, but no systems behind them. The batteries power nothing, no engine
+starts, the aircraft does not fly, and no warning comes on. A key that has only a light goes on with one press and off
+with the next. A few keys do nothing, for example master warning, because there is no warning to switch off.
+
 ## Options
 
 Add options after the program name, in the command prompt as above, for example `TouchDeck.cmd --port 9000`.
@@ -125,7 +129,8 @@ TouchDeck can operate the controls of the loaded aircraft one after another and 
 and numbers are found.
 
 1. Load a flight with a supported aircraft. Park it, set the parking brake, switch the engines off, and switch external
-   power or the APU on. Do not use a flight that you want to keep.
+   power or the APU on. Do not use a flight that you want to keep. The check does not start while the simulator reports
+   that the aircraft is in the air, and it stops when the aircraft leaves the ground.
 2. Close TouchDeck if it is running. No tablet can connect during a check.
 3. Open the TouchDeck folder, click the address bar, type `cmd` and press Enter. Then run `TouchDeck.cmd --verify`.
 4. Type 1 or 2:
@@ -142,9 +147,9 @@ every control that it could not put back, so that you can move it by hand.
 Press Ctrl+C to stop. A control that is being moved is put back first. If Windows then asks "Terminate batch job
 (Y/N)?", type Y.
 
-The report is saved in `app\reports`, and TouchDeck shows the full path. Read it before you share it: the path of the
-aircraft in it can contain your Windows user name. Replace only the name, because the rest of the path shows which
-aircraft it was. Then attach the report to an issue at https://github.com/VINTER-VISION-SRL/AIRBUS-TOUCHDECK/issues
+The report is saved in `app\reports`, and TouchDeck shows the full path. It holds the name and the folder of the
+aircraft and what happened to each control. The part of the folder that can contain your Windows user name is left out.
+Attach the report to an issue at https://github.com/VINTER-VISION-SRL/AIRBUS-TOUCHDECK/issues
 
 ## Safety and privacy
 
