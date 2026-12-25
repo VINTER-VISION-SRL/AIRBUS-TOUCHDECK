@@ -108,6 +108,22 @@ test('in a row of tabs that is too long, the open tab shows its neighbours', asy
   await tablet.close()
 })
 
+test('arrows say on which side of a long row there are more tabs', async () => {
+  const tablet = await open(manyTabs)
+  const row = tablet.page.locator('.tabs')
+  const arrows = (names: string) =>
+    until(async () => {
+      const all = await row.evaluate((el) => ['before', 'after'].filter((side) => el.hasAttribute(`data-${side}`)))
+      return all.join(' and ') === names
+    }, `an arrow ${names}`)
+  await arrows('after')
+  await row.evaluate((el) => el.scrollTo({ left: 100, behavior: 'instant' }))
+  await arrows('before and after')
+  await row.evaluate((el) => el.scrollTo({ left: el.scrollWidth, behavior: 'instant' }))
+  await arrows('before')
+  await tablet.close()
+})
+
 test('a swipe that starts on a pushbutton turns the page and operates nothing', async () => {
   const next = control('next', { section: 'pedestal' })
   const tablet = await open(aircraftOf([...dense().controls, next]))
@@ -392,6 +408,10 @@ test('pages can be turned while nothing can be operated, and a turned tablet sta
   await tablet.page.setViewportSize({ width: 1366, height: 1024 })
   await arrives(tablet, 'Pedestal')
   await tablet.page.setViewportSize({ width: 960, height: 600 })
+  await arrives(tablet, 'Pedestal')
+  // Chrome also snaps back by itself, which would hide that the app does not.
+  await tablet.page.locator('.pager').evaluate((el) => el.style.setProperty('scroll-snap-type', 'none'))
+  await tablet.page.setViewportSize({ width: 1180, height: 820 })
   await arrives(tablet, 'Pedestal')
   await tablet.close()
 })
