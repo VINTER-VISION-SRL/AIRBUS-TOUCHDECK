@@ -1,5 +1,5 @@
 {
-  "name": "airbus-touchdeck",
+  "name": "touchdeck",
   "version": "0.1.0",
   "private": true,
   "description": "Tablet cockpit controls for Airbus aircraft in Microsoft Flight Simulator 2024",
