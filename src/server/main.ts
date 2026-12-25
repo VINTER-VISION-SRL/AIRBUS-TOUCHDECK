@@ -2,10 +2,11 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { inspect } from 'node:util'
 import pkg from '../../package.json' with { type: 'json' }
 import { SimConnectBridge } from '../bridge/simconnect.ts'
 import { loadAircraft } from '../core/aircraft.ts'
-import { formatEntry, log } from '../core/log.ts'
+import { formatEntry, log, printable } from '../core/log.ts'
 import { Session } from '../core/session.ts'
 import { startMockSimulator } from '../mock/simulator.ts'
 import { createGateway, type Gateway } from './gateway.ts'
@@ -29,8 +30,7 @@ export async function run(argv: string[]): Promise<void> {
   if (!quiet)
     log.on('entry', (entry) => {
       if (entry.level === 'debug' && !options.debug) return
-      // Some of the text comes from the network. It must not control the terminal.
-      console.log(formatEntry(entry).replace(/\p{Cc}/gu, '?'))
+      console.log(printable(formatEntry(entry)))
     })
 
   const adapters = join(root, 'config/aircraft')
@@ -38,7 +38,7 @@ export async function run(argv: string[]): Promise<void> {
   for (const problem of problems) {
     log.write('warn', 'aircraft', problem)
     // Without this line a check would call an aircraft unknown and not say that its files have a mistake.
-    if (quiet) console.error(problem)
+    if (quiet) console.error(printable(problem))
   }
   if (aircraft.length === 0) throw new Error(`There are no aircraft in ${adapters}. Download TouchDeck again.`)
 
@@ -73,7 +73,7 @@ export async function run(argv: string[]): Promise<void> {
   cleanup.defer(() => session.stop())
   cleanup.defer(() => gateway.close())
 
-  const mode = simulated ? `mock simulator, ${simulated.name}` : 'Microsoft Flight Simulator'
+  const mode = simulated ? `mock simulator, ${printable(simulated.name)}` : 'Microsoft Flight Simulator'
   const urls = tabletUrls(port).map((url) => `\n  ${url}`)
   const addresses = urls.length
     ? `Open one of these addresses on the tablet:${urls.join('')}`
@@ -118,6 +118,7 @@ function openBrowser(url: string) {
 
 if (import.meta.main)
   run(process.argv.slice(2)).catch((error: Error) => {
-    console.error(process.argv.includes('--debug') ? error : error.message)
+    const text = process.argv.includes('--debug') ? inspect(error) : error.message
+    for (const line of text.split('\n')) console.error(printable(line))
     process.exitCode = 1
   })

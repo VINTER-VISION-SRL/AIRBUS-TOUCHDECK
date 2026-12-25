@@ -88,8 +88,7 @@ function readPage(dir: string) {
 }
 
 function explain(error: unknown): { error: ErrorCode; message: string } {
-  // The message of a CommandError is `CODE: text`.
-  if (error instanceof CommandError) return { error: error.code, message: error.message.slice(error.code.length + 2) }
+  if (error instanceof CommandError) return { error: error.code, message: error.text }
   return { error: 'SIMULATOR_ERROR', message: 'The command did not reach the simulator. Try it again.' }
 }
 
@@ -102,6 +101,8 @@ export function createGateway({ session, aircraft, log, mode, version, uiDir, mo
   let logTimer: NodeJS.Timeout | undefined
   let pingTimer: NodeJS.Timeout | undefined
   let pings = 0
+  /** Refused connections since the log was last told their number. */
+  let refused = 0
 
   const server = createServer((req, res) => {
     const { host } = req.headers
@@ -150,7 +151,8 @@ export function createGateway({ session, aircraft, log, mode, version, uiDir, mo
     // Browsers let any web page open a WebSocket to any address, and always say in Origin which page it was.
     const own = isAllowedHost(host) && origin && URL.parse(origin)?.host === host?.toLowerCase()
     if (own && req.url === '/ws') return wss.handleUpgrade(req, socket, head, (ws) => connect(ws, req))
-    if (!own)
+    // One line is enough: any web page can try it thousands of times and push everything else out of the log.
+    if (!own && ++refused === 1)
       log.write('warn', 'tablet', 'Refused a connection that did not come from the TouchDeck page', {
         host: host?.slice(0, 100),
         origin: origin?.slice(0, 100),
@@ -260,8 +262,7 @@ export function createGateway({ session, aircraft, log, mode, version, uiDir, mo
 
   async function command(client: Client, { type, n, ...cmd }: Extract<ClientMessage, { type: 'cmd' }>) {
     const { id, op, epoch } = cmd
-    const canBeHeld = aircraft.some(({ controls }) => controls.get(id)?.def.ops.includes('release'))
-    if (op === 'press' && canBeHeld) client.held.set(id, epoch)
+    if (op === 'press' && session.canBeHeld(id)) client.held.set(id, epoch)
     if (op === 'release') client.held.delete(id)
     try {
       send(client, { type: 'ack', n, id, ok: true, confirmed: await session.command(cmd) })
@@ -309,6 +310,16 @@ export function createGateway({ session, aircraft, log, mode, version, uiDir, mo
 
   function pingAll() {
     pings++
+    if (pings % 300 === 0) {
+      // Every ten minutes.
+      if (refused > 1)
+        log.write(
+          'warn',
+          'tablet',
+          `Refused ${refused} connections in ten minutes that did not come from the TouchDeck page`,
+        )
+      refused = 0
+    }
     for (const client of clients) {
       if (client.held.size === 0 && pings % 5 !== 0) continue
       if (!client.answeredPing) client.ws.terminate()

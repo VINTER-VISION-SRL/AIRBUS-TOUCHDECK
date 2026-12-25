@@ -41,7 +41,7 @@ test('writes the computer name the way a browser does', () => {
   const byName = (name: string) => tabletUrls(1, { 'Wi-Fi': [v4('192.168.1.20')] }, name).slice(1)
   assert.deepEqual(byName('Mac.local'), ['http://mac.local:1'])
   assert.deepEqual(byName('pc.example.org'), ['http://pc.local:1'])
-  assert.deepEqual(byName('Răzvan-PC'), ['http://xn--rzvan-pc-z7a.local:1'])
+  assert.deepEqual(byName('Büro-PC'), ['http://xn--bro-pc-3ya.local:1'])
   for (const unusable of ['', '.', 'a b']) assert.deepEqual(byName(unusable), [])
 })
 
@@ -72,7 +72,7 @@ test('accepts the addresses and names of this computer', () => {
   ]
   for (const host of hosts) assert.equal(isAllowedHost(host, 'DESKTOP-AB12'), true, host)
   assert.equal(isAllowedHost('pc.example.org', 'pc.example.org'), true)
-  assert.equal(isAllowedHost('xn--rzvan-pc-z7a.local:8320', 'Răzvan-PC'), true)
+  assert.equal(isAllowedHost('xn--bro-pc-3ya.local:8320', 'Büro-PC'), true)
 })
 
 test('refuses every other name', () => {

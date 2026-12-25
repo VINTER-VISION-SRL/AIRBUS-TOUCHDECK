@@ -116,6 +116,7 @@ test('the program answers a wrong option with one sentence and exit code 1', () 
     stdout: '',
     stderr: "Unknown option '--prot'. Start TouchDeck with --help to see every option.\n",
   })
+  assert.match(start('--\u001b[31mprot').stderr, /^Unknown option '--\?\[31mprot'/, 'the text controls the terminal')
 })
 
 test('--verify starts a check, not the tablet server, and ends in order', async () => {

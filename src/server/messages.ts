@@ -1,4 +1,4 @@
-import { type ClientMessage, OPS } from '../shared/protocol.ts'
+import { type ClientMessage, MAX_ID, MAX_POSITION, OPS } from '../shared/protocol.ts'
 
 type Check = (value: unknown) => boolean
 
@@ -15,14 +15,14 @@ const or =
   (v) =>
     v === empty || check(v)
 
-const id = text(64)
+const id = text(MAX_ID)
 const FIELDS: Record<ClientMessage['type'], Record<string, Check>> = {
   cmd: {
     n: whole(0),
     epoch: whole(0),
     id,
     op: (v) => OPS.some((op) => op === v),
-    value: or(undefined, (v) => text(32)(v) || Number.isFinite(v)),
+    value: or(undefined, (v) => text(MAX_POSITION)(v) || Number.isFinite(v)),
     count: or(undefined, whole(1, 100)),
   },
   select: { key: or(null, id) },

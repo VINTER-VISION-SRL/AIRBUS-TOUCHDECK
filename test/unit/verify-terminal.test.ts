@@ -279,6 +279,13 @@ test('a guided check with nothing but yes succeeds', async (t) => {
   assert.equal(code, 0)
 })
 
+test('text from the files of an aircraft cannot control the terminal', async (t) => {
+  const { run } = setup(t, [{ ...lamp('bat'), label: 'BAT\u0007', states: { 'O\u001b[31mFF': 0, ON: 1 } }])
+  const { text } = await run(['2', 'y'])
+  assert.ok(text.includes('Look at P / BAT? (1 of 1)\nDid you see it go to ON, then back to O?[31mFF? y yes'), text)
+  assert.doesNotMatch(text, /(?!\n)\p{Cc}/u)
+})
+
 test('a yes for a knob that cannot be read covers everything it can do', async (t) => {
   const vs = define('a.vs', { type: 'rotary', write: { inc: 'K:VS_UP', dec: 'K:VS_DOWN' } })
   // This one can be read, so its steps are compared and the rest is not tried.

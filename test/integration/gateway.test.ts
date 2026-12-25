@@ -8,9 +8,9 @@ import { join } from 'node:path'
 import { type TestContext, test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { type ClientOptions, WebSocket } from 'ws'
-import { loadAircraft } from '../../src/core/aircraft.ts'
+import { type Aircraft, loadAircraft } from '../../src/core/aircraft.ts'
 import { log } from '../../src/core/log.ts'
-import { compileControl } from '../../src/core/mapping.ts'
+import { type Control, compileControl } from '../../src/core/mapping.ts'
 import { Session } from '../../src/core/session.ts'
 import { createGateway, type GatewayOptions } from '../../src/server/gateway.ts'
 import type { Op, ServerMessage } from '../../src/shared/protocol.ts'
@@ -257,7 +257,7 @@ test('a command reaches the simulator, every tablet sees the new state, the send
   assert.deepEqual(bridge.sent, ['L:DEMO_BAT1=1'])
   assert.deepEqual(one.all('ack'), [], 'answered before the simulator confirmed')
 
-  bridge.emit('values', { 'L:DEMO_BAT1': 1 })
+  bridge.emit('values', { 'L:DEMO_BAT1': 1, 'L:DEMO_BAT1_FAULT': 0 })
   assert.deepEqual(await answer, { type: 'ack', n: 1, id: 'elec.bat1', ok: true, confirmed: true })
   for (const tablet of [one, two]) {
     const state = await until('the new state', () => tablet.all('state').find(({ full }) => !full))
@@ -343,9 +343,11 @@ test('closes a connection that does not speak the protocol', async (t) => {
 })
 
 test('refuses a WebSocket from another web page or for another name', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
   const { port } = await startReady(t)
   const own = `127.0.0.1:${port}`
   const attempts: [number, string, ClientOptions][] = [
+    [403, 'an endless name', { origin: `http://${'x'.repeat(10_000)}` }],
     [403, 'no origin', { origin: undefined }],
     [403, 'another site', { origin: 'https://evil.example' }],
     [403, 'another port of this PC', { origin: `http://127.0.0.1:${port + 1}` }],
@@ -353,16 +355,20 @@ test('refuses a WebSocket from another web page or for another name', async (t) 
     [403, 'a look-alike', { origin: `http://${own}.evil.example` }],
     [403, 'a name with this address inside', { origin: `http://${own}@evil.example` }],
     [403, 'DNS rebinding', { origin: `http://evil.example:${port}`, headers: { host: `evil.example:${port}` } }],
-    [403, 'an endless name', { origin: `http://${'x'.repeat(10_000)}` }],
   ]
   for (const [status, what, options] of attempts) {
     const ws = new WebSocket(`ws://${own}/ws`, { origin: `http://${own}`, ...options })
     const [error] = await once(ws, 'error', { signal: AbortSignal.timeout(5000) })
     assert.equal(error.message, `Unexpected server response: ${status}`, what)
   }
-  const refused = log.history.filter(({ msg }) => msg.startsWith('Refused a connection'))
-  assert.equal(refused.length, attempts.length)
-  assert.ok(JSON.stringify(refused.at(-1)).length < 500, 'the endless name is in the log')
+  // Any web page can try it thousands of times. A line for each would push everything else out of the log.
+  const refused = () => log.history.filter(({ msg }) => msg.includes('did not come from the TouchDeck page'))
+  assert.equal(refused().length, 1)
+  assert.ok(JSON.stringify(refused()).length < 500, 'the endless name is in the log')
+  t.mock.timers.tick(600_000)
+  assert.match(refused()[1]?.msg ?? '', /^Refused 8 connections /)
+  t.mock.timers.tick(600_000)
+  assert.equal(refused().length, 2, 'wrote a line although nobody was refused')
 
   const elsewhere = new WebSocket(`ws://${own}/other`, { origin: `http://${own}` })
   const [error] = await once(elsewhere, 'error', { signal: AbortSignal.timeout(5000) })
@@ -432,6 +438,19 @@ test('lets go of a button within four seconds when the tablet is gone without a 
   assert.equal(await holds.closed(), 1006)
   // No button hangs on this one, so it has more time to answer.
   await idle.settle()
+})
+
+test('a button that only another aircraft can hold down does not count as held', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  const [one, two] = aircraft as [Aircraft, Aircraft]
+  const start = two.controls.get('elec.idg1') as Control
+  const other = { ...two, controls: new Map([...two.controls, ['apu.start', start]]) }
+  const { port } = await startReady(t, { aircraft: [one, other] })
+  const tablet = await connect(port, { autoPong: false })
+  await tablet.command('apu.start', 'press')
+  // A tablet that holds a button is dropped when it leaves one ping without an answer.
+  t.mock.timers.tick(4_000)
+  await tablet.settle()
 })
 
 test('lets go of the buttons a tablet held when it disappears', async (t) => {

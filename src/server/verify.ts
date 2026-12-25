@@ -3,7 +3,8 @@ import { renameSync, writeFileSync } from 'node:fs'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { createInterface } from 'node:readline/promises'
-import type { Session } from '../core/session.ts'
+import { printable } from '../core/log.ts'
+import { delay, type Session } from '../core/session.ts'
 import {
   type Check,
   checklist,
@@ -65,9 +66,6 @@ function wordFor({ result, seen }: Check): keyof typeof MEANINGS {
   return ({ pass: 'OK', manual: 'BY HAND', skipped: 'SKIPPED' } as const)[result]
 }
 
-// Looked up on each call so tests can replace the global timer.
-const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
-
 const cannotSave = (error: Error): never => {
   throw new Error(`TouchDeck cannot save the report: ${error.message}`, { cause: error })
 }
@@ -101,8 +99,7 @@ export async function runVerify(
   { mode, version, reportsDir, input = process.stdin, output = process.stdout, signal }: VerifyRun,
 ): Promise<number> {
   const say = (...lines: string[]) => {
-    // Some of the text comes from the simulator. It must not control the terminal.
-    for (const line of lines) output.write(`${line.replace(/\p{Cc}/gu, '?')}\n`)
+    for (const line of lines) output.write(`${printable(line)}\n`)
   }
   const stop = new AbortController()
   const quit = AbortSignal.any(signal ? [signal, stop.signal] : [stop.signal])
@@ -120,7 +117,7 @@ export async function runVerify(
   /** Asks until the answer is one of `keys`. Undefined when the person stops or the input ends. */
   async function choose(question: string, keys: string[]): Promise<string | undefined> {
     for (;;) {
-      const answer = await rl.question(question, { signal: quit }).catch(() => undefined)
+      const answer = await rl.question(printable(question), { signal: quit }).catch(() => undefined)
       const key = answer?.trim().toLowerCase()
       if (key === undefined || keys.includes(key)) return key
     }

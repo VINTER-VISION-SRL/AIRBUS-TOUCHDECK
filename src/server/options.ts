@@ -1,4 +1,5 @@
 import { parseArgs } from 'node:util'
+import { parseJson } from '../core/aircraft.ts'
 
 export interface Options {
   /** 0 takes any free port. */
@@ -55,8 +56,7 @@ function parseFlags(argv: string[]) {
 function parseFile(text: string) {
   let content: unknown
   try {
-    // Notepad may put an invisible byte order mark in front.
-    content = JSON.parse(text.replace(/^\uFEFF/, ''))
+    content = parseJson(text)
   } catch (error) {
     throw new Error(`touchdeck.json is not valid JSON: ${(error as Error).message}. Correct the file or delete it.`)
   }

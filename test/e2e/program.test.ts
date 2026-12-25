@@ -192,7 +192,9 @@ test('aircraft files may have a mistake, a keyboard with another name and nothin
   const about = read('aircraft.json')
   const { controls, mcdu } = read('controls.json')
   const broken = controls.find((control: RawControl) => control.type === 'toggle')
-  delete broken.states
+  // The files can come from someone else. They must not control the terminal.
+  broken.states = { '\u001b[31mON': '1' }
+  about.variants[0].name += '\u001b[31m'
   for (const control of controls) if (control.read) control.only = ['demo-1']
   about.pages.at(-1).panels = ['KCCU 1']
   mcdu.name = 'KCCU'
@@ -202,7 +204,8 @@ test('aircraft files may have a mistake, a keyboard with another name and nothin
   mkdirSync(files)
   writeFileSync(join(files, 'aircraft.json'), JSON.stringify(about))
   writeFileSync(join(files, 'controls.json'), JSON.stringify({ controls, mcdu }))
-  const problem = `demo/controls.json: ${broken.id}: states are required. TouchDeck leaves this out.`
+  const problem = `demo/controls.json: ${broken.id}: "\u001b[31mON" must be a number, without quotes. TouchDeck leaves this out.`
+  const printed = problem.replace('\u001b', '?')
 
   const program = await serve(t, folder, 0, '--debug', '--mock', 'demo-1')
   const tablet = await openTablet(t, program)
@@ -223,11 +226,12 @@ test('aircraft files may have a mistake, a keyboard with another name and nothin
   await details.getByText('Community\\demo\\SimObjects').first().waitFor()
   await details.getByRole('button', { name: 'Demo Two' }).tap()
   await page.locator('.aircraft[data-ready] .name', { hasText: 'Demo Two' }).waitFor()
-  assert(program.out.includes(problem), program.out)
+  assert(program.out.includes(printed), program.out)
 
   const { program: checked, text, report } = await check(t, folder, 'demo-1', 1)
-  assert.equal(checked.err, `${problem}\n`)
+  assert.equal(checked.err, `${printed}\n`)
   assert.match(report.detected.path, /^Community/)
+  for (const said of [program.out, checked.out]) assert(!said.includes('\u001b'), said)
   for (const said of [program.out, ...tablet.heard, await page.innerText('body'), checked.out, text])
     assert(!said.includes('Some Pilot'), said)
 })
