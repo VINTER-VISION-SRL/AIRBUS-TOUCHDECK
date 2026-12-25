@@ -15,7 +15,7 @@ import {
   SimConnectDataType as Type,
 } from 'node-simconnect'
 import type { Detected } from '../shared/protocol.ts'
-import type { Bridge, BridgeEvents } from './bridge.ts'
+import { type Bridge, BridgeError, type BridgeEvents } from './bridge.ts'
 
 /** Milliseconds. */
 const TIMING = {
@@ -117,7 +117,7 @@ export class SimConnectBridge extends EventEmitter<BridgeEvents> implements Brid
   }
 
   execute(action: { ref: string; value?: number; args?: number[] }): void {
-    if (!this.#link) throw new Error('TouchDeck is not connected to the simulator.')
+    if (!this.#link) throw new BridgeError('TouchDeck is not connected to the simulator.')
     this.#link.execute(action)
   }
 
@@ -202,11 +202,11 @@ export class SimConnectBridge extends EventEmitter<BridgeEvents> implements Brid
  * there, with a rejected promise that nobody can catch.
  */
 function configuredAddress(): { host: string; port: number } | undefined {
-  for (const folder of [process.cwd(), homedir()]) {
-    const file = join(folder, 'SimConnect.cfg')
+  const folders = { 'the folder TouchDeck was started from': process.cwd(), 'your user folder': homedir() }
+  for (const [place, folder] of Object.entries(folders)) {
     let text: string
     try {
-      text = readFileSync(file, 'utf8')
+      text = readFileSync(join(folder, 'SimConnect.cfg'), 'utf8')
     } catch {
       continue
     }
@@ -214,7 +214,8 @@ function configuredAddress(): { host: string; port: number } | undefined {
     const host = /^\s*Address[ \t]*=[ \t]*([^\s;]+)/im.exec(section)?.[1]
     const port = Number(/^\s*Port[ \t]*=[ \t]*(\d+)/im.exec(section)?.[1])
     if (host && port > 0 && port < 65536) return { host, port }
-    throw new Error(`${file} has no usable Address and Port. Correct the file or delete it.`)
+    // Without the path, because the tablets show this and the path has the name of the user in it.
+    throw new Error(`SimConnect.cfg in ${place} has no usable Address and Port. Correct the file or delete it.`)
   }
 }
 
@@ -391,14 +392,14 @@ class Link {
 
   execute({ ref, value = 0, args = [value] }: { ref: string; value?: number; args?: number[] }): void {
     // It is meant for the reported aircraft, and the next one may use the same name for something else.
-    if (this.#isOutdated && this.#listId) throw new Error('The aircraft is still loading. Try again in a moment.')
-    if (this.#unknown.has(ref)) throw new Error(notKnown(ref))
+    if (this.#isOutdated && this.#listId) throw new BridgeError('The aircraft is still loading. Try again in a moment.')
+    if (this.#unknown.has(ref)) throw new BridgeError(notKnown(ref))
     const call = { ref }
     if (ref.startsWith('B:')) {
       const hash = this.#hashes.get(ref.toUpperCase())
       if (hash === undefined) {
         if (this.#listId) this.#connection.enumerateInputEvents(this.#listId)
-        throw new Error(`${notListed(ref)} If it is still loading, try again in a moment.`)
+        throw new BridgeError(`${notListed(ref)} If it is still loading, try again in a moment.`)
       }
       this.#note(call, this.#connection.setInputEvent(hash, value))
       // The simulator does not tell a client about its own changes. Asked twice, for a switch that takes its time.

@@ -85,13 +85,14 @@ export class CommandError extends Error {
 const EPSILON = 1e-4
 const same = (a: number, b: number) => Math.abs(a - b) < EPSILON
 
+/** SimConnect has 256 bytes for a name with everything around it, so here a name ends at 240. */
 function parseRef(text: string): string {
   if (text.startsWith('H:'))
     throw new Error(`"${text}" cannot be used: a program outside the simulator cannot send H: events`)
   // A name may contain spaces, but not a second variable: "L:A and L:B" is no name.
-  const variable = /^([LB]):(?!.* [A-Z]:)([\w .:-]+)$/.exec(text)
+  const variable = /^([LB]):(?!.* [A-Z]:)([\w .:-]{1,240})$/.exec(text)
   if (variable) return `${variable[1]}:${variable[2]?.trim()}`
-  const simvar = /^A:([\w ]+(?::\d+)?)\s*,\s*([\w ]+)$/.exec(text)
+  const simvar = /^A:([\w ]{1,240}(?::\d+)?)\s*,\s*([\w ]{1,240})$/.exec(text)
   if (simvar) return `A:${simvar[1]?.trim()},${simvar[2]?.trim()}`
   throw new Error(`cannot read variable "${text}"`)
 }
@@ -154,7 +155,7 @@ function parseStep(text: string, bare: (number | null)[]): Step {
   const wait = /^wait:(\d+)$/.exec(text)
   if (wait) return { wait: Number(wait[1]) }
   const [, target = '', list] = /^([^=]*)(?:=(.*))?$/.exec(text) ?? []
-  const event = /^K:[\w.]+$/.test(target)
+  const event = /^K:[\w.]{1,240}$/.test(target)
   const ref = event ? target : parseRef(target)
   if (list === undefined) return { ref, numbers: bare }
   const numbers = list.split(',').map((part) => {
@@ -195,8 +196,42 @@ export function compileControl(raw: RawControl): Control {
   }
 }
 
+/** A misspelt field would be ignored in silence, and a guard or a limit with it. */
+const FIELDS: Record<keyof RawControl | 'only', 1> = {
+  id: 1,
+  section: 1,
+  panel: 1,
+  label: 1,
+  type: 1,
+  guard: 1,
+  states: 1,
+  value: 1,
+  read: 1,
+  write: 1,
+  lights: 1,
+  confidence: 1,
+  sources: 1,
+  note: 1,
+  only: 1,
+}
+const VALUE_FIELDS: Record<keyof NonNullable<RawControl['value']>, 1> = {
+  min: 1,
+  max: 1,
+  step: 1,
+  wrap: 1,
+  unit: 1,
+  decimals: 1,
+  scale: 1,
+}
+
+function checkFields(entry: object, known: object): void {
+  for (const field of Object.keys(entry)) if (!Object.hasOwn(known, field)) throw new Error(`unknown field "${field}"`)
+}
+
 function compile(raw: RawControl): Control {
   if (!/^[a-z0-9]+(\.[a-z0-9_]+)+$/.test(raw.id)) throw new Error('the id must look like "elec.bat1"')
+  checkFields(raw, FIELDS)
+  checkFields(raw.value ?? {}, VALUE_FIELDS)
   if (!CONTROL_TYPES.includes(raw.type)) throw new Error(`unknown type "${raw.type}"`)
   if (!SECTIONS.includes(raw.section)) throw new Error(`unknown section "${raw.section}"`)
   if (!raw.panel || !raw.label) throw new Error('panel and label are required')

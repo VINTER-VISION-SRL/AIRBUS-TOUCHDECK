@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { isDeepStrictEqual } from 'node:util'
-import type { Bridge } from '../bridge/bridge.ts'
+import { type Bridge, BridgeError } from '../bridge/bridge.ts'
 import type { ConnectionState, ControlState, Detected, Op, ServerMessage } from '../shared/protocol.ts'
 import { type Aircraft, describeAircraft, detectAircraft } from './aircraft.ts'
 import { log } from './log.ts'
@@ -162,7 +162,11 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
     if (chosen === undefined) throw new CommandError('BAD_VALUE', `Unknown aircraft "${key}"`)
     // At once: what waits in a lane, be it for its turn or in a `wait:`, ends with the old layout.
     for (const control of this.#held)
-      for (const action of control.plan('release', undefined, null)) if ('ref' in action) this.#bridge.execute(action)
+      try {
+        for (const action of control.plan('release', undefined, null)) if ('ref' in action) this.#bridge.execute(action)
+      } catch (error) {
+        log.write('warn', 'control', `${control.def.id} was not released: ${(error as Error).message}`)
+      }
     this.#held.clear()
     if (chosen) this.#load(chosen, true)
     else this.#unsupported(this.#detected)
@@ -320,6 +324,15 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
     if (this.#lanes.get(control.def.id) === lane) this.#lanes.delete(control.def.id)
   }
 
+  /** What the link refuses comes in plain words and is the answer for the pilot. Any other error is only for the log. */
+  #execute(action: Exclude<SimAction, { wait: number }>): void {
+    try {
+      this.#bridge.execute(action)
+    } catch (error) {
+      throw error instanceof BridgeError ? new CommandError('SIMULATOR_ERROR', error.message) : error
+    }
+  }
+
   async #perform(control: Control, { op, value, count }: Job, epoch: number): Promise<SimAction[]> {
     const { id, ops } = control.def
     if (op === 'release' && !this.#held.has(control)) return [] // it is up already, and a second release may do harm
@@ -331,7 +344,7 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
       for (const action of actions) {
         this.#check(epoch)
         if ('wait' in action) await delay(action.wait)
-        else this.#bridge.execute(action)
+        else this.#execute(action)
       }
     }
     this.#check(epoch)

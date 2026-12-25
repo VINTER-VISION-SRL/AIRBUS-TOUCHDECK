@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { type TestContext, test } from 'node:test'
 import { setImmediate as flush } from 'node:timers/promises'
+import { BridgeError } from '../../src/bridge/bridge.ts'
 import { buildFamily, detectAircraft } from '../../src/core/aircraft.ts'
 import { log } from '../../src/core/log.ts'
 import type { RawControl } from '../../src/core/mapping.ts'
@@ -278,6 +279,20 @@ test('passes on an error from the simulator', async (t) => {
   assert.equal(cmd.result, 'SIMULATOR_ERROR')
 })
 
+test('the pilot reads why the link refuses a command, but not a technical error', async (t) => {
+  const { bridge, session, last, pass, ready } = setup(t)
+  ready()
+  const command = { epoch: last('aircraft')?.epoch ?? 0, id: 'a.bat', op: 'set', value: 'ON' } as const
+  const refuse = (error: Error) => t.mock.method(bridge, 'execute', () => assert.fail(error))
+  refuse(new BridgeError('The aircraft is still loading.'))
+  const message = 'SIMULATOR_ERROR: The aircraft is still loading.'
+  await assert.rejects(session.command(command), { code: 'SIMULATOR_ERROR', message })
+  await pass(60)
+  const technical = new Error('ECONNRESET at 0x1234')
+  refuse(technical)
+  await assert.rejects(session.command(command), (error) => error === technical)
+})
+
 test('a button that was held when the link broke is released once when the same aircraft is back', async (t) => {
   const { bridge, session, send, pass, ready } = setup(t)
   ready()
@@ -404,6 +419,20 @@ test('a held button is released once before another choice is made by hand', asy
   assert.equal(state(), 'AIRCRAFT_LOADING')
   session.select('a350')
   assert.deepEqual(bridge.sent, ['L:HORN=1', 'L:VALVE=1', 'L:HORN=0', 'L:VALVE=0'], 'while the aircraft loads')
+})
+
+test('another choice by hand works although a held button cannot be released', async (t) => {
+  const { bridge, session, send, pass, ready, last } = setup(t)
+  ready(OTHER)
+  session.select('a320')
+  bridge.emit('values', { 'L:BAT': 0 })
+  send('a.horn', 'press')
+  await pass(60)
+  t.mock.method(bridge, 'execute', () => assert.fail(new BridgeError('The aircraft is still loading.')))
+  session.select('a350')
+  assert.equal(last('aircraft')?.aircraft?.key, 'a350')
+  const line = 'a.horn was not released: The aircraft is still loading.'
+  assert.ok(log.history.some(({ msg }) => msg === line))
 })
 
 test('a running sequence stops when the link breaks', async (t) => {

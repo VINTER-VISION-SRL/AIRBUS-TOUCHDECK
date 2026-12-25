@@ -225,6 +225,7 @@ TouchDeck checks the files when it starts. It never guesses what a mistake was m
 
 - **A control with a mistake is left out**, and the rest of the aircraft works. One line in the log names the file, the
   control and the reason: `a330/controls.json: elec.bat1: states are required. TouchDeck leaves this out.`
+  A field that TouchDeck does not know is a mistake too, and so is a name of more than 240 characters.
 - **An id that occurs twice is left out altogether**, because nobody can tell which one is right. Two controls may share
   an id only if `only` gives them to different variants.
 - **The whole folder is left out** if one of its two files is missing or is not JSON, or if `aircraft.json` has a

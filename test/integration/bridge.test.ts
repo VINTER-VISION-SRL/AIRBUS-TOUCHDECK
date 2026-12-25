@@ -16,7 +16,7 @@ import {
   RecvID,
   SimConnectConnection,
 } from 'node-simconnect'
-import type { Bridge, BridgeEvents } from '../../src/bridge/bridge.ts'
+import { type Bridge, BridgeError, type BridgeEvents } from '../../src/bridge/bridge.ts'
 import { SimConnectBridge, type SimConnectOptions } from '../../src/bridge/simconnect.ts'
 import { type LoadedAircraft, SimConnectServer } from '../../src/mock/simconnect-server.ts'
 
@@ -324,6 +324,17 @@ test(
     useFolders(t)
     const other = '[SimConnect.1]\nAddress=192.0.2.1\nPort=500\n'
     const atHome = `${other}[simconnect]\naddress = ${LOCALHOST}; mine\nport = ${port}\n`
+    const useless = async (place: string) => {
+      const { bridge, next } = startBridge(t, {})
+      const { wasOpen, reason } = await next('closed')
+      bridge.stop()
+      assert.equal(wasOpen, false)
+      // The full path would show the user name of the person who sends in the log.
+      const text = `SimConnect.cfg in ${place} has no usable Address and Port. Correct the file or delete it.`
+      assert.equal(reason, text)
+    }
+    writeFileSync(join(homedir(), 'SimConnect.cfg'), other)
+    await useless('your user folder')
     writeFileSync(join(homedir(), 'SimConnect.cfg'), atHome)
     assert.equal(await startBridge(t, {}).next('open'), 'TouchDeck mock')
     // The current folder comes first, also with a file that is of no use.
@@ -337,11 +348,7 @@ test(
     ]
     for (const text of ['', other, ...broken.map((lines) => `[SimConnect]\n${lines}\n${other}`)]) {
       writeFileSync(file, text)
-      const { bridge, next } = startBridge(t, {})
-      const { wasOpen, reason } = await next('closed')
-      bridge.stop()
-      assert.equal(wasOpen, false)
-      assert.ok(reason.includes(file), reason)
+      await useless('the folder TouchDeck was started from')
     }
     writeFileSync(file, `\ufeff[SimConnect.0]\r\nProtocol=IPv4\r\nPort=${port}\r\nAddress=${LOCALHOST}\r\n`)
     assert.equal(await startBridge(t, {}).next('open'), 'TouchDeck mock')
@@ -806,7 +813,10 @@ test('a refused action is one problem, and an unknown name is not sent again', L
   refuse('NAME_UNRECOGNIZED', sendId)
   refuse('NAME_UNRECOGNIZED', sendId + 1)
   assert.deepEqual(await next('problem'), { ref: 'K:FLAPS_4', message: 'The simulator does not know K:FLAPS_4.' })
-  assert.throws(() => bridge.execute({ ref: 'K:FLAPS_4' }), /does not know/)
+  assert.throws(
+    () => bridge.execute({ ref: 'K:FLAPS_4' }),
+    (error) => error instanceof BridgeError && /does not know/.test(error.message),
+  )
 
   write = once(server, 'write')
   bridge.execute({ ref: 'K:XPNDR_SET', value: 9999 })

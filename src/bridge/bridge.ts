@@ -15,6 +15,9 @@ export interface BridgeEvents {
   problem: [info: { ref?: string; message: string }]
 }
 
+/** Why the simulator cannot do it, in words that may be shown to the pilot. */
+export class BridgeError extends Error {}
+
 /** The only door to a simulator. It knows variables and events, never aircraft or controls. */
 export interface Bridge extends EventEmitter<BridgeEvents> {
   start(): void
@@ -25,6 +28,9 @@ export interface Bridge extends EventEmitter<BridgeEvents> {
   /**
    * A key event with several numbers, at most five, has them in `args` instead of `value`. It takes whole numbers, but
    * a requested number that was divided by the `scale` of its control may have a fraction.
+   *
+   * Throws a BridgeError when the action cannot be sent: no connection, a name that the simulator refused, an input
+   * event that is not listed, or an aircraft that is still loading.
    */
   execute(action: { ref: string; value?: number; args?: number[] }): void
 }
