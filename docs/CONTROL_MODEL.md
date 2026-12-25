@@ -27,23 +27,23 @@ Unit tests cover reading, writing and the order of commands. Nothing here has be
 }
 ```
 
-| Field        | Meaning                                                                                         |
-| ------------ | ----------------------------------------------------------------------------------------------- |
-| `id`         | stable name, lower case, `system.control`. Every aircraft uses the same id for the same control |
-| `section`    | `overhead`, `fcu`, `efis`, `pedestal`, `mcdu`, `ecam`, `displays` or `flight`                   |
-| `panel`      | panel title. It must appear on a page of the same section in `aircraft.json`                    |
-| `label`      | text on the control                                                                             |
-| `type`       | see [Types](#types)                                                                             |
-| `states`     | position name → raw simulator number, in the order shown. Required for `toggle` and `selector`  |
-| `value`      | number controls: `min`, `max`, `step`, `wrap`, `unit`, `decimals`, `scale`                      |
-| `read`       | where the position or number comes from                                                         |
-| `write`      | what to send                                                                                    |
-| `lights`     | legend → condition, see [Reading](#reading). The legend is lit while the condition holds        |
-| `guard`      | `true` asks for a lift of the guard before the control works                                    |
-| `only`       | variants that have this control, for example `["a350-1000"]`. Left out: all                     |
-| `confidence` | how good the sources are: `high`, `medium` or `low`. Required, see [Confidence](#confidence)    |
-| `sources`    | where the names come from, in short codes, see [Sources](#sources)                              |
-| `note`       | anything a pilot or developer must know. Shown in the details panel                             |
+| Field        | Meaning                                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`         | stable name, lower case, `system.control`. Every aircraft uses the same id for the same control                                                               |
+| `section`    | `overhead`, `fcu`, `efis`, `pedestal`, `mcdu`, `ecam`, `displays` or `flight`                                                                                 |
+| `panel`      | panel title. It must appear on a page of the same section in `aircraft.json`                                                                                  |
+| `label`      | text on the control                                                                                                                                           |
+| `type`       | see [Types](#types)                                                                                                                                           |
+| `states`     | position name → raw simulator number, in the order shown. Required for `toggle` and `selector`                                                                |
+| `value`      | number controls: `min`, `max`, `step`, `wrap`, `unit`, `decimals`, `scale`. All but `unit` and `wrap` are numbers without quotes; `decimals` is from 0 to 100 |
+| `read`       | where the position or number comes from                                                                                                                       |
+| `write`      | what to send                                                                                                                                                  |
+| `lights`     | legend → condition, see [Reading](#reading). The legend is lit while the condition holds                                                                      |
+| `guard`      | `true` asks for a lift of the guard before the control works                                                                                                  |
+| `only`       | variants that have this control, for example `["a350-1000"]`. Left out: all                                                                                   |
+| `confidence` | how good the sources are: `high`, `medium` or `low`. Required, see [Confidence](#confidence)                                                                  |
+| `sources`    | where the names come from, in short codes, see [Sources](#sources)                                                                                            |
+| `note`       | anything a pilot or developer must know. Shown in the details panel                                                                                           |
 
 What can be read or operated needs `sources`. A control without `read`, `write` and `lights` needs a `note`, and so does
 one with the confidence `low`. `npm test` checks both.

@@ -235,6 +235,12 @@ function compile(raw: RawControl): Control {
   if (!CONTROL_TYPES.includes(raw.type)) throw new Error(`unknown type "${raw.type}"`)
   if (!SECTIONS.includes(raw.section)) throw new Error(`unknown section "${raw.section}"`)
   if (!raw.panel || !raw.label) throw new Error('panel and label are required')
+  // The tablet could not draw a control with one of these mistakes, and the whole page would stay empty.
+  if (typeof raw.label !== 'string') throw new Error('"label" must be a text')
+  const { unit, wrap, decimals = 0, ...numbers } = raw.value ?? {}
+  for (const [field, number] of Object.entries({ decimals, ...numbers }))
+    if (typeof number !== 'number') throw new Error(`"${field}" must be a number, without quotes`)
+  if (decimals < 0 || decimals > 100) throw new Error('"decimals" must be from 0 to 100')
   if (!CONFIDENCES.includes(raw.confidence)) throw new Error('confidence must be high, medium or low')
   if ((raw.type === 'toggle' || raw.type === 'selector') && !raw.states) throw new Error('states are required')
 
