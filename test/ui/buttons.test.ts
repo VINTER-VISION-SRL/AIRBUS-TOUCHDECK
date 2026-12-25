@@ -45,6 +45,12 @@ test('a korry shows the reported state in its lights, in words and in its name',
   await tablet.close()
 })
 
+test('a light that the simulator has not reported is no dark light', async () => {
+  const tablet = await openVariety('Korry', { 'korry.lights': { value: null } })
+  assert.equal(await word(tablet, 'korry.lights'), 'NO DATA')
+  await tablet.close()
+})
+
 test('a tap on a korry asks for the other state, and the picture waits for the simulator', async () => {
   const tablet = await openVariety('Korry', { 'korry.two': { value: 'OFF', lit: ['OFF'] } })
   const before = await look(tablet, 'korry.two')

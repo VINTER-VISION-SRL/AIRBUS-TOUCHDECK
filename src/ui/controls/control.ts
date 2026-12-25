@@ -27,9 +27,10 @@ const reading = (def: ControlDef, { value }: ControlState) =>
 const hasPosition = ({ states, value, lights }: ControlDef) => Boolean(states || value || !lights)
 
 /** Why there is no position to show, or nothing when there is one. */
-function mark(def: ControlDef, { value }: ControlState): string {
+function mark(def: ControlDef, { value, lit }: ControlState): string {
   if (def.capability === 'UNSUPPORTED') return 'UNSUPPORTED'
-  if (value !== null || !hasPosition(def)) return ''
+  if (!hasPosition(def)) return lit ? '' : 'NO DATA'
+  if (value !== null) return ''
   return def.capability === 'WRITE' ? 'NO FEEDBACK' : 'NO DATA'
 }
 
@@ -63,7 +64,8 @@ export const blank = () => h('span', { class: 'blank' }, '---')
 export function frame(def: ControlDef, tag: 'div' | 'button') {
   const { capability, states = [], lights = [], value } = def
   // The line has room for each of its texts, so that a new state never moves the neighbours.
-  const texts = [words(def, { value: null }), ...states, value ? (value.unit ?? '') : lights.join(' ')]
+  const none = [{ value: null }, { value: null, lit: [] }].map((state) => words(def, state))
+  const texts = [...none, ...states, value ? (value.unit ?? '') : lights.join(' ')]
   const word = h('span', { class: 'word', 'data-texts': texts.join('\n') })
   const el: HTMLElement = h(tag, {
     class: `control ${def.type}`,
