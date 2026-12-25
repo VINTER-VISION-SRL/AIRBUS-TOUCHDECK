@@ -9,7 +9,8 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { type Aircraft, detectAircraft, loadAircraft } from '../src/core/aircraft.ts'
+import { type Aircraft, detectAircraft, loadAircraft, parseJson } from '../src/core/aircraft.ts'
+import { printable } from '../src/core/log.ts'
 import { type Check, fingerprints, howMany, type VerifyReport } from '../src/core/verify.ts'
 import type { ControlDef, Detected } from '../src/shared/protocol.ts'
 
@@ -25,12 +26,9 @@ interface Entry {
   note: string
 }
 
-/** Keeps text from the files inside its table cell: no line breaks, no pipes, no HTML, no formatting. */
+/** Keeps text from the files inside its table cell: no line breaks, no pipes, no HTML, no formatting, no links. */
 const plain = (text: string): string =>
-  text
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/[\\|<*_~`[]/g, '\\$&')
+  printable(text.replace(/\s+/g, ' ').trim()).replace(/[\\|<*_~`[]|:(?=\/\/)|(?<=www)\./gi, '\\$&')
 
 const COLUMNS: Record<string, (entry: Entry) => string> = {
   Control: ({ def }) => plain(def.label),
@@ -229,9 +227,8 @@ function main(check = false): boolean {
     .map((name) => `docs/verification/${name}`)
     .map((file) =>
       about(file, () => {
-        // A person may have added an answer with Notepad, which can put an invisible byte order mark in front.
-        const text = readFileSync(file, 'utf8').replace(/^\uFEFF/, '')
-        const data = about('this is not a complete JSON file', () => JSON.parse(text))
+        const text = readFileSync(file, 'utf8')
+        const data = about('this is not a complete JSON file', () => parseJson(text))
         return checkReport(data, aircraft)
       }),
     )
@@ -258,7 +255,7 @@ if (import.meta.main) {
     const { values } = parseArgs({ options: { check: { type: 'boolean' } } })
     if (!main(values.check)) process.exitCode = 1
   } catch (error) {
-    console.error((error as Error).message)
+    for (const line of (error as Error).message.split('\n')) console.error(printable(line))
     process.exitCode = 1
   }
 }

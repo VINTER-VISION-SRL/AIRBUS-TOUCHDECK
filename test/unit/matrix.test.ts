@@ -13,7 +13,7 @@ const root = join(import.meta.dirname, '../..')
 
 const control = (id: string, extra = {}) =>
   ({ id, section: 'overhead', panel: 'ELEC', label: 'X', type: 'button', confidence: 'high', ...extra }) as RawControl
-const LEVER = { type: 'lever', value: {}, read: 'L:X', write: 'L:X' }
+const LEVER = { type: 'lever', value: { min: 0, max: 1 }, read: 'L:X', write: 'L:X' }
 const KORRY = { type: 'korry', lights: { ON: 'L:X' }, write: 'L:X=1' }
 const DISPLAY = { type: 'display', read: 'L:X' }
 const BUTTON = { write: 'L:X=1' }
@@ -208,7 +208,8 @@ test('a family from two folders keeps the controls of both', () => {
   assert.equal(row(table, 'apu.x')[0], 'X (A350-1000 only)')
 })
 
-const NASTY = ' a | b\r\nc \\| <!-- matrix:end -->\n$& `d` *e* [f](g) _h_ ~i~ '
+const NASTY =
+  ' a | b\r\nc \\| <!-- matrix:end -->\n$& `d` *e* [f](g) _h_ ~i~ https://j.example www.k.example \u001b[31ml\u202em '
 
 test('text from the files cannot break the tables', () => {
   const nasty = { ...variant('A350-900'), name: NASTY }
@@ -216,7 +217,8 @@ test('text from the files cannot break the tables', () => {
   const x = { ...control('elec.x', { ...LEVER, panel: NASTY, label: NASTY, note: NASTY }), only: ['a350-900'] }
   const checks: Check[] = [{ id: 'elec.x', result: 'fail', detail: NASTY }]
   const text = render({ ...pair, variants: [nasty, variant('A350-1000')], pages }, [x], [report('a350-900', checks)])
-  const safe = 'a \\| b c \\\\\\| \\<!-- matrix:end --> $& \\`d\\` \\*e\\* \\[f](g) \\_h\\_ \\~i\\~'
+  const safe =
+    'a \\| b c \\\\\\| \\<!-- matrix:end --> $& \\`d\\` \\*e\\* \\[f](g) \\_h\\_ \\~i\\~ https\\://j.example www\\.k.example ?\\[31ml?m'
   const cells = row(text, 'elec.x')
   assert.deepEqual([cells[0], cells[7]], [`${safe} (${safe} only)`, `${safe}<br>${safe}`])
   assert.ok(text.startsWith(`**${safe}:** 1 control. `), text)
@@ -438,6 +440,8 @@ test('the command stops with a plain reason and leaves the document alone', (t) 
 
   save('docs/verification/a350-900.json', { ...report('a350-900', []), mode: 'mock' })
   stops(/^docs\/verification\/a350-900\.json: this report is not from the real simulator \(mode "mock"\)/)
+  save('docs/verification/a350-900.json', { ...report('a350-900', []), mode: '\u001b[31mred' })
+  stops(/\(mode "\?\[31mred"\)/)
   save('docs/verification/a350-900.json', '{')
   stops(/^docs\/verification\/a350-900\.json: this is not a complete JSON file: /)
   save('docs/verification/a350-900.json', report('b747', []))
