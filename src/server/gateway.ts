@@ -20,7 +20,8 @@ import {
 import { parseClientMessage, readKnown } from './messages.ts'
 import { isAllowedHost, tabletUrls } from './network.ts'
 
-const PING_MS = 10_000
+/** A tablet that holds a button down is asked at each ping, the others at every fifth. */
+const PING_MS = 2_000
 const MAX_MESSAGE_BYTES = 4096
 const MAX_MESSAGES_PER_SECOND = 200
 /** A tablet that reads this slowly is asleep or gone. It gets the full state again when it reconnects. */
@@ -100,6 +101,7 @@ export function createGateway({ session, aircraft, log, mode, version, uiDir, mo
   let logBatch: LogEntry[] = []
   let logTimer: NodeJS.Timeout | undefined
   let pingTimer: NodeJS.Timeout | undefined
+  let pings = 0
 
   const server = createServer((req, res) => {
     const { host } = req.headers
@@ -306,7 +308,9 @@ export function createGateway({ session, aircraft, log, mode, version, uiDir, mo
   }
 
   function pingAll() {
+    pings++
     for (const client of clients) {
+      if (client.held.size === 0 && pings % 5 !== 0) continue
       if (!client.answeredPing) client.ws.terminate()
       client.answeredPing = false
       client.ws.ping()

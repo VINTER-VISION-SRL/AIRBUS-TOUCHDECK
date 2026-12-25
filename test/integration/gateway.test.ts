@@ -90,11 +90,13 @@ async function connect(port: number, options: ClientOptions = {}) {
   const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, { origin: `http://127.0.0.1:${port}`, ...options })
   const messages: ServerMessage[] = []
   let closedWith: number | undefined
+  let pings = 0
   let n = 0
   ws.on('message', (data) => messages.push(JSON.parse(data.toString())))
   ws.on('close', (code) => {
     closedWith = code
   })
+  ws.on('ping', () => pings++)
   const all = <T extends ServerMessage['type']>(type: T) => messages.filter((m) => m.type === type) as Message<T>[]
   const send = (message: unknown) => ws.send(typeof message === 'string' ? message : JSON.stringify(message))
   const ackOf = (wanted: number) => until(`ack ${wanted}`, () => all('ack').find((ack) => ack.n === wanted))
@@ -106,6 +108,7 @@ async function connect(port: number, options: ClientOptions = {}) {
     send,
     ackOf,
     closed: () => until('the connection to close', () => closedWith),
+    pinged: () => until('a ping', () => pings > 0),
     command(id: string, op: Op, more: { value?: string | number; epoch?: number } = {}) {
       send({ type: 'cmd', n: ++n, epoch: 1, id, op, ...more })
       return ackOf(n)
@@ -407,13 +410,28 @@ test('drops a tablet that does not answer a ping', async (t) => {
   t.mock.timers.enable({ apis: ['setInterval'] })
   const { port } = await startReady(t)
   const [silent, normal] = [await connect(port, { autoPong: false }), await connect(port)]
-  const pinged = Promise.all([once(silent.ws, 'ping'), once(normal.ws, 'ping')])
   t.mock.timers.tick(10_000)
-  await pinged
+  await Promise.all([silent.pinged(), normal.pinged()])
   await normal.settle()
   t.mock.timers.tick(10_000)
   assert.equal(await silent.closed(), 1006)
   await normal.settle()
+})
+
+test('lets go of a button within four seconds when the tablet is gone without a word', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  const { port, bridge } = await startReady(t)
+  const [holds, idle] = [await connect(port, { autoPong: false }), await connect(port, { autoPong: false })]
+  await holds.command('elec.idg1', 'press')
+  t.mock.timers.tick(2_000)
+  await holds.pinged()
+  assert.deepEqual(bridge.sent, ['L:DEMO_IDG1=1'])
+  t.mock.timers.tick(2_000)
+  await until('the release', () => bridge.sent.length > 1)
+  assert.deepEqual(bridge.sent, ['L:DEMO_IDG1=1', 'L:DEMO_IDG1=0'])
+  assert.equal(await holds.closed(), 1006)
+  // No button hangs on this one, so it has more time to answer.
+  await idle.settle()
 })
 
 test('lets go of the buttons a tablet held when it disappears', async (t) => {
