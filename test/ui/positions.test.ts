@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { openVariety } from './aircraft.ts'
-import { type Tablet, until, useBrowser } from './harness.ts'
+import { aircraftOf, control, openTablet, type Tablet, until, useBrowser } from './harness.ts'
 
 useBrowser()
 
@@ -222,6 +222,29 @@ test('a selector that never reports its position takes named positions only', as
     ],
     'the same position can be sent again, because nobody knows whether it worked',
   )
+  await tablet.close()
+})
+
+test('a switch, a knob and a lever show their lights', async () => {
+  const tablet = await openTablet()
+  const lights = ['FIRE', 'FAULT']
+  const [two, four] = [
+    ['OFF', 'ON'],
+    ['OFF', 'A', 'B', 'C'],
+  ]
+  const all = aircraftOf([
+    control('toggle', { type: 'toggle', states: two, lights }),
+    control('guarded', { type: 'toggle', states: two, lights, guard: true }),
+    control('selector', { type: 'selector', states: four, lights }),
+    control('lever', { type: 'lever', states: two, lights }),
+  ])
+  await tablet.ready(all)
+  for (const { id } of all.controls)
+    for (const lit of [['FAULT'], ['FIRE', 'FAULT'], []]) {
+      tablet.state({ [id]: { value: 'OFF', lit } })
+      const shown = () => tablet.control(id).locator('.light[data-lit]').allInnerTexts()
+      await until(async () => (await shown()).join() === lit.join(), `${id} with ${lit.join() || 'no light'}`)
+    }
   await tablet.close()
 })
 

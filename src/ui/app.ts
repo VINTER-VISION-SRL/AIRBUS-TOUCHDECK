@@ -20,7 +20,8 @@ type Message<T extends ServerMessage['type']> = Extract<ServerMessage, { type: T
 export interface Cockpit {
   view: AircraftView
   epoch: number
-  controls: Map<string, Control>
+  /** More than one element where a panel is on two pages. */
+  controls: Map<string, Control[]>
   states: Map<string, ControlState>
   answers: Map<string, Ack | null>
 }
@@ -107,7 +108,7 @@ export function createApp(root: HTMLElement, link: Link) {
       return ack
     }
     const control = makeControl(def, send)
-    own.controls.set(def.id, control)
+    own.controls.set(def.id, [...(own.controls.get(def.id) ?? []), control])
     // Before the page is measured, because the words for missing data need room too.
     update(own, def.id, { value: null })
     return control.el
@@ -115,7 +116,7 @@ export function createApp(root: HTMLElement, link: Link) {
 
   const update = (own: Cockpit, id: string, state: ControlState) => {
     own.states.set(id, state)
-    own.controls.get(id)?.update(state)
+    for (const control of own.controls.get(id) ?? []) control.update(state)
   }
 
   const showAircraft = ({ epoch, aircraft: view }: Message<'aircraft'>) => {

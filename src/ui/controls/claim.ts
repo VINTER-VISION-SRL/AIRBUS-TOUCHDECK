@@ -31,6 +31,8 @@ export function claim(el: HTMLElement, onDown: (at: Point) => Touch) {
       busy = false
       touch.up(at, cancelled)
     }
+    // Nobody sees a page in the background, and it may never hear of the end of the touch.
+    document.addEventListener('visibilitychange', () => lift(down, true), { signal: end.signal })
     let dragging = false
     const move = (at: Point) => {
       if (!touch.move) return

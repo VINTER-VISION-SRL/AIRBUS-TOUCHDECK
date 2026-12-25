@@ -234,6 +234,24 @@ test('a button that has to be held is pressed on touch and let go on lift, on ca
   await tablet.close()
 })
 
+test('a button that is held is let go when the page goes into the background', async () => {
+  const tablet = await openVariety('Button')
+  await tablet.point('touchStart', await tablet.at('[data-id="button.hold"] .cap'))
+  await until(() => tablet.commands().length)
+  await tablet.page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await until(() => tablet.commands().length === 2, 'the release')
+  await tablet.point('touchEnd')
+  await tablet.page.waitForTimeout(100)
+  assert.deepEqual(
+    tablet.commands().map(({ op }) => op),
+    ['press', 'release'],
+  )
+  await tablet.close()
+})
+
 test('a long press counts when the finger lifts, but not when it has left the button', async () => {
   const tablet = await openVariety('Korry', { 'korry.two': 'OFF' })
   // Where there is no button, Chrome tells the page on every system that this is a long press. No menu may open.

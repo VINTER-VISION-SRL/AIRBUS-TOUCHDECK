@@ -105,6 +105,8 @@ Motion only answers a touch: a cap sinks, a guard swings open, a lever travels t
 | `lever`    | vertical slot with detents (`states`) or a scale (`value`)                                   | tap a detent or drag and let go → `set`                                                         |
 | `display`  | read-only window or lights                                                                   | none                                                                                            |
 
+A switch, a selector or a lever with `lights` shows them above its state word.
+
 `guard: true` puts a red cover over any type. The first tap opens it, the second operates the control, and it closes by
 itself after 4 seconds without a touch.
 

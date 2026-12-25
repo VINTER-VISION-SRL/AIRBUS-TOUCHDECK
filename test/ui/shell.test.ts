@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ConnectionState } from '../../src/shared/protocol.ts'
-import { api, demo, openTablet, positionsOf, type Tablet, until, useBrowser } from './harness.ts'
+import { aircraftOf, api, control, demo, openTablet, positionsOf, type Tablet, until, useBrowser } from './harness.ts'
 
 const one = await demo('demo-1')
 const two = await demo('demo-2')
@@ -160,6 +160,18 @@ test('a change of one control touches only that control in the page', async () =
   await tablet.control('elec.gen1').locator('.word', { hasText: 'ON' }).waitFor()
   const touched = await tablet.page.evaluate(() => (window as unknown as { touched: string[] }).touched)
   assert.deepEqual([...new Set(touched)], ['elec.gen1'])
+  await tablet.close()
+})
+
+test('a panel on two pages follows the aircraft on both', async () => {
+  const tablet = await openTablet()
+  const page = { section: 'overhead' as const, title: 'ONE', panels: ['PANEL'] }
+  const twice = aircraftOf([control('beacon', { states: ['OFF', 'ON'] })], [page, { ...page, title: 'TWO' }])
+  await tablet.ready(twice, { beacon: 'OFF' })
+  const names = () => tablet.control('beacon').evaluateAll((all) => all.map((el) => el.ariaLabel))
+  assert.deepEqual(await names(), ['BEACON, OFF', 'BEACON, OFF'])
+  tablet.state({ beacon: 'ON' })
+  await until(async () => (await names()).join() === 'BEACON, ON,BEACON, ON', 'both')
   await tablet.close()
 })
 
