@@ -92,8 +92,10 @@ function setup(t: TestContext, controls: RawControl[]) {
       running = false
     })
     exit.catch(() => {}) // the test looks at the error
+    // The clock stands still while the disk works. Otherwise a slow disk would move it by minutes.
+    const disk = () => process.getActiveResourcesInfo().some((name) => /^(FSReq|FileHandle)/.test(name))
     for (const limit = performance.now() + 5_000; running && performance.now() < limit; await flush())
-      t.mock.timers.tick(20)
+      if (!disk()) t.mock.timers.tick(20)
     assert.equal(running, false, `the run does not end:\n${text}`)
     assert.equal(session.listenerCount('message'), 0, 'a listener is left')
     assert.ok(input.isPaused(), 'the input is still open, so the program could not end')
