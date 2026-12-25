@@ -134,11 +134,12 @@ export async function openTablet(size = SIZES['iPad 9.7"']) {
   const touch = await page.context().newCDPSession(page)
   const fingers = new Map<number, { x: number; y: number }>()
   const all = () => [...fingers].map(([id, at]) => ({ id, ...at }))
-  /** What a real finger does. Give each finger a number when there are several. */
+  /** What a real finger does. Give each finger a number when there are several. The time is in seconds, usually now. */
   const point = async (
     type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',
     at = { x: 0, y: 0 },
     finger = 0,
+    timestamp = Date.now() / 1_000,
   ) => {
     let touchPoints = all()
     if (type === 'touchStart' || type === 'touchMove') {
@@ -150,7 +151,7 @@ export async function openTablet(size = SIZES['iPad 9.7"']) {
       if (type === 'touchEnd') fingers.delete(finger)
       else fingers.clear()
     }
-    await touch.send('Input.dispatchTouchEvent', { type, touchPoints })
+    await touch.send('Input.dispatchTouchEvent', { type, touchPoints, timestamp })
   }
 
   const tablet = {
@@ -225,30 +226,31 @@ export async function openTablet(size = SIZES['iPad 9.7"']) {
       return { x: box.x + box.width * x, y: box.y + box.height * y }
     },
     point,
+    /**
+     * A quick finger. As on a tablet, every event carries the time of the finger, here 20 ms after the last one.
+     * So the finger is as fast on a busy computer, and a page that it lets go rolls on.
+     */
     async drag(from: { x: number; y: number }, dx: number, dy: number, steps = 10) {
-      await point('touchStart', from)
+      const start = Date.now() - 20 * (steps + 1)
+      const time = (i: number) => (start + 20 * i) / 1_000
+      await point('touchStart', from, 0, time(0))
       for (let i = 1; i <= steps; i++)
-        await point('touchMove', { x: from.x + (dx * i) / steps, y: from.y + (dy * i) / steps })
-      await point('touchEnd')
+        await point('touchMove', { x: from.x + (dx * i) / steps, y: from.y + (dy * i) / steps }, 0, time(i))
+      await point('touchEnd', undefined, 0, time(steps + 1))
     },
     async tap(selector: string, x = 0.5, y = 0.5) {
       const at = await tablet.at(selector, x, y)
       await page.touchscreen.tap(at.x, at.y)
     },
-    /** Holds a finger down until Chrome calls it a long press, and lifts it, there or elsewhere. */
+    /** Holds a finger down for so long that Chrome calls it a long press, and lifts it, there or elsewhere. */
     async longPress(from: { x: number; y: number }, to = from) {
       // Chrome watches for long presses only when it makes the touches itself, from a mouse.
       await touch.send('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' })
       // It never answers these, so there is nothing to wait for.
       const mouse = (type: 'mousePressed' | 'mouseMoved' | 'mouseReleased', at: { x: number; y: number }) =>
         void touch.send('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount: 1 }).catch(() => {})
-      await page.evaluate(() => {
-        const root = document.documentElement
-        root.removeAttribute('data-long')
-        document.addEventListener('contextmenu', () => root.setAttribute('data-long', ''), { once: true })
-      })
       mouse('mousePressed', from)
-      await page.locator('html[data-long]').waitFor({ state: 'attached' })
+      await page.waitForTimeout(1_000)
       if (to !== from) mouse('mouseMoved', to)
       mouse('mouseReleased', to)
     },

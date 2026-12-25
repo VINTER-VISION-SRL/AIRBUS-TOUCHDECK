@@ -237,6 +237,29 @@ test('a dragged lever shows where it would go and sends only the place where it 
   await tablet.close()
 })
 
+test('two fingers that come down in the same moment move one lever each', async () => {
+  const tablet = await openVariety('Lever', { 'lever.flaps': '0', 'lever.brake': 50 })
+  // A browser may tell both levers of both fingers in one event. Chrome does not, so the page gets such events by hand.
+  await tablet.page.evaluate(() => {
+    const fingers = ['lever.flaps', 'lever.brake'].map((id, identifier) => {
+      const target = document.querySelector(`[data-id="${id}"] .slot`) as Element
+      const { x, bottom } = target.getBoundingClientRect()
+      return new Touch({ identifier, target, clientX: x, clientY: bottom })
+    })
+    const tell = (type: string, changedTouches: Touch[]) => {
+      for (const { target } of changedTouches)
+        target.dispatchEvent(new TouchEvent(type, { bubbles: true, changedTouches }))
+    }
+    tell('touchstart', fingers)
+    for (const finger of fingers) tell('touchend', [finger])
+  })
+  assert.deepEqual(await sent(tablet, 2), [
+    ['set', 'FULL'],
+    ['set', 0],
+  ])
+  await tablet.close()
+})
+
 test('a lever goes where the finger aimed, even if the page moves meanwhile', async () => {
   const tablet = await openVariety('Lever', { 'lever.brake': null })
   await tablet.point('touchStart', await tablet.at(slot('lever.brake'), 0.5, 0.02))

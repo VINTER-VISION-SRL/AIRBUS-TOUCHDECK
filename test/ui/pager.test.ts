@@ -22,12 +22,13 @@ const onScreen = (tablet: Tablet) =>
     return Number.isInteger(index) ? pager.children[index]?.getAttribute('aria-label') : null
   })
 /**
- * The finger goes more than half a page and rests before it lifts, so that the distance decides and not the speed.
- * After a sudden stop at full speed Chrome turns back once in a hundred times on a busy computer.
+ * The finger rests before it lifts, so that the distance decides and not the speed, which is random on a busy computer.
+ * More than half a page turns it, and a page that is too long does not roll on.
  */
-const swipe = async (tablet: Tablet, from: { x: number; y: number }, by: 600 | -600) => {
+const swipe = async (tablet: Tablet, from: { x: number; y: number }, dx: number, dy = 0) => {
   await tablet.point('touchStart', from)
-  for (let i = 1; i <= 10; i++) await tablet.point('touchMove', { x: from.x + (by * i) / 10, y: from.y })
+  for (let i = 1; i <= 10; i++)
+    await tablet.point('touchMove', { x: from.x + (dx * i) / 10, y: from.y + (dy * i) / 10 })
   await setTimeout(100)
   await tablet.point('touchEnd')
 }
@@ -35,6 +36,14 @@ const arrives = async (tablet: Tablet, name: string) => {
   await until(async () => (await onScreen(tablet)) === name, `the page ${name}`)
   assert.equal(await title(tablet), name)
 }
+/** How far down the only page of an aircraft is. */
+const scrolled = (tablet: Tablet) => tablet.page.locator('.page').evaluate((page) => page.scrollTop)
+const rests = (tablet: Tablet) =>
+  until(async () => {
+    const before = await scrolled(tablet)
+    await setTimeout(200)
+    return (await scrolled(tablet)) === before
+  }, 'the page to stand still')
 
 test('the rail goes to the first page of a section, and tabs stand for its pages', async () => {
   const tablet = await open()
@@ -120,28 +129,167 @@ test('a finger that goes sideways on a dial, a knob or a lever neither turns the
   await tablet.close()
 })
 
-test('a page that is too long scrolls under a finger on a knob or a lever, and a tap still operates them', async () => {
-  const value = { min: 0, max: 100, step: 5 }
-  const long = aircraftOf([
+test('a tap counts at once, also while a swipe still rolls out, and the page it opens stays', async () => {
+  const keys = (['overhead', 'fcu', 'pedestal'] as const).flatMap((section) =>
+    Array.from({ length: 60 }, (_, i) => control(`${section}.${i}`, { section, type: 'button', ops: ['press'] })),
+  )
+  const tablet = await open(aircraftOf(keys))
+  const pages = () => tablet.commands().map(({ id }) => id.split('.')[0])
+  const rail = await tablet.at('.rail button >> text=OVHD')
+  const middle = { x: (await tablet.at('.pager')).x, y: (await tablet.at('[data-id="overhead.20"] .cap')).y }
+  const from = await tablet.at('.pager', 0.9, 0.95)
+  const tap = ({ x, y }: { x: number; y: number }) => tablet.page.touchscreen.tap(x, y)
+
+  await swipe(tablet, from, -600)
+  await tap(middle)
+  await arrives(tablet, 'fcu')
+  await swipe(tablet, from, -600)
+  await tap(rail)
+  await tap(middle)
+  // Longer than any swipe rolls.
+  await setTimeout(1_000)
+  await arrives(tablet, 'overhead')
+  assert.deepEqual(pages(), ['fcu', 'overhead'])
+
+  const fcu = await tablet.at('.rail button >> text=FCU')
+  await tablet.point('touchStart', middle, 0)
+  await tablet.point('touchStart', fcu, 1)
+  await tablet.point('touchEnd', fcu, 1)
+  await arrives(tablet, 'fcu')
+  await tablet.point('touchEnd', middle, 0)
+  await setTimeout(100)
+  assert.equal(pages().length, 2, 'a finger that has rested on a key does not press it when its page is gone')
+  await tablet.close()
+})
+
+test('every control answers one hand while the other one turns the page', async () => {
+  const both = aircraftOf([
+    control('key', { type: 'button', ops: ['press'] }),
+    control('hold', { type: 'button', ops: ['press', 'release'] }),
     control('flaps', { type: 'lever', states: ['0', '1', '2', 'FULL'] }),
-    ...Array.from({ length: 60 }, (_, i) => control(`knob${i}`, { type: 'rotary', value })),
+    control('knob', { type: 'rotary', value: { min: 0, max: 100, step: 5 } }),
+    control('dial', { type: 'selector', states: ['A', 'B', 'C', 'D'] }),
+    control('other', { section: 'fcu', type: 'button', ops: ['press'] }),
   ])
+  const tablet = await openTablet()
+  await tablet.ready(both, { ...positionsOf(both), flaps: { value: '0' }, knob: { value: 50 }, dial: { value: 'A' } })
+  const from = await tablet.at('.pager', 0.8, 0.9)
+  await tablet.point('touchStart', from, 0)
+  for (let i = 1; i <= 5; i++) await tablet.point('touchMove', { x: from.x - 10 * i, y: from.y }, 0)
+  await until(() => tablet.page.locator('.pager').evaluate((pager) => pager.scrollLeft > 0), 'the page to follow')
+  for (const [id, part] of [
+    ['key', '.cap'],
+    ['hold', '.cap'],
+    ['flaps', '.slot'],
+    ['knob', '.knob'],
+    ['dial', '.dial'],
+  ]) {
+    const at = await tablet.at(`[data-id="${id}"] ${part}`, 0.7, 0.9)
+    await tablet.point('touchStart', at, 1)
+    await tablet.point('touchEnd', at, 1)
+    await until(() => tablet.commands().some((command) => command.id === id), `a command from ${id}`)
+  }
+  await until(() => tablet.commands().length >= 6)
+  assert.deepEqual(tablet.commands(), [
+    { id: 'key', op: 'press' },
+    { id: 'hold', op: 'press' },
+    { id: 'hold', op: 'release' },
+    { id: 'flaps', op: 'set', value: 'FULL' },
+    { id: 'knob', op: 'set', value: 45 },
+    { id: 'dial', op: 'set', value: 'B' },
+  ])
+  await tablet.close()
+})
+
+/** An aircraft with a single page, too long for every tablet. */
+const long = aircraftOf([
+  control('key', { type: 'button', ops: ['press'] }),
+  control('flaps', { type: 'lever', states: ['0', '1', '2', 'FULL'] }),
+  ...Array.from({ length: 60 }, (_, i) =>
+    control(`knob${i}`, { type: 'rotary', value: { min: 0, max: 100, step: 5 } }),
+  ),
+])
+
+test('a finger on a long page that still rolls only stops it', async () => {
+  for (const [part, busy] of [
+    ['[data-id="key"] .cap', 0],
+    ['[data-id="flaps"] .slot', 0],
+    // A busy tablet hears late that its page has rolled on.
+    ['[data-id="key"] .cap', 120],
+  ] as const) {
+    const tablet = await open(long)
+    const { x } = await tablet.at(part)
+    const { y } = await tablet.at('.page', 0.5, 0.9)
+    // So tall that the finger is on it wherever the page has rolled to.
+    await tablet.page.locator(part).evaluate((el) => (el as HTMLElement).style.setProperty('height', '20000px'))
+    await tablet.page.evaluate((ms) => {
+      const work = () => {
+        for (const end = Date.now() + ms; Date.now() < end; );
+      }
+      document.addEventListener('scroll', work, { capture: true })
+    }, busy)
+    await tablet.drag({ x, y }, 0, -600, 3)
+    await tablet.page.touchscreen.tap(x, y)
+    await rests(tablet)
+    assert.deepEqual(tablet.commands(), [], `the finger operated ${part}`)
+    await tablet.page.touchscreen.tap(x, y)
+    await until(() => tablet.commands().length === 1, `a command from ${part}`)
+    await tablet.close()
+  }
+})
+
+test('a tap counts as soon as a long page stands still', async () => {
+  const tablet = await open(aircraftOf([control('key', { type: 'button', ops: ['press'] })]))
+  const { x } = await tablet.at('.cap')
+  const { y } = await tablet.at('.page', 0.5, 0.9)
+  await tablet.page.locator('.cap').evaluate((el) => (el as HTMLElement).style.setProperty('height', '3000px'))
+  const taps = async (count: number, where: string, finger = 0) => {
+    // For a moment after its last step a page still counts as rolling.
+    await setTimeout(110)
+    await tablet.point('touchStart', { x, y: y - 300 }, finger)
+    await tablet.point('touchEnd', { x, y: y - 300 }, finger)
+    await until(() => tablet.commands().length === count, `a command from a tap ${where}`)
+  }
+
+  const ended = tablet.page.evaluate(
+    () => new Promise<void>((done) => document.addEventListener('scrollend', () => done(), { capture: true })),
+  )
+  await tablet.drag({ x, y }, 0, -150, 3)
+  await ended
+  await taps(1, 'on a page that has rolled out')
+
+  const before = await scrolled(tablet)
+  await tablet.point('touchStart', { x, y })
+  for (let i = 1; i <= 10; i++) await tablet.point('touchMove', { x, y: y - 15 * i })
+  await until(async () => (await scrolled(tablet)) > before + 130, 'the page to follow the finger')
+  await taps(2, 'while the other hand holds the page', 1)
+  await tablet.point('touchEnd')
+
+  await tablet.drag({ x, y }, 0, -600, 3)
+  const end = await tablet.page.locator('.page').evaluate((page) => page.scrollHeight - page.clientHeight)
+  await until(async () => (await scrolled(tablet)) > end - 1, 'the end of the page')
+  await taps(3, 'at the end of the page')
+  await tablet.close()
+})
+
+test('a page that is too long scrolls under a finger on a knob or a lever, and a tap still operates them', async () => {
   const tablet = await openTablet(SIZES['Android 8"'])
-  await tablet.ready(long, { ...positionsOf(long), flaps: { value: '0' } })
-  const scrolled = () => tablet.page.locator('.page').evaluate((page) => page.scrollTop)
+  await tablet.ready(long, { ...positionsOf(long), flaps: { value: 'FULL' } })
   for (const part of ['[data-id="flaps"] .slot', '[data-id="knob1"] .knob']) {
-    await tablet.drag(await tablet.at(part), 0, -100)
-    await until(async () => (await scrolled()) > 50, `scrolling from ${part}`)
+    await swipe(tablet, await tablet.at(part), 0, -100)
+    await until(async () => (await scrolled(tablet)) > 50, `scrolling from ${part}`)
     await tablet.page.locator('.page').evaluate((page) => page.scrollTo({ top: 0, behavior: 'instant' }))
+    // For a moment after a page has moved, a finger only stops it.
+    await rests(tablet)
   }
   assert.deepEqual(tablet.commands(), [], 'nothing was operated')
-  await tablet.tap('[data-id="flaps"] .slot', 0.5, 0.95)
+  await tablet.tap('[data-id="flaps"] .slot', 0.5, 0.05)
   await tablet.tap('[data-id="knob1"] .knob', 0.5, 0.1)
   await until(() => tablet.commands().length === 2)
   assert.deepEqual(
     tablet.commands().map(({ id, op, value }) => [id, op, value]),
     [
-      ['flaps', 'set', 'FULL'],
+      ['flaps', 'set', '0'],
       ['knob1', 'set', 55],
     ],
   )

@@ -226,11 +226,52 @@ test('a button that has to be held is pressed on touch and let go on lift, on ca
 
 test('a long press counts when the finger lifts, but not when it has left the button', async () => {
   const tablet = await openVariety('Korry', { 'korry.two': 'OFF' })
+  // Where there is no button, Chrome tells the page on every system that this is a long press. No menu may open.
+  await tablet.page.evaluate(() =>
+    document.addEventListener('contextmenu', ({ defaultPrevented }) =>
+      document.documentElement.setAttribute('data-long', defaultPrevented ? 'no menu' : 'menu'),
+    ),
+  )
+  await tablet.longPress(await tablet.at('.pager', 0.5, 0.95))
+  await tablet.page.locator('html[data-long="no menu"]').waitFor({ state: 'attached' })
+  // On a busy tablet Chrome takes the finger that leaves the button away so late that it is the next finger that hears it.
+  await tablet.page.evaluate(() => {
+    const work = () => {
+      for (const end = Date.now() + 60; Date.now() < end; );
+    }
+    addEventListener('touchmove', work, { passive: true, once: true })
+  })
   const cap = await tablet.at('[data-id="korry.two"] .cap')
   await tablet.longPress(cap, { x: cap.x, y: cap.y + 300 })
   await tablet.longPress(cap)
   await until(() => tablet.commands().length)
   assert.deepEqual(tablet.commands(), [{ id: 'korry.two', op: 'set', value: 'ON' }])
+  await tablet.close()
+})
+
+test('a finger just beside a key presses it, once', async () => {
+  const tablet = await openVariety('Korry', { 'korry.two': 'OFF' })
+  const { x, y } = await tablet.at('[data-id="korry.two"] .cap', 0.5, 1)
+  const press = { id: 'korry.two', op: 'set', value: 'ON' }
+  await tablet.page.touchscreen.tap(x, y + 4)
+  await until(() => tablet.commands().length)
+  await tablet.page.waitForTimeout(100)
+  assert.deepEqual(tablet.commands(), [press])
+
+  // While a page still turns, the browser adds its own click and lets nobody prevent it.
+  await tablet.page.evaluate(() =>
+    addEventListener(
+      'touchend',
+      (event) => {
+        event.preventDefault = () => {}
+      },
+      { capture: true },
+    ),
+  )
+  await tablet.page.touchscreen.tap(x, y + 4)
+  await until(() => tablet.commands().length > 1)
+  await tablet.page.waitForTimeout(100)
+  assert.deepEqual(tablet.commands(), [press, press])
   await tablet.close()
 })
 
