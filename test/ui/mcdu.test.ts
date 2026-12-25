@@ -12,6 +12,12 @@ const open = async () => {
   return tablet
 }
 const ids = (tablet: Tablet) => tablet.commands().map(({ id }) => id)
+/** The control that has the focus, and what frame is around it. */
+const focus = (tablet: Tablet) =>
+  tablet.page.evaluate(() => {
+    const el = document.activeElement as HTMLElement
+    return `${el.dataset.id}: ${getComputedStyle(el).outlineStyle}`
+  })
 const middle = async (tablet: Tablet, key: string) => {
   const box = await tablet.page.locator(`.page:not([inert]) [data-key="${key}"]`).first().boundingBox()
   assert(box, key)
@@ -63,6 +69,7 @@ test('a key sends one press', async () => {
     { id: 'mcdu1.dir', op: 'press' },
     { id: 'mcdu1.a', op: 'press' },
   ])
+  assert.equal(await focus(tablet), 'mcdu1.a: none', 'a finger needs no frame around the focus')
   await tablet.close()
 })
 
@@ -112,10 +119,16 @@ test('a physical keyboard types into the unit on screen', async () => {
 
   await tablet.page.getByRole('button', { name: 'READY' }).tap()
   await keyboard.press('b')
-  await tablet.page.locator('.details').getByText('Aircraft', { exact: true }).first().click()
+  const words = tablet.page.locator('.details').getByText('Aircraft', { exact: true }).first()
+  await words.click()
   await keyboard.press('b')
   await tablet.page.waitForTimeout(100)
   assert.equal(tablet.commands().length, typed.length + 1, 'nor is what is typed after a click into the details')
+  await tablet.tap('[data-id="mcdu2.a"]')
+  await keyboard.press('Space')
+  await until(() => ids(tablet).at(-1) === 'mcdu2.sp', 'what is typed after a tap on a key beside them')
+  assert.equal(await focus(tablet), 'mcdu2.a: solid', 'a keyboard needs a frame around the focus')
+  await words.click()
   await keyboard.press('Escape')
   await tablet.page.locator('.details').waitFor({ state: 'hidden' })
   await keyboard.press('b')

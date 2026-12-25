@@ -238,6 +238,7 @@ export function createApp(root: HTMLElement, link: Link) {
       if (id) details.touched(id)
     })
   document.addEventListener('keydown', (event) => {
+    document.documentElement.removeAttribute('data-finger')
     if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return
     // The space bar belongs to a button that has the focus. Every other key still types after a tap on a tab.
     const busy = `input, select, .details${event.key === ' ' ? ', .rail, .bar' : ''}`
@@ -252,32 +253,46 @@ export function createApp(root: HTMLElement, link: Link) {
 /** A page that has scrolled so shortly before a touch is still rolling. */
 const ROLLING_MS = 100
 /** A busy tablet tells the next step later. Until the browser has told the end, a page gets this time. */
-const LATE_MS = 300
+const LATE_MS = 1_000
+/**
+ * What a finger means: what it touches, or else what is nearest, up to 8 px away. Chrome helps only the first finger on the
+ * glass in this way, and who works with two hands often has another one there.
+ */
+function meant(target: Element | null, x: number, y: number) {
+  const takes = (at: Element | null) => at?.closest<HTMLElement>('button, .bat, .claims, select')
+  let found = takes(target)
+  for (const far of [2, 5, 8]) {
+    found ??= takes(document.elementFromPoint(x - far, y)) ?? takes(document.elementFromPoint(x + far, y))
+    found ??= takes(document.elementFromPoint(x, y - far)) ?? takes(document.elementFromPoint(x, y + far))
+  }
+  return found
+}
 
 /**
  * Browsers make a click only of a short tap with a single finger, and Chrome not even then while a swipe or a quick turn
  * of a knob still rolls out. On a panel every tap counts, so buttons get their clicks from here and not from the browser.
  */
 function clickForEveryFinger() {
-  /** Where each finger came down, as long as it may still be a tap. */
-  const down = new Map<number, { x: number; y: number }>()
+  /** Where each finger came down and on what, as long as it may still be a tap. */
+  const down = new Map<number, { x: number; y: number; button: HTMLElement | null | undefined }>()
   /** When each page last scrolled, and for how long after that it may still be rolling. */
   const scrolled = new WeakMap<EventTarget, { at: number; ms: number }>()
   document.addEventListener(
     'scroll',
     ({ target, timeStamp }) => {
       const { scrollTop, scrollHeight, clientHeight } = target as Element
-      // At its own end a page stands still, but Chrome tells that only later.
+      // At its own end a page stands still, but Chrome on a Mac tells that only later.
       const goesOn = 'onscrollend' in window && scrollTop > 0 && scrollTop + clientHeight < scrollHeight - 1
       scrolled.set(target as Element, { at: timeStamp, ms: goesOn ? LATE_MS : ROLLING_MS })
     },
     { capture: true, passive: true },
   )
+  // A finger that stops a page has come down before the end that it causes. A later one finds the page at rest.
   document.addEventListener(
     'scrollend',
-    ({ target }) => {
+    ({ target, timeStamp }) => {
       const last = scrolled.get(target as Element)
-      if (last) last.ms = ROLLING_MS
+      if (last) last.ms = timeStamp - last.at
     },
     { capture: true, passive: true },
   )
@@ -286,17 +301,17 @@ function clickForEveryFinger() {
     'touchstart',
     (event) => {
       // Under another finger a page does not roll on.
-      const held = event.touches.length > event.changedTouches.length
+      const most = event.touches.length > event.changedTouches.length ? ROLLING_MS : LATE_MS
       const rolls = (on: EventTarget | null) => {
-        const page = (on as Element).closest('.page, .overlay, .details')
+        const page = (on as Element).closest('.page, .overlay, .details, .tabs')
         const last = page && scrolled.get(page)
-        return last && event.timeStamp - last.at < (held ? ROLLING_MS : last.ms)
+        return last && event.timeStamp - last.at <= Math.min(last.ms, most)
       }
       // As everywhere on a tablet. Otherwise a finger that stops a long page would operate whatever has just come under it.
       if (rolls(event.target)) event.stopPropagation()
       for (const { identifier, target, clientX: x, clientY: y } of event.changedTouches)
         if (rolls(target)) down.delete(identifier)
-        else down.set(identifier, { x, y })
+        else down.set(identifier, { x, y, button: meant(target as Element, x, y) })
     },
     { capture: true, passive: true },
   )
@@ -318,16 +333,24 @@ function clickForEveryFinger() {
   document.addEventListener(
     'touchend',
     (event) => {
-      for (const { identifier, target, clientX, clientY } of event.changedTouches) {
-        const button = down.delete(identifier) && (target as Element).closest('button:enabled:not(.claims), .bat')
-        if (!button) continue
+      for (const { identifier, clientX, clientY } of event.changedTouches) {
+        const finger = down.get(identifier)
+        down.delete(identifier)
+        if (!finger?.button?.matches('button:enabled:not(.claims), .bat')) continue
         if (event.cancelable) event.preventDefault()
-        const on = (x: number, y: number) => button.contains(document.elementFromPoint(x, y))
+        const { x, y, button } = finger
+        // Two fingers on one button press it once.
+        for (const [other, { button: same }] of down) if (same === button) down.delete(other)
         const { left, top, width, height } = button.getBoundingClientRect()
+        const middle = document.elementFromPoint(left + width / 2, top + height / 2)
         // The finger means the button that it touched, also from just beside it or on a page that still turns. The button
-        // only has to be there still.
-        if (on(left + width / 2, top + height / 2) || on(clientX, clientY))
-          button.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX, clientY, detail: 1 }))
+        // only has to be there still. At the end of a long page its middle may be hidden.
+        if (!button.contains(middle) && meant(document.elementFromPoint(x, y), x, y) !== button) continue
+        // The browser gives the focus only with its own click. Without it, a keyboard would go on typing into the details.
+        // Another finger that is down may hold a button, and that one lets go when it loses the focus.
+        if (!event.touches.length) button.focus({ preventScroll: true })
+        document.documentElement.toggleAttribute('data-finger', true)
+        button.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX, clientY, detail: 1 }))
       }
     },
     { passive: false },

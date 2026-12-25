@@ -201,25 +201,35 @@ test('a button that has to be held is pressed on touch and let go on lift, on ca
   await tablet.point('touchStart', at)
   await until(() => tablet.commands().length)
   assert(await tablet.control('button.hold').evaluate((el) => el.matches('[data-held], :has([data-held])')))
+  // Another finger on the same button changes nothing.
+  await tablet.point('touchStart', { x: at.x + 20, y: at.y }, 1)
+  await tablet.point('touchEnd', { x: at.x + 20, y: at.y }, 1)
   await tablet.page.waitForTimeout(100)
   assert.deepEqual(tablet.commands(), [{ id: 'button.hold', op: 'press' }], 'held as long as the finger is down')
   await tablet.point('touchEnd')
   await until(() => tablet.commands().length === 2)
   assert.deepEqual(ops(), ['press', 'release'])
 
+  await tablet.control('button.hold').focus()
   await tablet.point('touchStart', at)
   await until(() => tablet.commands().length === 3)
-  await tablet.point('touchCancel')
+  const key = await tablet.at('[data-id="button.key"] .cap')
+  await tablet.point('touchStart', key, 1)
+  await tablet.point('touchEnd', key, 1)
   await until(() => tablet.commands().length === 4)
-  assert.deepEqual(ops().slice(2), ['press', 'release'])
+  await tablet.page.waitForTimeout(100)
+  assert.deepEqual(ops().slice(2), ['press', 'press'], 'still held while the other hand taps a key')
+  await tablet.point('touchCancel')
+  await until(() => tablet.commands().length === 5)
+  assert.deepEqual(ops().slice(2), ['press', 'press', 'release'])
 
   await tablet.point('touchStart', at)
-  await until(() => tablet.commands().length === 5)
+  await until(() => tablet.commands().length === 6)
   tablet.status('RECONNECTING', 'The link to the simulator broke.')
   await tablet.page.getByText('The link to the simulator broke.').waitFor()
   await tablet.point('touchEnd')
-  await until(() => tablet.commands().length === 6)
-  assert.deepEqual(ops().slice(4), ['press', 'release'], 'a button never stays pressed')
+  await until(() => tablet.commands().length === 7)
+  assert.deepEqual(ops().slice(5), ['press', 'release'], 'a button never stays pressed')
   assert.equal(await tablet.page.locator('[data-held]').count(), 0)
   await tablet.close()
 })
@@ -241,8 +251,9 @@ test('a long press counts when the finger lifts, but not when it has left the bu
     }
     addEventListener('touchmove', work, { passive: true, once: true })
   })
+  const left = await tablet.at('[data-id="korry.one"] .cap')
   const cap = await tablet.at('[data-id="korry.two"] .cap')
-  await tablet.longPress(cap, { x: cap.x, y: cap.y + 300 })
+  await tablet.longPress(left, { x: left.x, y: left.y + 300 })
   await tablet.longPress(cap)
   await until(() => tablet.commands().length)
   assert.deepEqual(tablet.commands(), [{ id: 'korry.two', op: 'set', value: 'ON' }])
@@ -251,12 +262,23 @@ test('a long press counts when the finger lifts, but not when it has left the bu
 
 test('a finger just beside a key presses it, once', async () => {
   const tablet = await openVariety('Korry', { 'korry.two': 'OFF' })
-  const { x, y } = await tablet.at('[data-id="korry.two"] .cap', 0.5, 1)
   const press = { id: 'korry.two', op: 'set', value: 'ON' }
-  await tablet.page.touchscreen.tap(x, y + 4)
+  const beside = await tablet.at('[data-id="korry.two"]', 0.5, 1)
+  beside.y += 4
+  const onButton = ({ x, y }: typeof beside) => Boolean(document.elementFromPoint(x, y)?.closest('button'))
+  assert.equal(await tablet.page.evaluate(onButton, beside), false)
+  await tablet.page.touchscreen.tap(beside.x, beside.y)
   await until(() => tablet.commands().length)
   await tablet.page.waitForTimeout(100)
   assert.deepEqual(tablet.commands(), [press])
+
+  // Chrome moves only the first finger on the glass to the key. Here the other hand rests on the edge.
+  const edge = await tablet.at('.page[aria-label="Korry"]', 0.98, 0.98)
+  await tablet.point('touchStart', edge, 0)
+  await tablet.point('touchStart', beside, 1)
+  await tablet.point('touchEnd', beside, 1)
+  await until(() => tablet.commands().length > 1, 'the tap of the second finger')
+  await tablet.point('touchEnd', edge, 0)
 
   // While a page still turns, the browser adds its own click and lets nobody prevent it.
   await tablet.page.evaluate(() =>
@@ -268,10 +290,17 @@ test('a finger just beside a key presses it, once', async () => {
       { capture: true },
     ),
   )
-  await tablet.page.touchscreen.tap(x, y + 4)
-  await until(() => tablet.commands().length > 1)
+  await tablet.page.touchscreen.tap(beside.x, beside.y)
+  await until(() => tablet.commands().length > 2)
+
+  // The end of a long page can hide the middle of a key.
+  const cap = tablet.page.locator('[data-id="korry.two"] .cap')
+  await cap.evaluate((el) => (el as HTMLElement).style.setProperty('height', '3000px'))
+  const corner = await tablet.at('[data-id="korry.two"]', 1, 0)
+  await tablet.page.touchscreen.tap(corner.x + 3, corner.y + 100)
+  await until(() => tablet.commands().length > 3, 'the tap beside a key that is cut off')
   await tablet.page.waitForTimeout(100)
-  assert.deepEqual(tablet.commands(), [press, press])
+  assert.deepEqual(tablet.commands(), [press, press, press, press])
   await tablet.close()
 })
 
@@ -301,6 +330,14 @@ test('several fingers operate several controls, and a finger that only rests dis
   await until(() => tablet.commands().length === 4)
   await tablet.page.waitForTimeout(100)
   assert.deepEqual(ids().slice(2), ['korry.one', 'korry.two'], 'one command for each tap, none for the slip')
+
+  await tablet.point('touchStart', one, 0)
+  await tablet.point('touchStart', { x: one.x, y: one.y + 20 }, 1)
+  await tablet.point('touchEnd', one, 0)
+  await tablet.point('touchEnd', one, 1)
+  await until(() => tablet.commands().length > 4)
+  await tablet.page.waitForTimeout(100)
+  assert.deepEqual(ids().slice(4), ['korry.one'], 'two fingers on one key press it once')
   await tablet.close()
 })
 

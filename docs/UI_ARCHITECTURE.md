@@ -29,9 +29,11 @@ contains an aircraft name in logic, and never a simulator variable.
 3. Never use colour alone. Every control also shows its state in words ("ON", "OFF", "AUTO", "FAULT").
 4. A state of `null` is shown as "---" and the control is marked "no data", never as OFF.
 5. Smallest touch target 48 px, normal target 64 px or more. Text on the panel at least 4.5:1 contrast.
-6. A swipe that starts on a control must turn the page and must not operate the control. Tap controls act on `click`,
-   which the browser cancels when a pan starts. Only knobs, levers and hold-to-press buttons claim the gesture
-   (`touch-action: none`).
+6. A swipe that starts on a control must turn the page and must not operate the control. A tap counts when the finger
+   lifts less than 12 px from where it came down, also while other fingers are on the glass. It means the control it
+   touches, or else the nearest one up to 8 px away. A touch on a page that still rolls only stops the page. All this is
+   `clickForEveryFinger()` in `src/ui/app.ts`. A mouse and a keyboard use the browser's own `click`. Only knobs, levers
+   and hold-to-press buttons claim the gesture (`touch-action: none`).
 7. Everything works offline: fonts and icons are bundled.
 8. When the server says anything other than `AIRCRAFT_READY`, or the link is down, controls are `inert`. If a layout is
    already on screen it stays there, dimmed, under a message that says what to do next.

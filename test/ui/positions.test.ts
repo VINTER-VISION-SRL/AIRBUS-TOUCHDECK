@@ -103,7 +103,8 @@ test('a selector names all positions, and each can be tapped', async () => {
 test('the knob of a selector turns by a tap on its side and by a drag, which counts when let go', async () => {
   const tablet = await openVariety('Selector', { 'selector.six': '40', 'selector.steps': 'SLOW' })
   const dial = '[data-id="selector.six"] .dial'
-  await tablet.tap(dial, 0.8)
+  // Inside the dial, but only a few pixels from the name 320.
+  await tablet.tap(dial, 0.95, 0.69)
   assert.deepEqual(await sent(tablet, 1), [['set', '80']])
   tablet.state({ 'selector.six': '80' })
   await tablet.control('selector.six').locator('.word', { hasText: '80' }).waitFor()
@@ -184,6 +185,10 @@ test('a selector with many positions is a list with a key on each side', async (
   const tablet = await openVariety('Selector', { 'selector.list': 'PPOS' })
   const select = tablet.page.getByRole('combobox', { name: 'DATA DISPLAY', exact: true })
   assert.equal(await select.inputValue(), 'PPOS')
+  // Close to a key, but on the list.
+  await tablet.tap('[data-id="selector.list"] select', 0.98, 0.5)
+  await tablet.page.locator('select:focus').waitFor()
+  assert.deepEqual(tablet.commands(), [])
   await select.selectOption('BRT')
   assert.deepEqual(await sent(tablet, 1), [['set', 'BRT']])
   assert.equal(await select.inputValue(), 'PPOS', 'the list goes back to what is reported')

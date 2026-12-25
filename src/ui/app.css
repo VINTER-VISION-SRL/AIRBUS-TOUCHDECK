@@ -93,7 +93,8 @@ select {
 :focus {
   outline: none;
 }
-:focus-visible {
+/* For a keyboard. After a tap it waits for the next key. */
+:where(html:not([data-finger])) :focus-visible {
   outline: 3px solid var(--digits);
   outline-offset: 1px;
   z-index: 1;
@@ -614,6 +615,10 @@ legend small {
   border-radius: 50%;
   background: var(--cap);
   translate: -50% -50%;
+}
+/* Without such a rule Chrome gives a finger near the edge of the dial to a name beside it. */
+.dial:active {
+  filter: brightness(1.35);
 }
 .pointer {
   position: absolute;
