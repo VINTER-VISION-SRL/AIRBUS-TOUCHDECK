@@ -1063,7 +1063,7 @@
       "read": "L:INI_GEN_EXT_A_ONLINE",
       "write": "L:INI_GEN_EXT_A_ONLINE",
       "lights": {
-        "AVAIL": "L:INI_GPU_AVAIL",
+        "AVAIL": "L:INI_GPU_AVAIL && L:INI_GEN_EXT_A_ONLINE==0",
         "ON": "L:INI_GEN_EXT_A_ONLINE"
       },
       "confidence": "high",
@@ -1074,7 +1074,7 @@
         "hubhop:A330",
         "hubhop:A350-2020"
       ],
-      "note": "AVAIL means that a ground unit is connected. It stays lit while ON is lit."
+      "note": "AVAIL means that a ground unit is connected."
     },
     {
       "id": "elec.ext_pwr2",
@@ -1089,7 +1089,7 @@
       "read": "L:INI_GEN_EXT_B_ONLINE",
       "write": "L:INI_GEN_EXT_B_ONLINE",
       "lights": {
-        "AVAIL": "L:INI_GPU_AVAIL",
+        "AVAIL": "L:INI_GPU_AVAIL && L:INI_GEN_EXT_B_ONLINE==0",
         "ON": "L:INI_GEN_EXT_B_ONLINE"
       },
       "confidence": "high",
@@ -1100,7 +1100,7 @@
         "hubhop:A330",
         "hubhop:A350-2020"
       ],
-      "note": "AVAIL means that a ground unit is connected. It stays lit while ON is lit."
+      "note": "AVAIL means that a ground unit is connected."
     },
     {
       "id": "elec.gen3",
@@ -3218,20 +3218,14 @@
       "label": "SPD/MACH",
       "type": "rotary",
       "value": {
-        "min": 100,
-        "max": 399,
-        "step": 1,
-        "wrap": false,
-        "unit": "kt",
-        "decimals": 0
+        "step": 1
       },
       "read": "L:INI_AIRSPEED_DIAL",
       "write": {
         "inc": "L:INI_AIRSPEED_DIAL_UP_COMMAND=1",
         "dec": "L:INI_AIRSPEED_DIAL_DN_COMMAND=1",
         "push": "L:INI_FCU_MANAGED_SPEED_BUTTON=1",
-        "pull": "L:INI_FCU_SELECTED_SPEED_BUTTON=1",
-        "set": "L:INI_AIRSPEED_DIAL"
+        "pull": "L:INI_FCU_SELECTED_SPEED_BUTTON=1"
       },
       "confidence": "medium",
       "sources": [
@@ -3416,7 +3410,7 @@
         "hubhop:A320",
         "hubhop:A350-2020"
       ],
-      "note": "Push = managed climb/descent, pull = open. One step is 100 or 1000 ft, as the ring is set."
+      "note": "Push = managed climb or descent, pull = open. The tablet always moves it in steps of 100 ft."
     },
     {
       "id": "fcu.metric_alt",
@@ -3474,7 +3468,6 @@
         "inc": "L:INI_VVI_DIAL_UP_COMMAND=1",
         "dec": "L:INI_VVI_DIAL_DN_COMMAND=1",
         "push": "L:INI_FCU_PUSH_COMMAND=1",
-        "set": "L:INI_VVI_DIAL",
         "pull": "L:INI_FCU_PULL_COMMAND=1"
       },
       "confidence": "medium",
@@ -4930,19 +4923,6 @@
       "note": "Taken over from the A330. It may do nothing here."
     },
     {
-      "id": "atc.key_0",
-      "section": "pedestal",
-      "panel": "ATC/TCAS",
-      "label": "0",
-      "type": "button",
-      "write": "B:AIRLINER_TCAS_ZERO=1",
-      "confidence": "low",
-      "sources": [
-        "hubhop:A330"
-      ],
-      "note": "Taken over from the A330. It may work differently here."
-    },
-    {
       "id": "atc.key_1",
       "section": "pedestal",
       "panel": "ATC/TCAS",
@@ -5027,6 +5007,19 @@
       "label": "7",
       "type": "button",
       "write": "B:AIRLINER_TCAS_7=1",
+      "confidence": "low",
+      "sources": [
+        "hubhop:A330"
+      ],
+      "note": "Taken over from the A330. It may work differently here."
+    },
+    {
+      "id": "atc.key_0",
+      "section": "pedestal",
+      "panel": "ATC/TCAS",
+      "label": "0",
+      "type": "button",
+      "write": "B:AIRLINER_TCAS_ZERO=1",
       "confidence": "low",
       "sources": [
         "hubhop:A330"
