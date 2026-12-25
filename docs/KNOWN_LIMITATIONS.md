@@ -39,6 +39,14 @@ under the wrong name and report it back ([why](AIRCRAFT_INTEGRATION.md#names-and
 **What you can do:** look at the cockpit when it matters, and report the control. The guided check finds such
 controls, because a person watches the cockpit.
 
+## While the simulator is paused, controls may not move
+
+TouchDeck stays connected during a pause. If a control does not move within two seconds, the tablet says "… did not
+move. Is the simulator paused?" and shows the position that the simulator reports. Nobody has checked yet what the
+simulator does with a tap during a pause: it may forget it, or carry it out later.
+
+**What you can do:** do not tap while the simulator is paused. After the pause, look at the cockpit before you tap again.
+
 ## No pictures of the displays
 
 The tablet does not show the PFD, ND, ECAM or MCDU screens. The simulator has no interface that gives them to other

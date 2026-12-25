@@ -56,7 +56,7 @@ A family is left out only when one of its files cannot be understood; the others
   button that was held down, or that a sequence had pressed before a `wait:`, is let go when the same aircraft is ready
   again. The same happens when TouchDeck stops.
 - With every aircraft the session also reads `A:SIM ON GROUND,Bool`. It belongs to no control and no tablet hears of it;
-  the check mode uses it, because it moves controls only on the ground.
+  verify mode uses it, because it moves controls only on the ground.
 
 | State                   | Meaning                                                                                         |
 | ----------------------- | ----------------------------------------------------------------------------------------------- |

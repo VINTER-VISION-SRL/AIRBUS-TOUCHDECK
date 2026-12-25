@@ -16,10 +16,11 @@ mapping.
 ## What nobody has tested yet
 
 - The real simulator. No control of any aircraft has been tried in Microsoft Flight Simulator 2024.
+- A pause of the simulator. What it does with a tap while it is paused is unknown.
 - A Windows PC. Nobody has used the Windows package, `TouchDeck.cmd` or verify mode on a PC, or seen the question of the
   Windows firewall. GitHub Actions is set up to run the automated tests on Windows and to start the package there once.
 - A physical tablet. The tablet page is tested only in Google Chrome on a computer, with simulated touch and in the
-  sizes of five tablets. It has never been opened in Safari.
+  sizes of five tablets. It has never been opened in Safari, and no tablet has gone to sleep with it.
 
 ## Automated tests
 
@@ -45,7 +46,7 @@ soon as it is in the mapping:
 | Can a command for one aircraft reach another one?                           | `test/integration/reliability.test.ts` |
 | Are unsupported controls marked and refused?                                | unit and tablet page tests             |
 | Does a touch move the aircraft, and does the page wait for its answer?      | `test/e2e/variants.test.ts`            |
-| Refused command, lost tablet, restarts, two tablets, unknown aircraft       | `test/e2e/reliability.test.ts`         |
+| Refusals, tablet lost or asleep, restarts, two tablets, unknown aircraft    | `test/e2e/reliability.test.ts`         |
 | Does the program itself start, end, name its problems and run verify mode?  | `test/e2e/program.test.ts`             |
 
 ## Verify mode: test against the real aircraft
