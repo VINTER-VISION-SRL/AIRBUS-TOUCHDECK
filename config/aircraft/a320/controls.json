@@ -12384,8 +12384,8 @@
       "label": "GND SPLRS ARM",
       "type": "toggle",
       "states": {
-        "DISARMED": 0,
-        "ARMED": 1
+        "ARMED": 1,
+        "DISARMED": 0
       },
       "read": "L:INI_SPOILERS_ARMED",
       "write": "L:INI_SPOILERS_ARMED",

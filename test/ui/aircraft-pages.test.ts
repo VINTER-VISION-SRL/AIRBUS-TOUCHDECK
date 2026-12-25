@@ -44,6 +44,17 @@ function faults({ text, target }: { text: number; target: number }): string[] {
   return found
 }
 
+test('ARMED of the ground spoilers stands above DISARMED, because the lever is pulled up', async () => {
+  const one = finished.find(({ key }) => key === 'a320neo')
+  assert(one)
+  const view = describeAircraft(one, false)
+  const tablet = await openTablet()
+  await tablet.ready(view, positionsOf(view))
+  const names = tablet.control('fctl.spoilers_arm').locator('.name')
+  assert.deepEqual(await names.allInnerTexts(), ['ARMED', 'DISARMED'], 'from top to bottom')
+  await tablet.close()
+})
+
 test('the aircraft files can be read, and the finished ones are among them', () => {
   assert.deepEqual(problems, [])
   assert(finished.length > 0)
