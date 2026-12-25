@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { loadAircraft } from '../../src/core/aircraft.ts'
 import type { RawControl } from '../../src/core/mapping.ts'
+import { kindOf } from '../../src/core/verify.ts'
 
 // Rules for every aircraft in config/aircraft. A new aircraft is checked as soon as its folder is there.
 const dir = join(import.meta.dirname, '../../config/aircraft')
@@ -69,6 +70,18 @@ test('the files hold no link, no path of a computer and no words of a preset', (
 test('what works names its source, what does not or may not work says why', () => {
   assert.deepEqual(ids(controls.filter((c) => works(c) && !c.sources?.length)), [])
   assert.deepEqual(ids(controls.filter((c) => (!works(c) || c.confidence === 'low') && !c.note)), [])
+})
+
+test('the guided check leaves alone what sounds risky, whatever ids an aircraft uses', () => {
+  const risky =
+    /\b(fire|evac)|\/ .*\b(l\/g|gear|park(ing)? br(ake|k)|chocks?|push ?back|eng(ine)?\b.*\bmaster|fuel control|cut ?off|thr(ust)? lever|throttles?|reversers?|idg|drive|jettison|ditching|rat|agent)\b/i
+  const names = aircraft.flatMap(({ key, controls }) =>
+    [...controls.values()]
+      .filter((control) => ['move', 'press'].includes(kindOf(control)))
+      .map(({ def }) => `${key} ${def.id}: ${def.panel} / ${def.label}`),
+  )
+  const touched = names.filter((name) => risky.test(name))
+  assert.deepEqual(touched, [], 'say in the "risk" of such a control why the check must not touch it')
 })
 
 test('what can end a flight or cannot be undone is under a guard', () => {

@@ -34,7 +34,8 @@ test('describes a control without exposing simulator names', () => {
 })
 
 test('reports an unknown state until the simulator has sent a value', () => {
-  assert.deepEqual(battery.state(from({})), { value: null, lit: [] })
+  assert.deepEqual(battery.state(from({})), { value: null })
+  assert.deepEqual(battery.state(from({ 'L:BAT1': 0 })), { value: 'OFF' }, 'an unknown light is not a dark one')
   assert.deepEqual(battery.state(from({ 'L:BAT1': 1, 'L:BAT1_FAULT': 1 })), { value: 'AUTO', lit: ['FAULT'] })
   assert.deepEqual(battery.state(from({ 'L:BAT1': 0, 'L:BAT1_FAULT': 0 })), { value: 'OFF', lit: ['OFF'] })
   assert.equal(battery.state(from({ 'L:BAT1': 7 })).value, null, 'a raw value outside the map is unknown, not guessed')
@@ -203,7 +204,7 @@ test('a boolean SimVar reads as 0 or 1, also when the simulator reports -1 for y
   assert.deepEqual(c.state(from({ [ref]: -1 })), { value: 'ON', lit: ['ON', 'LIT'] })
   assert.deepEqual(c.state(from({ [ref]: 1 })), { value: 'ON', lit: ['ON', 'LIT'] })
   assert.deepEqual(c.state(from({ [ref]: 0 })), { value: 'OFF', lit: ['OFF'] })
-  assert.deepEqual(c.state(from({})), { value: null, lit: [] })
+  assert.deepEqual(c.state(from({})), { value: null })
 
   const read = (raw: RawControl['read'], unit: string) =>
     make({ id: 'a.b', type: 'display', states: { OFF: 0, ON: 1 }, read: raw }).state(from({ [`A:X,${unit}`]: -1 }))
@@ -248,11 +249,7 @@ test('a condition can ask for several things at once', () => {
   assert.deepEqual(state({ [`${on}`]: 0, [`${available}`]: -1 }), { value: 'OFF', lit: ['AVAIL'] })
   assert.deepEqual(state({ [`${on}`]: 1, [`${available}`]: -1 }), { value: 'ON', lit: ['ON'] })
   assert.deepEqual(state({ [`${on}`]: 0, [`${available}`]: 0 }), { value: 'OFF', lit: [] })
-  assert.deepEqual(
-    state({ [`${available}`]: 1 }),
-    { value: null, lit: [] },
-    'one unknown part leaves all of it unknown',
-  )
+  assert.deepEqual(state({ [`${available}`]: 1 }), { value: null }, 'one unknown part leaves all of it unknown')
 })
 
 test('a condition has no "or", no brackets and no part without a variable', () => {
@@ -286,6 +283,8 @@ test('rejects configuration mistakes with the control id in the message', () => 
   assert.throws(() => make({ id: 'Bad Id', type: 'button' }), /Bad Id/)
   assert.throws(bad({ gaurd: true } as never), /x\.y.*unknown field "gaurd"/)
   assert.throws(bad({ value: { maximum: 5 } as never }), /x\.y.*unknown field "maximum"/)
+  for (const field of ['panel', 'label'])
+    assert.throws(bad({ [field]: undefined }), /x\.y.*panel and label are required/, field)
   assert.throws(bad({ label: 5 as never }), /x\.y.*"label" must be a text/)
   for (const [field, value] of Object.entries({ min: '0', max: null, step: '1', scale: '2', decimals: '1' }))
     assert.throws(bad({ value: { [field]: value } as never }), new RegExp(`x\\.y.*"${field}" must be a number`))
@@ -297,6 +296,48 @@ test('rejects configuration mistakes with the control id in the message', () => 
   assert.throws(() => make({ id: 'x.y', type: 'knob' as never }), /x\.y.*knob/)
   for (const confidence of [undefined, 'certain', 'High'])
     assert.throws(bad({ read: 'L:X', confidence: confidence as never }), /x\.y.*high, medium or low/)
+})
+
+test('refuses what would be ignored in silence, and what the tablet could never send', () => {
+  const bad = (c: Partial<RawControl>) => () => make({ id: 'x.y', type: 'toggle', states: { OFF: 0, ON: 1 }, ...c })
+  const read = 'L:X'
+  // Of two ways to move a control only one can count.
+  for (const [write, both] of [
+    [{ toggle: 'L:T=1', set: 'L:X' }, '"toggle" cannot stand next to "set"'],
+    [{ ON: 'L:X=1', toggle: 'L:T=1' }, '"toggle" cannot stand next to "ON"'],
+    [{ press: 'L:X=1', toggle: 'L:T=1' }, '"toggle" cannot stand next to "press"'],
+    [{ set: 'L:X', ON: 'L:X=1' }, '"set" cannot stand next to "ON"'],
+  ] as [RawWrite, string][])
+    for (const c of [{ write }, { write, read }]) assert.throws(bad(c), new RegExp(`x\\.y: ${both}`), both)
+  const three = { type: 'selector', states: { OFF: 0, AUTO: 1, ON: 2 } } as const
+  for (const c of [three, { ...three, read }])
+    assert.throws(bad({ ...c, write: { toggle: 'L:T=1' } }), /x\.y: "toggle" needs two positions/)
+  const empty: RawWrite[] = [[], ['wait:100'], { ON: [], OFF: 'L:X=0' }, { press: [] }]
+  for (const write of empty)
+    assert.throws(bad({ write }), /x\.y: a list of actions sends nothing/, JSON.stringify(write))
+  assert.throws(bad({ read: { if: 'L:X', then: 1, else: 0, esle: 2 } as never }), /x\.y: unknown field "esle"/)
+
+  // The tablet would show only one of two positions with the same number.
+  assert.throws(bad({ states: { OFF: 0, AUTO: 1, ON: 1 }, read }), /x\.y: two positions have the number 1/)
+  assert.throws(bad({ states: { OFF: 0, ON: '1' as never }, read }), /x\.y: "ON" must be a number/)
+  assert.throws(bad({ value: { min: 5, max: 1 } }), /x\.y: "min" is greater than "max"/)
+  // Without limits a tablet could send every number there is.
+  const number = { type: 'rotary', states: undefined, read } as const
+  for (const value of [{}, { min: 0 }, { max: 9 }])
+    for (const write of [read, { set: read, inc: 'K:UP' }] as RawWrite[])
+      assert.throws(bad({ ...number, value, write }), /x\.y: a number that can be set needs "min" and "max"/)
+  assert.doesNotThrow(bad({ ...number, write: { inc: 'K:UP', dec: 'K:DOWN' } }))
+  for (const risk of ['', true]) assert.throws(bad({ risk: risk as never }), /x\.y: "risk" must be a text/)
+  for (const nameless of ['L:', 'L: ', 'B: .', 'A: ,Bool', 'A: :1,Bool', 'A:FLAPS, '])
+    assert.throws(bad({ read: nameless }), /x\.y: cannot read variable/, nameless)
+
+  // The server refuses a longer id or position from a tablet, so the control would never react.
+  const id = (length: number) => () => make({ id: `x.${'y'.repeat(length - 2)}`, type: 'button', write: 'L:X=1' })
+  const position = (length: number) => bad({ states: { OFF: 0, ['N'.repeat(length)]: 1 }, read })
+  assert.doesNotThrow(id(64))
+  assert.doesNotThrow(position(32))
+  assert.throws(id(65), /x\.y+: the id has more than 64 characters/)
+  assert.throws(position(33), /x\.y: the position "N+" has more than 32 characters/)
 })
 
 test('expands a keyboard template into one button per key', () => {
@@ -336,5 +377,18 @@ test('refuses a keyboard whose keys are a list, because the names would be lost'
   assert.throws(
     () => expandMcdu({ units: { '1': 'L:CDU1_{KEY}=1' }, keys, confidence: 'high' }),
     /^Error: keys must be an object like \{ "DIR"/,
+  )
+})
+
+test('refuses a keyboard with a mistyped field, or with one action for all its keys', () => {
+  const keyboard = {
+    units: { '1': 'L:CDU1_{KEY}=1', '2': 'L:CDU2_{KEY}=1' },
+    keys: { A: 'A' },
+    confidence: 'high',
+  } as const
+  assert.throws(() => expandMcdu({ ...keyboard, nmae: 'KCCU' } as never), /^Error: unknown field "nmae"/)
+  assert.throws(
+    () => expandMcdu({ ...keyboard, units: { ...keyboard.units, '2': 'L:CDU2_KEY=1' } }),
+    /^Error: unit 2 has no \{KEY\}, so all its keys would do the same/,
   )
 })

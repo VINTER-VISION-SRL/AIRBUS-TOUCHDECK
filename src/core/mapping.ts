@@ -11,6 +11,8 @@ import {
   type ControlType,
   type ErrorCode,
   type Keyboard,
+  MAX_ID,
+  MAX_POSITION,
   OPS,
   type Op,
   SECTIONS,
@@ -38,6 +40,8 @@ export interface RawControl {
   label: string
   type: ControlType
   guard?: boolean
+  /** Why the guided check must not touch the control, for example "it stops an engine". */
+  risk?: string
   states?: Record<string, number>
   /** `scale` multiplies the simulator value to get the shown value. */
   value?: ValueSpec & { scale?: number }
@@ -76,9 +80,12 @@ export interface Control {
 
 export class CommandError extends Error {
   code: ErrorCode
-  constructor(code: ErrorCode, message: string) {
-    super(`${code}: ${message}`)
+  /** The message without the code. */
+  text: string
+  constructor(code: ErrorCode, text: string) {
+    super(`${code}: ${text}`)
     this.code = code
+    this.text = text
   }
 }
 
@@ -89,10 +96,10 @@ const same = (a: number, b: number) => Math.abs(a - b) < EPSILON
 function parseRef(text: string): string {
   if (text.startsWith('H:'))
     throw new Error(`"${text}" cannot be used: a program outside the simulator cannot send H: events`)
-  // A name may contain spaces, but not a second variable: "L:A and L:B" is no name.
-  const variable = /^([LB]):(?!.* [A-Z]:)([\w .:-]{1,240})$/.exec(text)
+  // A name may contain spaces, but not only spaces, and no second variable: "L:A and L:B" is no name.
+  const variable = /^([LB]):(?=.*\w)(?!.* [A-Z]:)([\w .:-]{1,240})$/.exec(text)
   if (variable) return `${variable[1]}:${variable[2]?.trim()}`
-  const simvar = /^A:([\w ]{1,240}(?::\d+)?)\s*,\s*([\w ]{1,240})$/.exec(text)
+  const simvar = /^A:\s*(\w[\w ]{0,239}(?::\d+)?)\s*,\s*(\w[\w ]{0,239})$/.exec(text)
   if (simvar) return `A:${simvar[1]?.trim()},${simvar[2]?.trim()}`
   throw new Error(`cannot read variable "${text}"`)
 }
@@ -141,6 +148,7 @@ function condition(text: string, refs: Set<string>): (get: Get) => boolean | und
 function reader(raw: RawRead, refs: Set<string>): (get: Get) => number | undefined {
   if (typeof raw === 'number') return () => raw
   if (typeof raw === 'string') return watch(raw, refs)
+  checkFields(raw, { if: 1, then: 1, else: 1 })
   const test = condition(raw.if, refs)
   const yes = reader(raw.then, refs)
   const no = reader(raw.else, refs)
@@ -169,8 +177,11 @@ function parseStep(text: string, bare: (number | null)[]): Step {
   return { ref, numbers }
 }
 
-const parseSteps = (raw: RawAction, bare: (number | null)[] = []): Step[] =>
-  (Array.isArray(raw) ? raw : [raw]).map((text) => parseStep(text, bare))
+function parseSteps(raw: RawAction, bare: (number | null)[] = []): Step[] {
+  const steps = (Array.isArray(raw) ? raw : [raw]).map((text) => parseStep(text, bare))
+  if (!steps.some((step) => 'ref' in step)) throw new Error('a list of actions sends nothing')
+  return steps
+}
 
 const sendsRequested = (steps: Step[]) => steps.some((s) => 'numbers' in s && s.numbers.includes(null))
 
@@ -204,6 +215,7 @@ const FIELDS: Record<keyof RawControl | 'only', 1> = {
   label: 1,
   type: 1,
   guard: 1,
+  risk: 1,
   states: 1,
   value: 1,
   read: 1,
@@ -224,12 +236,13 @@ const VALUE_FIELDS: Record<keyof NonNullable<RawControl['value']>, 1> = {
   scale: 1,
 }
 
-function checkFields(entry: object, known: object): void {
+export function checkFields<T extends object>(entry: T, known: Record<keyof T, 1>): void {
   for (const field of Object.keys(entry)) if (!Object.hasOwn(known, field)) throw new Error(`unknown field "${field}"`)
 }
 
 function compile(raw: RawControl): Control {
   if (!/^[a-z0-9]+(\.[a-z0-9_]+)+$/.test(raw.id)) throw new Error('the id must look like "elec.bat1"')
+  if (raw.id.length > MAX_ID) throw new Error(`the id has more than ${MAX_ID} characters`)
   checkFields(raw, FIELDS)
   checkFields(raw.value ?? {}, VALUE_FIELDS)
   if (!CONTROL_TYPES.includes(raw.type)) throw new Error(`unknown type "${raw.type}"`)
@@ -237,9 +250,12 @@ function compile(raw: RawControl): Control {
   if (!raw.panel || !raw.label) throw new Error('panel and label are required')
   // The tablet could not draw a control with one of these mistakes, and the whole page would stay empty.
   if (typeof raw.label !== 'string') throw new Error('"label" must be a text')
+  if (raw.risk !== undefined && (typeof raw.risk !== 'string' || !raw.risk))
+    throw new Error('"risk" must be a text, for example "it stops an engine"')
   const { unit, wrap, decimals = 0, ...numbers } = raw.value ?? {}
-  for (const [field, number] of Object.entries({ decimals, ...numbers }))
+  for (const [field, number] of Object.entries({ decimals, ...numbers, ...raw.states }))
     if (typeof number !== 'number') throw new Error(`"${field}" must be a number, without quotes`)
+  if (Number(numbers.min) > Number(numbers.max)) throw new Error('"min" is greater than "max"')
   if (decimals < 0 || decimals > 100) throw new Error('"decimals" must be from 0 to 100')
   if (!CONFIDENCES.includes(raw.confidence)) throw new Error('confidence must be high, medium or low')
   if ((raw.type === 'toggle' || raw.type === 'selector') && !raw.states) throw new Error('states are required')
@@ -252,6 +268,11 @@ function compile(raw: RawControl): Control {
   // JavaScript moves number-like keys to the front, so those lists are put back in raw order.
   if (states?.some(([label]) => /^\d+$/.test(label))) states.sort((a, b) => a[1] - b[1])
   const rawOf = new Map(states)
+  for (const [i, [label, number]] of (states ?? []).entries()) {
+    if (label.length > MAX_POSITION) throw new Error(`the position "${label}" has more than ${MAX_POSITION} characters`)
+    if (states?.slice(0, i).some(([, other]) => same(other, number)))
+      throw new Error(`two positions have the number ${number}`)
+  }
 
   // Writes are split into plain operations and, for `set`, one action list per position.
   const ops = new Map<Op, Step[]>()
@@ -269,8 +290,14 @@ function compile(raw: RawControl): Control {
       else if (rawOf.has(key)) perState.set(key, parseSteps(action, [null]))
       else throw new Error(`write key "${key}" is neither an operation nor a position`)
     }
+    // Only one way to a position can count, and the other one would be ignored in silence.
+    const [position] = perState.keys()
+    const second = position ?? (toggle && ['set', 'press'].find((op) => ops.has(op as Op)))
+    if (second !== undefined && (toggle || ops.has('set')))
+      throw new Error(`"${toggle ? 'toggle' : 'set'}" cannot stand next to "${second}"`)
+    if (toggle && states && states.length !== 2) throw new Error('"toggle" needs two positions')
     // Without a readable state nobody can tell whether a toggle is needed, so it becomes a plain press.
-    if (toggle) ops.set(read && states?.length === 2 ? 'set' : 'press', toggle)
+    if (toggle) ops.set(read && states ? 'set' : 'press', toggle)
     else if (perState.size) ops.set('set', [])
   }
   if (raw.type === 'display' && ops.size) throw new Error('a display cannot be written')
@@ -278,6 +305,9 @@ function compile(raw: RawControl): Control {
     if (sendsRequested(steps) && !(op === 'set' && settable))
       throw new Error(`{VALUE} is the requested position or number, and "${op}" has none here`)
   if (ops.has('release') && !ops.has('press')) throw new Error('"release" needs a "press"')
+  // Without limits a tablet could send every number there is.
+  if (ops.has('set') && !states && (numbers.min === undefined || numbers.max === undefined))
+    throw new Error('a number that can be set needs "min" and "max"')
 
   const { scale = 1, ...value } = raw.value ?? {}
   if (!scale) throw new Error('scale must not be 0')
@@ -308,9 +338,10 @@ function compile(raw: RawControl): Control {
     state(get) {
       const n = read?.(get)
       const position = n === undefined ? null : states ? (states.find(([, r]) => same(r, n))?.[0] ?? null) : shown(n)
-      return lights.length
-        ? { value: position, lit: lights.filter((l) => l.on(get)).map((l) => l.legend) }
-        : { value: position }
+      const on = lights.map((light) => light.on(get))
+      // A light is dark when the simulator says so, not when it has said nothing.
+      if (!on.length || on.includes(undefined)) return { value: position }
+      return { value: position, lit: lights.filter((_, i) => on[i]).map(({ legend }) => legend) }
     },
     plan(op, requested, current) {
       const steps = ops.get(op)
@@ -343,8 +374,11 @@ export function keyboardUnits({ name = 'MCDU', units }: RawMcdu): Keyboard[] {
 
 /** A keyboard is one template and a list of keys, so it does not need one entry per key in the file. */
 export function expandMcdu(mcdu: RawMcdu): RawControl[] {
+  checkFields(mcdu, { name: 1, units: 1, keys: 1, confidence: 1, sources: 1, note: 1 })
   const { units, keys, confidence, sources, note } = mcdu
   if (Array.isArray(keys)) throw new Error('keys must be an object like { "DIR": "DIR" }, not a list')
+  for (const [unit, write] of Object.entries(units))
+    if (!write.includes('{KEY}')) throw new Error(`unit ${unit} has no {KEY}, so all its keys would do the same`)
   return keyboardUnits(mcdu).flatMap(({ panel, unit }) =>
     Object.entries(keys).map(([key, name]) => ({
       id: `mcdu${unit}.${key.toLowerCase()}`,

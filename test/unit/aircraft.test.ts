@@ -248,13 +248,15 @@ test('a mistake in a keyboard leaves out one key, one unit or the keyboard, alwa
     { keys: undefined },
     { units: undefined },
     { units: { '1': null } },
+    { units: { '1': 'L:MCDU1_KEY=1' } },
+    { nmae: 'KCCU' },
   ]) {
     const { ids, problems } = keyboard(change)
     assert.deepEqual(ids['a350-900'], ['elec.x'])
     assert.equal(problems.length, 1)
     assert.match(
       `${problems[0]}`,
-      /^a350\/controls\.json: mcdu: ("name" must be a text|keys must be an object|something in it).*leaves this out\.$/,
+      /^a350\/controls\.json: mcdu: ("name" must be|keys must be|something in|unit 1 has no|unknown field).*leaves this out\.$/,
     )
   }
 })
@@ -309,6 +311,40 @@ test('a file that cannot be understood leaves out the family, and the others sti
     assert.match(problem, /^.* TouchDeck leaves this aircraft out\.$/, 'one line')
     assert.ok(!problem.includes(dir), 'the name of a folder can be the name of a person')
   }
+})
+
+test('what is missing, unknown or too long in the files of an aircraft is a mistake too', (t) => {
+  const [variant, other] = family.variants
+  const [page] = family.pages
+  const good = { controls: [control('elec.x')] }
+  const mistakes: [aircraft: object, line: string, controls?: object][] = [
+    [{ family: undefined }, 'aircraft.json: "family" must be a text, for example "A330"'],
+    [{ family: 350 }, 'aircraft.json: "family" must be a text, for example "A330"'],
+    [{ page: [] }, 'aircraft.json: unknown field "page"'],
+    [{ variants: [variant, { ...other, nmae: 'x' }] }, 'aircraft.json: unknown field "nmae"'],
+    [
+      { variants: [{ ...variant, key: 'x'.repeat(65) }] },
+      `aircraft.json: the key "${'x'.repeat(65)}" has more than 64 characters`,
+    ],
+    [{ pages: [page, { ...page, tilte: 'x' }] }, 'aircraft.json: unknown field "tilte"'],
+    [{ pages: [page, { ...page, section: 'oops' }] }, 'aircraft.json: unknown section "oops"'],
+    [{ pages: [page, { ...page, title: undefined }] }, 'aircraft.json: a page of the section "overhead" has no title'],
+    [{}, 'controls.json: unknown field "mdcu"', { ...good, mdcu: null }],
+  ]
+  const { ids, problems } = load(
+    t,
+    Object.fromEntries(
+      mistakes.flatMap(([aircraft, , controls = good], i) => [
+        [`${i}/aircraft.json`, { ...family, ...aircraft }],
+        [`${i}/controls.json`, controls],
+      ]),
+    ),
+  )
+  assert.deepEqual(ids, {})
+  assert.deepEqual(
+    problems,
+    mistakes.map(([, line], i) => `${i}/${line}. TouchDeck leaves this aircraft out.`),
+  )
 })
 
 test('the keyboard of the demo aircraft has one button per key, named after the key', () => {

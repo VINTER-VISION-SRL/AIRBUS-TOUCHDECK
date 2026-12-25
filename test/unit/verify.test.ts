@@ -71,10 +71,13 @@ function setup(
   bridge.emit('open', 'Test simulator')
   load()
 
+  /** What was finished, also when the run ended early. */
+  const finished: Check[] = []
   /** Runs the check with a fast clock. */
   const run = async (options: VerifyOptions = {}): Promise<Check[]> => {
     let running = true
-    const checks = verify(session, { pauseMs: 0, ...options }).finally(() => {
+    const onCheck = (check: Check) => finished.push(check)
+    const checks = verify(session, { pauseMs: 0, onCheck, ...options }).finally(() => {
       running = false
     })
     checks.catch(() => {}) // the test looks at the error
@@ -86,7 +89,7 @@ function setup(
     assert.equal(session.listenerCount('message'), 0, 'a listener is left')
     return checks
   }
-  return { bridge, session, load, run, sent: bridge.sent }
+  return { bridge, session, load, run, finished, sent: bridge.sent }
 }
 
 /** A knob that only knows steps. */
@@ -168,7 +171,7 @@ test('a control that moves late and then stays there is reported as not put back
 
 test('a number goes one step up, or down from its maximum', async (t) => {
   const spd = { ...hdg, id: 'a.spd', read: 'L:SPD', write: 'L:SPD' }
-  const qnh = { ...hdg, id: 'a.qnh', value: { step: 0.1 }, read: 'L:QNH', write: 'L:QNH' }
+  const qnh = { ...hdg, id: 'a.qnh', value: { min: 0, max: 1, step: 0.1 }, read: 'L:QNH', write: 'L:QNH' }
   const { run, sent } = setup(t, [hdg, spd, qnh], { 'L:HDG': 359, 'L:SPD': 358, 'L:QNH': 0.2 })
   assert.deepEqual(await run(), [
     { id: 'a.hdg', result: 'pass' },
@@ -365,6 +368,7 @@ test('what a wrong variable name would show too cannot be confirmed, but the coc
   const controls = [
     ...[volts, bat, { ...volts, id: 'a.amps', read: 'L:AMPS' }],
     ...[light('a.lit', 'L:LIT'), light('a.dark', 'L:DARK'), light('a.no_power', 'L:DARK == 0')],
+    light('a.unknown', 'L:UNKNOWN'),
   ]
   const { run } = setup(t, controls, { 'L:BAT': 0, 'L:AMPS': 0, 'L:LIT': 1, 'L:DARK': 0 })
   const asked: string[] = []
@@ -383,11 +387,12 @@ test('what a wrong variable name would show too cannot be confirmed, but the coc
     ['a.lit', 'pass', true],
     ['a.dark', 'manual', undefined],
     ['a.no_power', 'manual', undefined],
+    ['a.unknown', 'fail', undefined],
   ])
   assert.deepEqual(asked, ['a.bat', 'a.amps', 'a.lit', 'a.dark', 'a.no_power'])
   const nothing = 'as with a wrong variable name'
   assert.deepEqual(
-    checks.slice(2).map(({ detail }) => detail),
+    checks.slice(2, 6).map(({ detail }) => detail),
     [`0 V, ${nothing}`, 'FAULT lit', `nothing lit, ${nothing}`, `FAULT lit, ${nothing}`],
   )
   assert.deepEqual(results(await run(answer(false))).slice(2), [
@@ -395,6 +400,7 @@ test('what a wrong variable name would show too cannot be confirmed, but the coc
     ['a.lit', 'pass', false],
     ['a.dark', 'manual', false],
     ['a.no_power', 'manual', false],
+    ['a.unknown', 'fail', undefined],
   ])
   assert.deepEqual(results(await run())[2], ['a.amps', 'manual', undefined])
 })
@@ -403,15 +409,17 @@ test('a yes names what always looked as with a wrong variable name', async (t) =
   const lights = { FAULT: 'L:FAULT', OFF: 'L:BAT == 0', AVAIL: 'L:AVAIL', COLD: 'L:TEMP == 0' }
   const start = define('a.start', { type: 'button', states: onOff, read: 'L:START', write: { press: 'K:START' } })
   const never = { ...start, id: 'a.never', read: 'L:NEVER' }
-  const controls = [{ ...bat, lights }, start, never, { ...volts, lights: { LOW: 'L:LOW' } }]
-  const values = { 'L:BAT': 0, 'L:FAULT': 0, 'L:AVAIL': 0, 'L:TEMP': 0, 'L:START': 0, 'L:VOLTS': 28 }
+  const unknown = define('a.unknown', { type: 'button', lights: { ON: 'L:UNKNOWN' }, write: 'K:START' })
+  const controls = [{ ...bat, lights }, start, never, unknown, { ...volts, lights: { LOW: 'L:LOW' } }]
+  const values = { 'L:BAT': 0, 'L:FAULT': 0, 'L:AVAIL': 0, 'L:TEMP': 0, 'L:START': 0, 'L:VOLTS': 28, 'L:LOW': 0 }
   const { run } = setup(t, controls, values, {
     'L:BAT': (value) => ({ 'L:BAT': value, 'L:AVAIL': value }),
     'K:START': () => silent,
   })
   const unproven = (checks: Check[]) => checks.map((check) => check.unproven)
   const proven = controls.map(() => undefined)
-  assert.deepEqual(unproven(await run({ ask: async () => true })), [['FAULT', 'COLD'], ['value'], ['value'], ['LOW']])
+  const named = [['FAULT', 'COLD'], ['value'], ['value'], ['ON'], ['LOW']]
+  assert.deepEqual(unproven(await run({ ask: async () => true })), named)
   assert.deepEqual(unproven(await run({ ask: async () => false })), proven)
   assert.deepEqual(unproven(await run()), proven)
 })
@@ -537,6 +545,8 @@ test('risky and guarded controls are never touched', async (t) => {
     'a.guarded': 'it is under a guard',
     'gear.guarded': 'it belongs to the landing gear',
     'fire.test': 'it is for a fire or an evacuation',
+    'a.fuel_cutoff': 'it stops an engine',
+    'a.guarded_cutoff': 'it stops an engine',
   }
   const controls = [
     { ...bat, id: 'fire.eng1' },
@@ -544,6 +554,9 @@ test('risky and guarded controls are never touched', async (t) => {
     { ...bat, id: 'a.guarded', guard: true },
     { ...bat, id: 'gear.guarded', guard: true },
     { ...button, id: 'fire.test' },
+    // The ids of another cockpit say nothing, so its file does.
+    { ...bat, id: 'a.fuel_cutoff', risk: 'it stops an engine' },
+    { ...bat, id: 'a.guarded_cutoff', risk: 'it stops an engine', guard: true },
     { ...hdg, id: 'eng.mode' },
     { ...hdg, id: 'a.gear' },
   ]
@@ -563,7 +576,7 @@ test('a control is not moved when it could not be put back', async (t) => {
   const start = { ...knob, id: 'a.start', write: { AUTO: 'L:KNOB=1', ON: 'L:KNOB=2' } } // no way back to OFF
   const only = { ...knob, id: 'a.only', write: { OFF: 'L:KNOB=0' } } // no way to leave OFF
   const beyond = { ...hdg, id: 'a.beyond', value: { min: 0, max: 50 } }
-  const fine = { ...hdg, id: 'a.fine', value: { step: 0.01, decimals: 1 } } // the step is too small to be shown
+  const fine = { ...hdg, id: 'a.fine', value: { min: 0, max: 200, step: 0.01, decimals: 1 } } // the step is too small to be shown
   const blind = define('a.blind', { type: 'lever', states: onOff, write: 'L:BLIND' })
   const { run, sent } = setup(t, [start, only, beyond, fine, blind], { 'L:KNOB': 0, 'L:HDG': 100 })
   const stays = (home: string) => `not moved, because TouchDeck cannot move it away from ${home} and back`
@@ -626,27 +639,24 @@ test('what can end the power or the alignment comes last and unsupported control
   ]
   const { run } = setup(t, controls, { 'L:BAT': 0, 'L:HDG': 5, 'L:KNOB': 0 })
   const progress: unknown[] = []
-  const checks = await run({ onCheck: ({ id }, done, total) => progress.push([id, done, total]) })
+  const checks = await run({ onCheck: ({ id }, done) => progress.push([id, done]) })
   assert.deepEqual(
     checks.map(({ id }) => id),
     ['a.knob', 'adirs.ir1', 'elec.bat1', 'elec.x', 'apu.master', 'ground.gpu'],
   )
   assert.deepEqual(progress, [
-    ['a.knob', 1, 6],
-    ['adirs.ir1', 2, 6],
-    ['elec.bat1', 3, 6],
-    ['elec.x', 4, 6],
-    ['apu.master', 5, 6],
-    ['ground.gpu', 6, 6],
+    ['a.knob', 1],
+    ['adirs.ir1', 2],
+    ['elec.bat1', 3],
+    ['elec.x', 4],
+    ['apu.master', 5],
+    ['ground.gpu', 6],
   ])
 })
 
 test('one section can be checked alone', async (t) => {
   const { run, sent } = setup(t, [bat, { ...hdg, section: 'fcu' }, knob], { 'L:BAT': 0, 'L:HDG': 5, 'L:KNOB': 0 })
-  const totals: number[] = []
-  const checks = await run({ section: 'fcu', onCheck: (_, __, total) => totals.push(total) })
-  assert.deepEqual(checks, [{ id: 'a.hdg', result: 'pass' }])
-  assert.deepEqual(totals, [1])
+  assert.deepEqual(await run({ section: 'fcu' }), [{ id: 'a.hdg', result: 'pass' }])
   assert.deepEqual(sent, ['L:HDG=6', 'L:HDG=5'])
 })
 
@@ -791,14 +801,10 @@ test('a switch with a spring can start from a position where it stays', async (t
 })
 
 test('the answer is kept, and a control can be repeated', async (t) => {
-  const { run, sent } = setup(t, [bat, button, hdg], { 'L:BAT': 0, 'L:HDG': 5 })
+  const { run, finished, sent } = setup(t, [bat, button, hdg], { 'L:BAT': 0, 'L:HDG': 5 })
   const answers = ['repeat', false, true, undefined] as const
   const asked: Check[] = []
-  const finished: Check[] = []
-  const checks = await run({
-    ask: async (_, check) => answers[asked.push(check) - 1],
-    onCheck: (check) => finished.push(check),
-  })
+  const checks = await run({ ask: async (_, check) => answers[asked.push(check) - 1] })
   assert.deepEqual(checks, [
     { id: 'a.bat', result: 'pass', seen: false },
     { id: 'a.button', result: 'manual', seen: true },
@@ -909,13 +915,13 @@ test('stopping does not hide a control that is not back', async (t) => {
 })
 
 test('nothing moves in the air, and a take-off ends the run before the next control', async (t) => {
-  const { bridge, run, sent } = setup(t, [bat, hdg], { 'L:BAT': 0, 'L:HDG': 100 })
+  const { bridge, run, finished, sent } = setup(t, [bat, hdg], { 'L:BAT': 0, 'L:HDG': 100 })
   const ground = (value: number) => bridge.emit('values', { 'A:SIM ON GROUND,Bool': value })
   const isStopped = (ids: string[]) => (error: unknown) => {
     assert.ok(error instanceof VerifyStopped)
     assert.equal(error.message, 'The aircraft is in the air.')
     assert.deepEqual(
-      error.checks.map(({ id }) => id),
+      finished.map(({ id }) => id),
       ids,
     )
     return true
@@ -934,7 +940,7 @@ test('nothing moves in the air, and a take-off ends the run before the next cont
 })
 
 test('nothing is sent after the flight has changed', async (t) => {
-  const { bridge, run, load, sent } = setup(t, [hdg, knob, bat], { 'L:HDG': 5, 'L:KNOB': 1, 'L:BAT': 0 })
+  const { bridge, run, finished, load, sent } = setup(t, [hdg, knob, bat], { 'L:HDG': 5, 'L:KNOB': 1, 'L:BAT': 0 })
   bridge.rules['L:KNOB'] = () => {
     queueMicrotask(load) // the same aircraft again, ready at once
     return silent
@@ -942,14 +948,14 @@ test('nothing is sent after the flight has changed', async (t) => {
   await assert.rejects(run(), (error: VerifyStopped) => {
     assert.ok(error instanceof VerifyStopped)
     assert.match(error.message, /flight was restarted/)
-    assert.deepEqual(error.checks, [{ id: 'a.hdg', result: 'pass' }])
+    assert.deepEqual(finished, [{ id: 'a.hdg', result: 'pass' }])
     return true
   })
   assert.deepEqual(sent.slice(2), ['L:KNOB=0'])
 })
 
 test('a lost connection ends the run at once and names the control that was moving', async (t) => {
-  const { bridge, session, run, sent } = setup(t, [hdg, knob, bat], { 'L:HDG': 5, 'L:KNOB': 1, 'L:BAT': 0 })
+  const { bridge, session, run, finished, sent } = setup(t, [hdg, knob, bat], { 'L:HDG': 5, 'L:KNOB': 1, 'L:BAT': 0 })
   bridge.rules['L:KNOB'] = (value) => {
     if (value === 0) return { 'L:KNOB': 0 }
     setTimeout(() => bridge.emit('closed', { wasOpen: true, reason: 'gone' }), 100)
@@ -957,7 +963,7 @@ test('a lost connection ends the run at once and names the control that was movi
   }
   await assert.rejects(run(), (error: VerifyStopped) => {
     assert.equal(error.message, 'The connection to the simulator was lost. P / a.knob may not be back at AUTO.')
-    assert.deepEqual(error.checks, [{ id: 'a.hdg', result: 'pass' }])
+    assert.deepEqual(finished, [{ id: 'a.hdg', result: 'pass' }])
     return true
   })
   assert.deepEqual(sent.slice(2), ['L:KNOB=0', 'L:KNOB=2'])
@@ -966,7 +972,7 @@ test('a lost connection ends the run at once and names the control that was movi
 })
 
 test('a connection that is lost at an end stop ends the run in the same way', async (t) => {
-  const { bridge, run, sent } = setup(t, [bat, crs], { 'L:BAT': 0, 'L:CRS': 1 })
+  const { bridge, run, finished, sent } = setup(t, [bat, crs], { 'L:BAT': 0, 'L:CRS': 1 })
   bridge.rules = {
     'L:CRS_UP': () => silent,
     'L:CRS_DOWN': () => {
@@ -976,7 +982,7 @@ test('a connection that is lost at an end stop ends the run in the same way', as
   }
   await assert.rejects(run(), (error: VerifyStopped) => {
     assert.ok(error instanceof VerifyStopped)
-    assert.deepEqual(error.checks, [{ id: 'a.bat', result: 'pass' }])
+    assert.deepEqual(finished, [{ id: 'a.bat', result: 'pass' }])
     return true
   })
   assert.deepEqual(sent.slice(2), [UP, DOWN])

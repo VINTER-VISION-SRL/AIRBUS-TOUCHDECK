@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import type { ControlDef, ControlState, Detected, Op, Section, ServerMessage } from '../shared/protocol.ts'
 import { type Aircraft, loadAircraft } from './aircraft.ts'
 import { CommandError, type Control, type RawControl } from './mapping.ts'
-import type { Session } from './session.ts'
+import { delay, type Session } from './session.ts'
 
 /** Written by `--verify` and read by scripts/matrix.ts to fill the tables in docs/A320.md, A340.md and A350.md. */
 export interface VerifyReport {
@@ -58,20 +58,13 @@ export interface VerifyOptions {
     jumpsBack?: string,
     shown?: string,
   ) => Promise<boolean | 'repeat' | undefined>
-  onCheck?: (check: Check, done: number, total: number) => void
+  onCheck?: (check: Check, done: number) => void
   signal?: AbortSignal
   pauseMs?: number
 }
 
 /** The run ended early because the connection or the aircraft is gone, or because it is in the air. */
-export class VerifyStopped extends Error {
-  /** Everything that was finished before. */
-  checks: Check[]
-  constructor(message: string, checks: Check[]) {
-    super(message)
-    this.checks = checks
-  }
-}
+export class VerifyStopped extends Error {}
 
 /** Changes with everything that a control reads or sends. A new label, note or source changes nothing. */
 export const fingerprint = ({ type, read, write, states, value, lights }: RawControl): string =>
@@ -96,6 +89,7 @@ export const NOT_PUT_BACK = 'NOT PUT BACK'
 /**
  * A person has to check these: they can move the aircraft, ruin the flight or cannot be undone. The buttons that
  * disconnect the autopilot and the autothrust are not among them: in a parked aircraft they only make a sound.
+ * The ids are those of the Airbus aircraft. What another cockpit has besides says it in its file, with `risk`.
  */
 const NEVER: [ids: RegExp, why: string][] = [
   [/^(fire|evac|cargo\..*(agent|disch))/, 'it is for a fire or an evacuation'],
@@ -143,13 +137,14 @@ type Position = ControlState['value']
 export type Kind = 'skip' | 'hand' | 'read' | 'press' | 'move'
 
 /** Why the check never touches a control. Undefined when it may. */
-const dangerOf = ({ id, guard }: ControlDef) =>
-  NEVER.find(([ids]) => ids.test(id))?.[1] ?? (guard ? 'it is under a guard' : undefined)
+const dangerOf = ({ raw: { id, risk, guard } }: Control) =>
+  risk ?? NEVER.find(([ids]) => ids.test(id))?.[1] ?? (guard ? 'it is under a guard' : undefined)
 
-export function kindOf({ def, readable }: Control): Kind {
+export function kindOf(control: Control): Kind {
+  const { def, readable } = control
   const { ops } = def
   if (!ops.length) return 'read'
-  if (dangerOf(def)) return 'skip'
+  if (dangerOf(control)) return 'skip'
   if (readable && (ops.includes('set') || (ops.includes('inc') && ops.includes('dec')))) return 'move'
   return ops.includes('set') ? 'hand' : 'press'
 }
@@ -172,13 +167,10 @@ export function readyAircraft(session: Session) {
   return aircraft && { aircraft, epoch: loaded.epoch, states: known.values, simulator, detected }
 }
 
-// Looked up on each call so tests can replace the global timer.
-const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
-
-const reason = (error: unknown) =>
-  error instanceof CommandError && error.code === 'NO_RESPONSE'
-    ? NO_ANSWER
-    : (error as Error).message.replace(/^[A-Z_]+: /, '')
+function reason(error: unknown): string {
+  if (!(error instanceof CommandError)) return (error as Error).message
+  return error.code === 'NO_RESPONSE' ? NO_ANSWER : error.text
+}
 
 /** What a person reads on the control, for example `28.1 V` or `AUTO (FAULT lit)`. */
 function describe({ value: spec }: ControlDef, { value, lit }: ControlState): string {
@@ -193,7 +185,7 @@ const blankOf = ({ state }: Control): ControlState => state(() => 0)
 /** What always looked as it would with a wrong variable name, so a person cannot confirm it. */
 function unprovenIn(control: Control, shown: ControlState[]): string[] {
   const blank = blankOf(control)
-  const same = (light: string) => shown.every(({ lit }) => lit?.includes(light) === blank.lit?.includes(light))
+  const same = (light: string) => shown.every(({ lit }) => !lit || lit.includes(light) === blank.lit?.includes(light))
   return [
     ...(control.readable && shown.every(({ value }) => value === null || value === blank.value) ? ['value'] : []),
     ...(control.def.lights ?? []).filter(same),
@@ -250,7 +242,7 @@ export async function verify(
   function look(control: Control): Finding {
     const { def, readable } = control
     const now = state(def.id)
-    if (readable && now.value === null) return { result: 'fail', detail: NO_VALUE }
+    if ((readable && now.value === null) || (def.lights && !now.lit)) return { result: 'fail', detail: NO_VALUE }
     const shown = describe(def, now)
     if (shown !== describe(def, blankOf(control))) return { result: 'pass', detail: shown, shown }
     return { result: 'manual', detail: `${shown}, as with a wrong variable name`, shown }
@@ -394,7 +386,7 @@ export async function verify(
   }
 
   const examiners: Record<Kind, (control: Control, original: Position) => Finding | Promise<Finding>> = {
-    skip: ({ def }) => ({ result: 'skipped', detail: `not touched, because ${dangerOf(def)}` }),
+    skip: (control) => ({ result: 'skipped', detail: `not touched, because ${dangerOf(control)}` }),
     hand: () => ({
       result: 'skipped',
       detail: 'not moved, because its position cannot be read and so not be put back',
@@ -447,11 +439,11 @@ export async function verify(
       const check = await examine(control)
       if (!check) break
       checks.push(check)
-      onCheck?.(check, checks.length, list.length)
+      onCheck?.(check, checks.length)
     }
   } finally {
     session.off('message', onMessage)
   }
-  if (lost.signal.aborted) throw new VerifyStopped(lost.signal.reason, checks)
+  if (lost.signal.aborted) throw new VerifyStopped(lost.signal.reason)
   return checks
 }

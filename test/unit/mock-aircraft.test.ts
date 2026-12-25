@@ -223,12 +223,17 @@ test('sums of fractions do not make a knob go round too early', (t) => {
   )
 })
 
-test('a number needs no limits, and the variable that it is written to is no command', (t) => {
+test('the variable that a number is written to is no command', (t) => {
   const { run, get } = cockpit(
     t,
-    make('x.free', { type: 'rotary', value: {}, read: 'L:FREE', write: ['K:FREE={VALUE}', 'K:FREE_PUSH=1'] }),
-    make('x.low', { type: 'rotary', value: { min: 5 }, read: 'L:LOW', write: 'K:LOW={VALUE}' }),
-    make('x.high', { type: 'rotary', value: { max: -5 }, read: 'L:HIGH', write: 'L:HIGH_SELECT={VALUE}' }),
+    make('x.free', {
+      type: 'rotary',
+      value: { min: 0, max: 9 },
+      read: 'L:FREE',
+      write: ['K:FREE={VALUE}', 'K:FREE_PUSH=1'],
+    }),
+    make('x.low', { type: 'rotary', value: { min: 5, max: 9 }, read: 'L:LOW', write: 'K:LOW={VALUE}' }),
+    make('x.high', { type: 'rotary', value: { min: -9, max: -5 }, read: 'L:HIGH', write: 'L:HIGH_SELECT={VALUE}' }),
   )
   assert.deepEqual(run('x.free', 'set', 7), [0, 7, 7])
   assert.deepEqual(run('x.low', 'set', 7), [7, 7])

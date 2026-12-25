@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { AircraftView, Detected, Keyboard, Page } from '../shared/protocol.ts'
+import { type AircraftView, type Detected, type Keyboard, MAX_ID, type Page, SECTIONS } from '../shared/protocol.ts'
 import {
   type Control,
+  checkFields,
   compileControl,
   expandMcdu,
   keyboardUnits,
@@ -43,6 +44,9 @@ export interface Aircraft {
   matches(detected: Detected): boolean
 }
 
+/** Notepad may put an invisible byte order mark in front of a file. */
+export const parseJson = (text: string) => JSON.parse(text.replace(/^\uFEFF/, ''))
+
 /**
  * Loads every aircraft family below `dir`. A control with a mistake is left out, and one line says so. A family is left
  * out as a whole when one of its files cannot be understood: exactly one aircraft must match, and that is only safe to
@@ -57,12 +61,12 @@ export function loadAircraft(dir: string): { aircraft: Aircraft[]; problems: str
     let file = ''
     const read = (name: string) => {
       file = `${folder.name}/${name}`
-      // Notepad may put an invisible byte order mark in front.
-      return JSON.parse(readFileSync(join(dir, file), 'utf8').replace(/^\uFEFF/, ''))
+      return parseJson(readFileSync(join(dir, file), 'utf8'))
     }
     try {
       const controls: ControlsFile = read('controls.json')
       if (!Array.isArray(controls.controls)) throw new Error('"controls" must be a list')
+      checkFields(controls, { controls: 1, mcdu: 1 })
       const leaveOut = (mistake: string) =>
         problems.add(`${folder.name}/controls.json: ${mistake}. TouchDeck leaves this out.`)
       const family = buildFamily(read('aircraft.json'), controls, leaveOut)
@@ -87,6 +91,17 @@ export function buildFamily(
     throw new Error(mistake)
   },
 ): Aircraft[] {
+  checkFields(file, { family: 1, variants: 1, pages: 1 })
+  if (typeof file.family !== 'string' || !file.family) throw new Error('"family" must be a text, for example "A330"')
+  for (const page of file.pages) {
+    checkFields(page, { section: 1, title: 1, panels: 1 })
+    if (!SECTIONS.includes(page.section)) throw new Error(`unknown section "${page.section}"`)
+    if (!page.title) throw new Error(`a page of the section "${page.section}" has no title`)
+  }
+  for (const variant of file.variants) {
+    checkFields(variant, { key: 1, name: 1, match: 1, example: 1 })
+    if (variant.key?.length > MAX_ID) throw new Error(`the key "${variant.key}" has more than ${MAX_ID} characters`)
+  }
   const panels = new Set(file.pages.flatMap((p) => p.panels.map((panel) => `${p.section}/${panel}`)))
   const variants = file.variants.map((v) => v.key)
   let keys: RawControl[] = []
@@ -164,7 +179,6 @@ export function detectAircraft(list: Aircraft[], detected: Detected): Aircraft |
 export const describeAircraft = (a: Aircraft, manual: boolean): AircraftView => ({
   key: a.key,
   name: a.name,
-  family: a.family,
   manual,
   pages: a.pages,
   ...(a.keyboards.length && { keyboards: a.keyboards }),

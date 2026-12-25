@@ -304,7 +304,7 @@ export function aircraftOf(controls: ControlDef[], pages?: PageOfPanels[]): Airc
     const panels = panelsOf(section)
     return panels.length ? [{ section, title: section, panels }] : []
   })
-  return { key: 'made-up', name: 'Made-up 100', family: 'made-up', manual: false, pages: pages ?? own, controls }
+  return { key: 'made-up', name: 'Made-up 100', manual: false, pages: pages ?? own, controls }
 }
 
 /** A plausible position for every control that reports one. */

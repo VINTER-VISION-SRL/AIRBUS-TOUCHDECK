@@ -2,7 +2,7 @@
  * Contract between the TouchDeck server and the tablet UI.
  *
  * The UI only knows controls, states and operations. Simulator variable names never
- * cross this boundary, except as text in the debug log.
+ * cross this boundary, except as text in the debug log and in error messages.
  */
 
 export const PROTOCOL_VERSION = 1
@@ -39,6 +39,10 @@ export type Confidence = (typeof CONFIDENCES)[number]
 export const OPS = ['set', 'press', 'release', 'inc', 'dec', 'push', 'pull'] as const
 export type Op = (typeof OPS)[number]
 
+/** Characters that a tablet can send back: the id of a control or an aircraft, and the name of a position. */
+export const MAX_ID = 64
+export const MAX_POSITION = 32
+
 export interface ValueSpec {
   min?: number
   max?: number
@@ -69,7 +73,7 @@ export interface ControlDef {
 /** `value` is a position label, a number, or null while the simulator has not reported it. */
 export interface ControlState {
   value: string | number | null
-  /** Legends that are lit now. */
+  /** Legends that are lit now. Missing until the simulator has reported everything that the lights depend on. */
   lit?: string[]
 }
 
@@ -95,7 +99,6 @@ export interface AircraftView {
   key: string
   /** Shown to the user, for example `A350-900`. */
   name: string
-  family: string
   /** True when the user picked the aircraft by hand. */
   manual: boolean
   pages: Page[]

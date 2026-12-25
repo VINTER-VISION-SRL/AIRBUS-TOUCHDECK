@@ -48,8 +48,8 @@ type Status = Extract<ServerMessage, { type: 'status' }>
 const BEFORE_PACKAGES =
   /^(.*[\\/])?(?=(community|official|streamedpackages)\d*[\\/].*simobjects[\\/])|^(.*[\\/])?(?=simobjects[\\/])|^.*[\\/]/i
 
-// Looked up on each call so tests can replace the global timer.
-const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+/** The timer is looked up on each call, so that tests can replace the global one. */
+export const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 const isAt = ({ def }: Control, actual: string | number | null | undefined, wanted: string | number) =>
   typeof actual === 'number' && typeof wanted === 'number'
@@ -68,7 +68,10 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
   #detected: Detected | null = null
   #active: Aircraft | null = null
   #manual = false
-  /** Changes with every aircraft load, so a command can never reach an aircraft it was not meant for. */
+  /**
+   * Changes with every aircraft load that the bridge reports, so a command for the aircraft before is refused. The
+   * bridge learns of a load from the simulator, or a few seconds later when it asks.
+   */
   #epoch = 0
   #raw = new Map<string, number>()
   #users = new Map<string, Control[]>()
@@ -114,6 +117,11 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
   /** False too when the simulator does not say where the aircraft is. */
   get inTheAir(): boolean {
     return this.#raw.get(ON_GROUND) === 0
+  }
+
+  /** True for a button of the loaded aircraft that stays down until it is let go of. */
+  canBeHeld(id: string): boolean {
+    return this.#active?.controls.get(id)?.def.ops.includes('release') ?? false
   }
 
   /** Everything a tablet needs after it connects. */
