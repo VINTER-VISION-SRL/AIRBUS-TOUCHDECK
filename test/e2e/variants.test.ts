@@ -1,0 +1,195 @@
+/** Every aircraft in config/aircraft, from the finger on the tablet to the simulated aircraft and back. */
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { isDeepStrictEqual } from 'node:util'
+import type { Locator } from 'playwright-core'
+import type { Op } from '../../src/shared/protocol.ts'
+import { until, useBrowser } from '../ui/harness.ts'
+import {
+  aircraft,
+  type Control,
+  nameOf,
+  openTablet,
+  reports,
+  startLine,
+  startServer,
+  startSimulator,
+  type Tablet,
+  writesOf,
+} from './harness.ts'
+
+useBrowser()
+
+interface Kind {
+  fits(control: Control): unknown
+  /** What a person does with it. `now` is its position. */
+  touch(tablet: Tablet, el: Locator, control: Control, now: string | number | null): Promise<unknown>
+}
+
+const count = ({ def }: Control) => def.states?.length ?? 0
+const onlyLight = ({ def, readable }: Control) =>
+  !readable && !def.guard && !def.ops.includes('release') && def.ops.includes('press') && def.lights?.includes('ON')
+const another = ({ def }: Control, now: unknown) => def.states?.find((state) => state !== now) ?? ''
+const turnUp: Kind['touch'] = (tablet, el) => tablet.tap(el.locator('.knob'), 0.5, 0.25)
+const toName: Kind['touch'] = (tablet, el, control, now) =>
+  tablet.tap(el.getByRole('radio', { name: another(control, now), exact: true }))
+
+/** The kinds of controls that show what they do. The first control that fits is taken, whatever its name is. */
+const KINDS: Record<string, Kind> = {
+  button: { fits: onlyLight, touch: (tablet, el) => tablet.tap(el) },
+  korry: { fits: (control) => reports(control, 'korry'), touch: (tablet, el) => tablet.tap(el) },
+  toggle: { fits: (control) => reports(control, 'toggle'), touch: (tablet, el) => tablet.tap(el.locator('.bat')) },
+  // The page draws a selector as a switch, as a knob or as a list. That depends on the number of positions.
+  selector: { fits: (control) => reports(control, 'selector') && count(control) <= 3, touch: toName },
+  'round selector': {
+    fits: (control) => reports(control, 'selector') && count(control) > 3 && count(control) <= 7,
+    touch: toName,
+  },
+  'long selector': {
+    fits: (control) => reports(control, 'selector') && count(control) > 7,
+    touch: (tablet, el, { def }, now) =>
+      tablet.tap(el.getByRole('button', { name: now === def.states?.at(-1) ? /^Previous/ : /^Next/ })),
+  },
+  rotary: { fits: (control) => reports(control, 'rotary') && control.def.ops.includes('inc'), touch: turnUp },
+  number: { fits: (control) => reports(control, 'rotary') && !control.def.ops.includes('inc'), touch: turnUp },
+  lever: {
+    fits: (control) => reports(control, 'lever') && count(control),
+    touch: (tablet, el, control, now) => {
+      const place = control.def.states?.indexOf(another(control, now)) ?? 0
+      return tablet.tap(el.locator('.slot'), 0.5, (place + 0.5) / count(control))
+    },
+  },
+  slider: {
+    fits: (control) => reports(control, 'lever') && !count(control),
+    touch: (tablet, el) => tablet.tap(el.locator('.slot'), 0.5, 0.1),
+  },
+  guarded: {
+    fits: ({ def }) => def.guard && def.type === 'korry' && def.capability === 'READ_WRITE',
+    async touch(tablet, el) {
+      await tablet.tap(tablet.page.locator('.guard', { has: el }).locator('.cover'))
+      await tablet.tap(el)
+    },
+  },
+}
+
+for (const one of aircraft) {
+  const controls = [...one.controls.values()]
+  const kinds = Object.entries(KINDS).flatMap(([kind, { fits, touch }]) => {
+    const control = controls.find(fits)
+    return control ? [{ kind, control, touch }] : []
+  })
+
+  test(`${one.name}: the page follows the connection and shows the whole aircraft`, async (t) => {
+    const early = await startSimulator(t)
+    await early.stop()
+    const tablet = await openTablet(t, await startServer(t, early))
+    await tablet.says('NO SIMULATOR')
+    const simulator = await startSimulator(t, early)
+    await tablet.says('CONNECTED')
+    simulator.load(one.key)
+    await tablet.says('READY')
+
+    assert.deepEqual(await tablet.words(), ['CONNECTING', 'NO SIMULATOR', 'CONNECTED', 'LOADING', 'READY'])
+    assert.equal(await tablet.page.locator('.aircraft .name').textContent(), one.name)
+    await tablet.shows(one, simulator)
+  })
+
+  test(`${one.name}: the tablet and the cockpit`, async (t) => {
+    const simulator = await startSimulator(t)
+    simulator.load(one.key)
+    const line = await startLine(t, simulator)
+    const tablet = await openTablet(t, await startServer(t, line))
+    await tablet.says('READY')
+
+    await t.test('a touch moves every kind of control, and the tablet waits for the report', async () => {
+      const types = (some: Control[]) => [...new Set(some.map(({ def }) => def.type))].sort()
+      assert.deepEqual(types(kinds.map(({ control }) => control)), types(controls.filter(({ def }) => def.ops.length)))
+      for (const { kind, control, touch } of kinds) {
+        const el = await tablet.find(control)
+        const before = control.state(simulator.get)
+        const shown = nameOf(control, simulator.get)
+        line.hold()
+        await touch(tablet, el, control, before.value)
+        await until(() => !isDeepStrictEqual(control.state(simulator.get), before), `the ${kind} in the aircraft`)
+        assert.equal(await el.getAttribute('aria-label'), shown, `the ${kind} before the report`)
+        line.letGo()
+        await tablet.follows(control, simulator)
+      }
+    })
+
+    await t.test('the tablet shows within a second what moves in the cockpit', async () => {
+      const displays = controls.filter(({ def }) => def.type === 'display')
+      const all = [
+        ...kinds.map(({ control }) => control),
+        displays.find(({ def }) => def.states),
+        displays.find(({ def }) => def.value),
+        displays.find(({ def }) => def.lights),
+      ]
+      for (const control of all) {
+        if (!control) continue
+        const shown = nameOf(control, simulator.get)
+        const { id, states, value: { min = 0, max = min + 10 } = {} } = control.def
+        const { value: now } = control.state(simulator.get)
+        if (control.readable) simulator.move(id, states ? another(control, now) : now === max ? min : max)
+        else for (const ref of control.refs) simulator.set(ref, Number(!simulator.get(ref)))
+        assert.notEqual(nameOf(control, simulator.get), shown, `${id} has not moved`)
+        await tablet.follows(control, simulator, 1_000)
+      }
+    })
+
+    await t.test('a key that only has a light goes on, and off with the next press', async () => {
+      const keys = new Map(controls.filter(onlyLight).map((key) => [key.def.section, key]))
+      for (const key of keys.values()) {
+        const el = await tablet.find(key)
+        const isOn = () => key.state(simulator.get).lit?.includes('ON')
+        const was = isOn()
+        for (const on of [!was, was]) {
+          await tablet.tap(el)
+          await until(() => isOn() === on, `${key.def.id} ${on ? 'on' : 'off'}`)
+          await tablet.follows(key, simulator)
+        }
+      }
+    })
+
+    await t.test('a light with two conditions is on only while both are true', async () => {
+      for (const control of controls)
+        for (const [legend, condition] of Object.entries(control.raw.lights ?? {})) {
+          const parts = condition.split('&&').map((part) => part.trim().split('=='))
+          if (parts.length < 2) continue
+          const shows = async (lit: boolean) => {
+            assert.equal(control.state(simulator.get).lit?.includes(legend), lit, `${control.def.id} ${legend}`)
+            await tablet.follows(control, simulator)
+          }
+          for (const [ref = '', wanted = 1] of parts) simulator.set(ref, Number(wanted))
+          await shows(true)
+          for (const [ref = '', wanted = 1] of parts) {
+            simulator.set(ref, Number(!Number(wanted)))
+            await shows(false)
+            simulator.set(ref, Number(wanted))
+            await shows(true)
+          }
+        }
+    })
+
+    await t.test('keys of the keyboard and keys that are held reach the aircraft', async () => {
+      const arrives = async (control: Control, op: Op) => {
+        const wanted = writesOf(control, op)
+        await until(() => simulator.writes.length >= wanted.length, `"${op}" in the aircraft`)
+        assert.deepEqual(simulator.writes.splice(0), wanted)
+      }
+      const panels = one.keyboards.map(({ panel }) => panel)
+      const key = controls.find(
+        ({ def: { panel, ops } }) => panels.includes(panel) && isDeepStrictEqual(ops, ['press']),
+      )
+      const held = controls.find(({ def }) => def.ops.includes('release') && !def.guard)
+      assert.ok(key && held)
+      simulator.writes.length = 0
+      await tablet.tap(await tablet.find(key))
+      await arrives(key, 'press')
+      const lift = await tablet.press(await tablet.find(held))
+      await arrives(held, 'press')
+      await lift()
+      await arrives(held, 'release')
+    })
+  })
+}

@@ -28,13 +28,13 @@ mapping.
 | Unit        | `npm test`         | mapping engine, aircraft detection, session, options, addresses, message validation, verify mode, tables of controls |
 | Integration | `npm test`         | the bridge against the mock simulator, every control of every aircraft in both directions, reconnects, gateway       |
 | Tablet page | `npm run test:ui`  | touch, drag, guards, navigation, every control type, connection states, screen sizes                                 |
-| End to end  | `npm run test:e2e` | a browser operating the whole application, and cockpit changes arriving in the browser                               |
+| End to end  | `npm run test:e2e` | the whole application with every aircraft: a browser as the tablet, the server, the bridge and the mock simulator    |
 
 `npm run check` runs all of them plus lint and type check. GitHub Actions is set up to do the same on Windows
 and Linux, to build the Windows package and to start it once.
 
-The integration tests find the aircraft in `config/aircraft` by themselves. A new control is tested as soon as it is in
-the mapping:
+The integration and end-to-end tests find the aircraft in `config/aircraft` by themselves. A new control is tested as
+soon as it is in the mapping:
 
 | Question                                                                    | Test                                   |
 | --------------------------------------------------------------------------- | -------------------------------------- |
@@ -44,6 +44,9 @@ the mapping:
 | Simulator starts late, crashes, returns; aircraft reloads, changes, unloads | `test/integration/reliability.test.ts` |
 | Can a command for one aircraft reach another one?                           | `test/integration/reliability.test.ts` |
 | Are unsupported controls marked and refused?                                | unit and tablet page tests             |
+| Does a touch move the aircraft, and does the page wait for its answer?      | `test/e2e/variants.test.ts`            |
+| Refused command, lost tablet, restarts, two tablets, unknown aircraft       | `test/e2e/reliability.test.ts`         |
+| Does the program itself start, end, name its problems and run verify mode?  | `test/e2e/program.test.ts`             |
 
 ## Verify mode: test against the real aircraft
 
@@ -60,6 +63,8 @@ two kinds of check:
 Only the answer "yes" makes a control `SIMULATOR VERIFIED`. The simulator may accept a value for a misspelt `L:` name,
 keep it and report it back, so an automatic check cannot notice a wrong name.
 
+- The check waits while the simulator reports that the aircraft is in the air (`SIM ON GROUND`), and it ends before the
+  next control when the aircraft takes off. If the simulator does not report it, the check runs all the same.
 - Never touched: fire and evacuation controls, landing gear, parking brake, pushback, engine masters, manual engine
   start, thrust, ram air turbine (RAT), emergency generator, generator drive disconnect (IDG), fuel jettison, ditching,
   oxygen masks, and everything under a guard. Also not moved, because nobody could put it back: a switch or lever whose
@@ -71,8 +76,8 @@ keep it and report it back, so an automatic check cannot notice a wrong name.
 - A control that does not go back to its old position is marked `NOT PUT BACK` in the report, and TouchDeck names it at
   the end.
 - Ctrl+C or closing the window ends the check; a control that is being moved is put back first. When the connection to
-  the simulator is lost, TouchDeck names the control that may not be back. In both cases it says INCOMPLETE and saves a
-  report with the controls that were checked.
+  the simulator is lost, TouchDeck names the control that may not be back. In these cases and after a take-off it says
+  INCOMPLETE and saves a report with the controls that were checked.
 - The exit code is 1 when the check is incomplete, a control failed or a person answered "no". Otherwise it is 0, also
   when the person cancelled at the start.
 - `--verify --mock` checks the mock aircraft. It tests verify mode itself, nothing else. Its reports start with
@@ -83,8 +88,8 @@ keep it and report it back, so an automatic check cannot notice a wrong name.
 TouchDeck writes `reports/verify-<variant key>-<date>.json` (in the Windows package: `app\reports`). A report becomes
 part of the documentation like this:
 
-1. Read it. `detected.path` can contain a Windows user name. Replace only that name: the rest of the path shows which
-   aircraft it was, and the tables refuse a report without it.
+1. Read it. `detected.path` starts at the folder of the packages, for example `Community`, so that it does not contain a
+   Windows user name. Do not change it: it shows which aircraft it was, and the tables refuse a report without it.
 2. For each control that you checked by hand, add `"seen": true` or `"seen": false` next to its `id`.
 3. To send it in, attach it to an [issue](https://github.com/VINTER-VISION-SRL/AIRBUS-TOUCHDECK/issues). A maintainer
    does the rest.
