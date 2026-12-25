@@ -1,0 +1,165 @@
+{
+  "family": "A320",
+  "variants": [
+    {
+      "key": "a320neo",
+      "name": "A320neo",
+      "match": [
+        {
+          "path": "(?:^|/)microsoft-a320neo/presets/inibuilds/[^/]*(?:a20n|a320)[^/]*(?:/|$)"
+        }
+      ],
+      "example": {
+        "title": "A320neo",
+        "path": "SimObjects\\Airplanes\\microsoft-a320neo\\presets\\inibuilds\\a20n\\config\\aircraft.cfg"
+      }
+    }
+  ],
+  "pages": [
+    {
+      "section": "overhead",
+      "title": "ADIRS",
+      "panels": ["ADIRS", "FLT CTL", "GPWS"]
+    },
+    {
+      "section": "overhead",
+      "title": "Fire, Fuel",
+      "panels": ["FIRE", "HYD", "FUEL"]
+    },
+    {
+      "section": "overhead",
+      "title": "Elec, APU",
+      "panels": ["ELEC", "EMER ELEC", "APU"]
+    },
+    {
+      "section": "overhead",
+      "title": "Air",
+      "panels": ["AIR COND", "CABIN PRESS", "VENT"]
+    },
+    {
+      "section": "overhead",
+      "title": "Ice, Cargo",
+      "panels": ["ANTI ICE", "WIPER", "CARGO", "ENG"]
+    },
+    {
+      "section": "overhead",
+      "title": "Lights",
+      "panels": ["EXT LT", "INT LT", "SIGNS"]
+    },
+    {
+      "section": "overhead",
+      "title": "Calls, Oxygen",
+      "panels": ["CALLS", "EVAC", "RCDR", "OXYGEN", "CABIN", "COCKPIT DOOR", "MAINT"]
+    },
+    {
+      "section": "overhead",
+      "title": "RMP 3",
+      "panels": ["RMP 3", "RMP 3 KEYPAD", "RMP 3 KEYS"]
+    },
+    {
+      "section": "overhead",
+      "title": "Audio 3",
+      "panels": ["ACP 3", "ACP 3 RECEPTION", "ACP 3 VOLUME"]
+    },
+    {
+      "section": "fcu",
+      "title": "FCU",
+      "panels": ["FCU"]
+    },
+    {
+      "section": "efis",
+      "title": "EFIS captain",
+      "panels": ["EFIS CAPT"]
+    },
+    {
+      "section": "efis",
+      "title": "EFIS first officer",
+      "panels": ["EFIS F/O"]
+    },
+    {
+      "section": "pedestal",
+      "title": "Engines",
+      "panels": ["ENG", "PARK BRK", "SWITCHING", "COCKPIT DOOR", "INT LT", "DFDR, AIDS"]
+    },
+    {
+      "section": "pedestal",
+      "title": "WXR, TCAS",
+      "panels": ["WX RADAR", "ATC/TCAS"]
+    },
+    {
+      "section": "pedestal",
+      "title": "VHF, RMP 1",
+      "panels": ["VHF", "RMP 1"]
+    },
+    {
+      "section": "pedestal",
+      "title": "Audio 1",
+      "panels": ["ACP 1", "ACP 1 RECEPTION", "ACP 1 VOLUME"]
+    },
+    {
+      "section": "pedestal",
+      "title": "RMP 2",
+      "panels": ["RMP 2"]
+    },
+    {
+      "section": "pedestal",
+      "title": "Audio 2",
+      "panels": ["ACP 2", "ACP 2 RECEPTION", "ACP 2 VOLUME"]
+    },
+    {
+      "section": "pedestal",
+      "title": "RMP 1 keys",
+      "panels": ["RMP 1 KEYPAD", "RMP 1 KEYS"]
+    },
+    {
+      "section": "pedestal",
+      "title": "RMP 2 keys",
+      "panels": ["RMP 2 KEYPAD", "RMP 2 KEYS"]
+    },
+    {
+      "section": "mcdu",
+      "title": "MCDU captain",
+      "panels": ["MCDU 1"]
+    },
+    {
+      "section": "mcdu",
+      "title": "MCDU first officer",
+      "panels": ["MCDU 2"]
+    },
+    {
+      "section": "ecam",
+      "title": "ECAM",
+      "panels": ["ECAM CP"]
+    },
+    {
+      "section": "displays",
+      "title": "Warnings, ISIS",
+      "panels": ["WARNING", "ISIS", "PFD", "CLOCK", "DDRMI", "PFD/ND XFR", "LOUDSPEAKER", "CONSOLE"]
+    },
+    {
+      "section": "displays",
+      "title": "Engines, Fuel",
+      "panels": ["E/WD", "SD FUEL", "SD APU"]
+    },
+    {
+      "section": "displays",
+      "title": "Systems",
+      "panels": ["SD ELEC", "SD HYD", "SD COND", "SD PRESS"]
+    },
+    {
+      "section": "displays",
+      "title": "Ground",
+      "panels": ["GROUND"]
+    },
+    {
+      "section": "flight",
+      "title": "Gear, Brakes",
+      "panels": ["LDG GEAR", "AUTO BRK", "BRAKES", "TILLER"]
+    },
+    {
+      "section": "flight",
+      "title": "Flight controls",
+      "panels": ["SPEED BRAKE", "FLAPS", "THRUST LEVERS", "TRIM", "SIDESTICK"]
+    }
+  ]
+}
