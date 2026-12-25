@@ -39,10 +39,11 @@ names, and which number stands for which position. The mapping format, the defin
 - Lists of variables that iniBuilds published for the A340-300 and the A350.
 - The documentation of the simulator, for variables and events that every aircraft can have.
 - Air Manager panels for the A350. Their author published them without a licence, so no code was taken from them.
-- Any2GSX, which is under MIT, for the A340-300, and Taxi Cam, which is under GPL-3.0, for two controls of the A350.
-- YourControls, which is under GPL-3.0. For about 370 controls of the A320neo its file is the only source of the name.
-  123 of them rest on a part of that file that looks shared by all iniBuilds aircraft, so these names are the least
-  certain. No definitions, text or code were taken from it.
+- Any2GSX, which is under MIT, for the A340-300 and two controls of the A320neo, and Taxi Cam, which is under GPL-3.0,
+  for two controls of the A350.
+- YourControls, which is under GPL-3.0. For 334 controls of the A320neo its file is the only source of the name. 96 of
+  them rest on a part of that file that looks shared by all iniBuilds aircraft, so these names are the least certain. No
+  definitions, text or code were taken from it.
 
 No file of any aircraft was opened, extracted or copied.
 
