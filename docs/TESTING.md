@@ -17,8 +17,8 @@ mapping.
 
 - The real simulator. No control of any aircraft has been tried in Microsoft Flight Simulator 2024.
 - A pause of the simulator. What it does with a tap while it is paused is unknown.
-- A Windows PC. Nobody has used the Windows package, `TouchDeck.cmd` or verify mode on a PC, or seen the question of the
-  Windows firewall. GitHub Actions is set up to run the automated tests on Windows and to start the package there once.
+- A Windows PC with the simulator. The automated tests and the Windows package have run on GitHub's Windows machines, but
+  nobody has used `TouchDeck.cmd` or verify mode on a PC of their own, or seen the question of the Windows firewall.
 - A physical tablet. The tablet page is tested only in Google Chrome on a computer, with simulated touch and in the
   sizes of five tablets. It has never been opened in Safari, and no tablet has gone to sleep with it.
 
@@ -68,8 +68,9 @@ keep it and report it back, so an automatic check cannot notice a wrong name.
   next control when the aircraft takes off. If the simulator does not report it, the check runs all the same.
 - Never touched: fire and evacuation controls, landing gear, parking brake, pushback, engine masters, manual engine
   start, thrust, ram air turbine (RAT), emergency generator, generator drive disconnect (IDG), fuel jettison, ditching,
-  oxygen masks, and everything under a guard. Also not moved, because nobody could put it back: a switch or lever whose
-  position cannot be read. At the end TouchDeck lists all of these controls and explains how to check them by hand.
+  oxygen masks, everything under a guard, and every control that has a `risk` in its file. Also not moved, because
+  nobody could put it back: a switch or lever whose position cannot be read. At the end TouchDeck lists all of these
+  controls and explains how to check them by hand.
 - Buttons and knobs without a readable position are tried only in the guided check.
 - A switch that jumps back by itself has a spring or does not work. The guided check asks which; the automatic check
   leaves it open.

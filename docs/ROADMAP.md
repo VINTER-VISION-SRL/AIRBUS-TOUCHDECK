@@ -4,17 +4,21 @@ What comes next. No dates, no promises. What does not work today is in [KNOWN_LI
 
 ## Next
 
-- **Use TouchDeck for the first time with the real simulator, on a Windows PC and with a physical tablet.** Answer the
+- **Use TouchDeck for the first time with the real simulator and with a physical tablet**, beginning with the A320neo and
+  the [first check](QA.md#first-check). Answer the
   [open questions](AIRCRAFT_INTEGRATION.md#not-yet-checked-in-the-simulator).
-- **Check every control of the A350 again with version 2 of the aircraft.** Version 2.0.0 came out on 18 December 2026,
-  only for Microsoft Flight Simulator 2024, with a rebuilt cockpit and without a published list of variables. Everything
-  TouchDeck knows about the A350 comes from version 1, up to 1.2.8.
-- Run the guided check of [verify mode](TESTING.md#verify-mode-test-against-the-real-aircraft) with all four aircraft,
+- Run the guided check of [verify mode](TESTING.md#verify-mode-test-against-the-real-aircraft) with the A320neo,
   correct wrong names and numbers, and add the reports to `docs/verification`.
 - Find a second source for the controls whose `confidence` is low or medium.
+- Before the first release: decide whether "Airbus" stays in the name of the repository and in the titles of the pages
+  ([Names](LICENSE_DECISION.md#names)), and name the owner of the copyright.
 
 ## Later
 
+- Finish the A340-300, A350-900 and A350-1000. They are parked until the A320neo is checked.
+- **Check every control of the A350 again with version 2 of the aircraft.** Version 2.0.0 came out on 18 December 2026,
+  only for Microsoft Flight Simulator 2024, with a rebuilt cockpit and without a published list of variables. Everything
+  TouchDeck knows about the A350 comes from version 1, up to 1.2.8.
 - Show the text of the A340-300 MCDU, which the aircraft publishes itself.
 - A small optional module inside the simulator, for events that a program outside cannot send. TouchDeck must keep
   working without it.

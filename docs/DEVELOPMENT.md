@@ -92,8 +92,11 @@ every push, in a folder with a space and an umlaut in its name, and to keep the 
 
 ## Release
 
-1. Write the new version into `CHANGELOG.md`, and into `package.json` and `package-lock.json` with
+1. Look for known security faults, because nothing reports them by itself: run `npm audit --omit=dev`, and compare
+   `NODE` in `scripts/package.ts` with the newest Node.js 24 on [nodejs.org](https://nodejs.org/en/blog/release). When
+   Node.js 24 gets a security release, make a new release of TouchDeck too, because the package contains Node.js.
+2. Write the new version into `CHANGELOG.md`, and into `package.json` and `package-lock.json` with
    `npm version 0.2.0 --no-git-tag-version`. Commit all three.
-2. Push a tag with the same version on that commit: `v0.2.0`.
-3. The workflow Release runs all checks and makes a draft with the zip file and its SHA-256. Read it on GitHub and
+3. Push a tag with the same version on that commit: `v0.2.0`.
+4. The workflow Release runs all checks and makes a draft with the zip file and its SHA-256. Read it on GitHub and
    publish it there by hand.

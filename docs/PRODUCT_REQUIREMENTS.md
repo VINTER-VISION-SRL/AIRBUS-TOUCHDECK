@@ -37,6 +37,9 @@ the core.
 R5 has a limit: TouchDeck cannot notice a wrong name by itself, because the simulator may accept a value under a
 misspelt name and report it back. So only a control that a person saw reacting in the real simulator counts as verified.
 
+R4 has a limit too: it rests on the simulator announcing a new aircraft. Without that, TouchDeck notices the change only
+up to about five seconds later.
+
 ## Should
 
 - Tablet joins by scanning a QR code shown on the PC.

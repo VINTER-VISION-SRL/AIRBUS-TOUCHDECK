@@ -6,11 +6,15 @@ TouchDeck is made for a home network, not for the internet.
 
 Everyone on your local network. There is no account and no password, and the connection is not encrypted. Whoever can
 open the page can operate the aircraft in your simulator and read the TouchDeck log, which holds the network addresses
-of the tablets. Do not use TouchDeck on a public network.
+of the tablets. The page also tells the name of this PC and its address in every network it is in. Do not use TouchDeck
+on a public network.
 
 TouchDeck listens on port 8320, or the port you choose, at every network address of the PC. **Do not forward
 or open this port in your router and do not publish it through a tunnel.** The checks below stop web pages, not people:
 an open port gives everyone on the internet the same access as your own tablet.
+
+A VPN or a virtual network, for example Hamachi, ZeroTier or Tailscale, counts as your network too: its other members
+may reach TouchDeck like people at home. If you do not trust all of them, leave that network before you start TouchDeck.
 
 ## What it checks
 

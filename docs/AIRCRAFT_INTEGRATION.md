@@ -163,11 +163,12 @@ better: the A340 and the A380 of iniBuilds both say only `Airbus` [C5].
 
 | Moment                                  | What the simulator does                                                                                                                                           | What TouchDeck does                                                                                                                                               |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Another aircraft is loaded              | The connection stays open (our conclusion). The new path arrives [D20]. The list of input events belongs to the new aircraft [D7]                                 | Refuses commands for the old aircraft and reads everything again                                                                                                  |
+| Another aircraft is loaded              | The connection stays open (our conclusion). The new path arrives [D20]. The list of input events belongs to the new aircraft [D7]                                 | Refuses commands for the old aircraft and reads everything again, at the latest [about five seconds later](#10-what-if-the-simulator-says-nothing)                |
 | Back to the menu                        | Sends flow events such as `BACK_TO_MAIN_MENU` [D21] [D22], since Sim Update 3 [S11]. In an early version a user got neither `Sim` nor `SimStop`, only pause [C17] | Shows no controls after `BACK_TO_MAIN_MENU` and while no aircraft is loaded. Whether that is enough is [still open](#6-which-signal-says-that-the-flight-is-over) |
 | Pause                                   | Reports the kind of pause with `Pause_EX1` [D20]                                                                                                                  | A switch that does not move within two seconds brings a message that asks about pause                                                                             |
 | Simulator is closed                     | Sends a message [D23], then the connection ends (our conclusion)                                                                                                  | Locks the last page, says that the connection was lost and tries again. After ten seconds it removes the page and asks to start the simulator                     |
 | Simulator crashes, or the network fails | Perhaps no message; the connection just ends [C9] [C18]                                                                                                           | The same                                                                                                                                                          |
+| Simulator hangs, or the network is dead | Perhaps nothing at all; the connection stays open (our conclusion)                                                                                                | The same, after about 30 seconds without any answer ([is that long enough?](#10-what-if-the-simulator-says-nothing))                                              |
 
 The simulator can reset local variables, and only a module inside is told about it [D18]. That is one more reason to
 read everything again after a change (our conclusion).
@@ -266,7 +267,8 @@ State of the research in December 2026. The files in `config/aircraft` are what 
 | A340-300 ([A340.md](A340.md))            | `L:`                 | `B:` for about one control in four, `K:` for radios, flight controls and landing gear                      | [C1] [C3] [P2]  |
 | A350-900, A350-1000 ([A350.md](A350.md)) | `L:`                 | `K:` for flight controls, landing gear and radio frequencies, `B:` and `A:` for single controls            | [C1] [C4] [P1]  |
 
-All of them are read through `L:`, and a few standard values through `A:`.
+All of them are read through `L:`, a few standard values through `A:`, and 21 controls of the A340-300 through input
+events (`B:`).
 
 - iniBuilds published lists of variables for the A350 [P1] and the A340 [P2]. For the A320neo we found none, so its
   names rest on community sources only. One of them, the A320neo file of YourControls [C2], mixes the names of all
@@ -278,8 +280,8 @@ All of them are read through `L:`, and a few standard values through `A:`.
 
 ## Not yet checked in the simulator
 
-Nobody has tried these points for TouchDeck. The most important come first; the last one concerns only the A350, but
-all of its controls.
+Nobody has tried these points for TouchDeck. The first ones matter most. Number 9 concerns only the A350, but all of its
+controls.
 
 ### 1. What does each aircraft report about itself?
 
@@ -370,6 +372,18 @@ documentation gives 0 to 16983 [D25], and a user measured −16384 to 16384 [C25
   and name the version in [A350.md](A350.md).
 - **If some are missing or do nothing:** correct them, or leave them out. If many are missing, version 2 needs files of
   its own.
+
+### 10. What if the simulator says nothing?
+
+TouchDeck relies on the simulator to announce every change of aircraft. It also asks every five seconds which aircraft
+is loaded. So without the announcement a command could still reach the new aircraft for up to about five seconds. After
+about 30 seconds without any answer TouchDeck connects again.
+
+- **Do:** change the aircraft several times, in the menu and during a flight. Note whether `AircraftLoaded` arrives each
+  time. Measure the longest time without any answer while a flight loads.
+- **If every change is announced:** nothing to do.
+- **If not:** TouchDeck has to ask more often, or ask before it sends a command.
+- **If the simulator can be silent for 30 seconds:** raise `silence` in `src/bridge/simconnect.ts`.
 
 ## Sources
 
@@ -525,10 +539,10 @@ Read up to 23 December 2026. Names and numbers are facts; no text or code was co
 [P5]: https://forum.inibuilds.com/topic/34090-remote-mcdu-for-ipad-via-browser-for-a340-a350-like-the-fenix-airbus-versions-have/
 [P6]: https://forum.inibuilds.com/topic/30792-inibuilds-a350-airliner-for-microsoft-flight-simulator-2024-2020-v110-released/
 [C1]: https://hubhop.mobiflight.com/presets/
-[C2]: https://github.com/Sequal32/yourcontrols
+[C2]: https://github.com/Sequal32/yourcontrols/blob/4e32af561a82f1f998fbe4b0b0db0efe2642cdf2/definitions/FS2024/aircraft/Microsoft%20%26%20iniBuilds%20-%20Airbus%20A320neo.yaml
 [C3]: https://github.com/Fragtality/Any2GSX-Plugins/tree/a03c2bf5f709bb04c415408ebf3856cff69b4215/dist/plugins
 [C4]: https://github.com/Markolonier/AirManager-iniBuilds-A359-A35K
-[C5]: https://github.com/rthoms334/taxi-cam
+[C5]: https://github.com/rthoms334/taxi-cam/tree/8d965331590cfeb92544a74246decd437bc17c54
 [C6]: https://devsupport.flightsimulator.com/t/11094/1
 [C7]: https://devsupport.flightsimulator.com/t/9041/8
 [C8]: https://forums.flightsimulator.com/t/715324/11

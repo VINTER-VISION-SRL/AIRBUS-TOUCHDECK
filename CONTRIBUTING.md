@@ -2,8 +2,9 @@
 
 Thank you for helping. The most useful contributions right now need a simulator, not code: run `TouchDeck.cmd --verify`
 with a supported aircraft, choose the guided check and attach the report to an issue
-([how](docs/USER_GUIDE.md#check-the-controls-in-the-simulator)). Read the report first: the path of the aircraft in it
-can contain your Windows user name.
+([how](docs/USER_GUIDE.md#check-the-controls-in-the-simulator)). [docs/QA.md](docs/QA.md) lists what to check, from cold
+and dark to landing. Do not change the report: TouchDeck needs the folder of
+the aircraft in it. The part of the folder that can contain your Windows user name is left out.
 
 ## Report a problem
 

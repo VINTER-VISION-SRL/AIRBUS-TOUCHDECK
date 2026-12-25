@@ -27,23 +27,24 @@ Unit tests cover reading, writing and the order of commands. Nothing here has be
 }
 ```
 
-| Field        | Meaning                                                                                                                                                       |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`         | stable name, lower case, `system.control`. Every aircraft uses the same id for the same control                                                               |
-| `section`    | `overhead`, `fcu`, `efis`, `pedestal`, `mcdu`, `ecam`, `displays` or `flight`                                                                                 |
-| `panel`      | panel title. It must appear on a page of the same section in `aircraft.json`                                                                                  |
-| `label`      | text on the control                                                                                                                                           |
-| `type`       | see [Types](#types)                                                                                                                                           |
-| `states`     | position name → raw simulator number, in the order shown. Required for `toggle` and `selector`                                                                |
-| `value`      | number controls: `min`, `max`, `step`, `wrap`, `unit`, `decimals`, `scale`. All but `unit` and `wrap` are numbers without quotes; `decimals` is from 0 to 100 |
-| `read`       | where the position or number comes from                                                                                                                       |
-| `write`      | what to send                                                                                                                                                  |
-| `lights`     | legend → condition, see [Reading](#reading). The legend is lit while the condition holds                                                                      |
-| `guard`      | `true` asks for a lift of the guard before the control works                                                                                                  |
-| `only`       | variants that have this control, for example `["a350-1000"]`. Left out: all                                                                                   |
-| `confidence` | how good the sources are: `high`, `medium` or `low`. Required, see [Confidence](#confidence)                                                                  |
-| `sources`    | where the names come from, in short codes, see [Sources](#sources)                                                                                            |
-| `note`       | anything a pilot or developer must know. Shown in the details panel                                                                                           |
+| Field        | Meaning                                                                                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`         | stable name, lower case, `system.control`. Every aircraft uses the same id for the same control                                                                                                               |
+| `section`    | `overhead`, `fcu`, `efis`, `pedestal`, `mcdu`, `ecam`, `displays` or `flight`                                                                                                                                 |
+| `panel`      | panel title. It must appear on a page of the same section in `aircraft.json`                                                                                                                                  |
+| `label`      | text on the control                                                                                                                                                                                           |
+| `type`       | see [Types](#types)                                                                                                                                                                                           |
+| `states`     | position name → raw simulator number, in the order shown. Required for `toggle` and `selector`                                                                                                                |
+| `value`      | number controls: `min`, `max`, `step`, `wrap`, `unit`, `decimals`, `scale`. All but `unit` and `wrap` are numbers without quotes; `decimals` is from 0 to 100. A number that can be set needs `min` and `max` |
+| `read`       | where the position or number comes from                                                                                                                                                                       |
+| `write`      | what to send                                                                                                                                                                                                  |
+| `lights`     | legend → condition, see [Reading](#reading). The legend is lit while the condition holds                                                                                                                      |
+| `guard`      | `true` asks for a lift of the guard before the control works                                                                                                                                                  |
+| `risk`       | why the check in the simulator must never touch this control, for example `"it stops an engine"`                                                                                                              |
+| `only`       | variants that have this control, for example `["a350-1000"]`. Left out: all                                                                                                                                   |
+| `confidence` | how good the sources are: `high`, `medium` or `low`. Required, see [Confidence](#confidence)                                                                                                                  |
+| `sources`    | where the names come from, in short codes, see [Sources](#sources)                                                                                                                                            |
+| `note`       | anything a pilot or developer must know. Shown in the details panel                                                                                                                                           |
 
 What can be read or operated needs `sources`. A control without `read`, `write` and `lights` needs a `note`, and so does
 one with the confidence `low`. `npm test` checks both.
@@ -85,6 +86,7 @@ is 1 here.
 
 Until the simulator has reported every variable a read needs, the state is `null` and the tablet shows `---`. A number
 that matches no position is also `null`. TouchDeck never fills a gap with a guess.
+The same goes for lights: where a control has only lights, the tablet shows `NO DATA` until they are reported.
 
 ## Writing
 
@@ -112,16 +114,16 @@ too.
 
 `write` takes one action, a list of actions, or an object that names operations or positions:
 
-| `write`                          | Operation on the tablet                                                      |
-| -------------------------------- | ---------------------------------------------------------------------------- |
-| `"L:X"` with `states` or `value` | `set`                                                                        |
-| `"L:X=1"`                        | `press`                                                                      |
-| `{ "set": … }`                   | `set`, for a control that has other operations too                           |
-| `{ "toggle": … }`                | `set`, sent only if the state differs. `press` when the state cannot be read |
-| `{ "inc": …, "dec": … }`         | one step up or down                                                          |
-| `{ "press": …, "release": … }`   | held for as long as the finger stays down. `release` needs a `press`         |
-| `{ "push": …, "pull": … }`       | push and pull of a knob                                                      |
-| `{ "OFF": …, "AUTO": … }`        | `set`, with its own actions per position                                     |
+| `write`                          | Operation on the tablet                                                                              |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `"L:X"` with `states` or `value` | `set`                                                                                                |
+| `"L:X=1"`                        | `press`                                                                                              |
+| `{ "set": … }`                   | `set`, for a control that has other operations too                                                   |
+| `{ "toggle": … }`                | `set`, sent only if the state differs. `press` when the state cannot be read. Only for two positions |
+| `{ "inc": …, "dec": … }`         | one step up or down                                                                                  |
+| `{ "press": …, "release": … }`   | held for as long as the finger stays down. `release` needs a `press`                                 |
+| `{ "push": …, "pull": … }`       | push and pull of a knob                                                                              |
+| `{ "OFF": …, "AUTO": … }`        | `set`, with its own actions per position                                                             |
 
 A simulator event takes whole numbers. This barometer is read and written in sixteenths of a millibar, so 1013 hPa is
 16208 both ways. The `1` after the comma names the altimeter, like the `:1` in `read`:
@@ -142,8 +144,10 @@ list go out without a pause, unless there is a `wait:` between them.
 - A new `set` replaces one that still waits. `inc` and `dec` add up, and only they can be repeated with a `count`.
 - At most five seconds of work can wait for one control, `wait:` included. A command beyond that is refused with
   `NOT_READY`. Two are always accepted: a `release`, and a `set` that replaces a waiting one.
-- When the link breaks, the aircraft changes or TouchDeck stops, a running list or count ends before its next action. It
-  is not continued later, and what was already sent stays as it is.
+- When the link breaks, the aircraft changes or TouchDeck stops, a running list or count ends before its next action.
+  What was already sent stays as it is. Only the rest of a list that was in a `wait:` is still sent, once and without its
+  pauses, because it lets the button go: when the same aircraft is ready again, before another aircraft is chosen by
+  hand, or when TouchDeck stops. It never goes to another aircraft.
 - A button that is down when the link breaks or the aircraft loads again gets its `release` once, as soon as the same
   aircraft is ready. If another aircraft is loaded, the button is forgotten. After a broken link, an aircraft that was
   chosen by hand has to be back within ten seconds, because the choice ends then.
@@ -186,15 +190,15 @@ what was tried is its [status](#status-of-a-control). A control without one of t
 
 `sources` has one short code for each place where the names of the control were found:
 
-| Code                      | Place                                                                                                   |
-| ------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `hubhop:<set>`            | HubHop, the presets of MobiFlight. The set names the aircraft, and sometimes the simulator: `A350-2024` |
-| `yourcontrols:<line>`     | YourControls: the line in its file for the A320neo                                                      |
-| `inibuilds:<list>:<NAME>` | a list of variables that iniBuilds published, and the name in it                                        |
-| `sdk:<NAME>`              | the documentation of the simulator: a variable or an event                                              |
-| `any2gsx:<plugin>:<NAME>` | a plugin of Any2GSX, and the name in it                                                                 |
-| `airmanager:<id>`         | an Air Manager panel, by its id                                                                         |
-| `taxicam:<file>:<line>`   | Taxi Cam: a file of the project, and the line in it                                                     |
+| Code                      | Place                                                                                                                         |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `hubhop:<set>`            | HubHop, the presets of MobiFlight. The set names the aircraft, and sometimes the simulator: `A350-2024`                       |
+| `yourcontrols:<line>`     | YourControls: the line in its file for the A320neo of MSFS 2024, in the version that [C2] in AIRCRAFT_INTEGRATION.md links to |
+| `inibuilds:<list>:<NAME>` | a list of variables that iniBuilds published, and the name in it                                                              |
+| `sdk:<NAME>`              | the documentation of the simulator: a variable or an event                                                                    |
+| `any2gsx:<plugin>:<NAME>` | a plugin of Any2GSX, and the name in it                                                                                       |
+| `airmanager:<id>`         | an Air Manager panel, by its id                                                                                               |
+| `taxicam:<file>:<line>`   | Taxi Cam: a file of the project, and the line in it                                                                           |
 
 What stands behind the codes that occur most:
 
@@ -235,6 +239,9 @@ TouchDeck checks the files when it starts. It never guesses what a mistake was m
 - **A control with a mistake is left out**, and the rest of the aircraft works. One line in the log names the file, the
   control and the reason: `a330/controls.json: elec.bat1: states are required. TouchDeck leaves this out.`
   A field that TouchDeck does not know is a mistake too, and so is a name of more than 240 characters.
+  So are two ways to move one control (`toggle` next to `set`, `press` or a position, or `set` next to a position), a
+  list that sends nothing, two positions with the same number, an id of more than 64 characters and a position of more
+  than 32.
 - **An id that occurs twice is left out altogether**, because nobody can tell which one is right. Two controls may share
   an id only if `only` gives them to different variants.
 - **The whole folder is left out** if one of its two files is missing or is not JSON, or if `aircraft.json` has a

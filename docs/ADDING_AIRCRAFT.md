@@ -38,6 +38,15 @@ exposes its cockpit, not for typing.
 4. **Write the controls** as described in [CONTROL_MODEL.md](CONTROL_MODEL.md). Use the ids that other aircraft already
    use for the same control: `elec.bat1` is battery 1 everywhere. Name the [sources](CONTROL_MODEL.md#sources), and set
    the [confidence](CONTROL_MODEL.md#confidence) by how good they are, not by whether the control works.
+
+   If a control can move the aircraft, stop an engine or cannot be put back, add `risk` with the reason in a few words,
+   for example `"risk": "it stops an engine"`. The guided check of step 9 then leaves it alone. Without `risk` the check
+   leaves alone only what is under a guard, and the risky controls that the first four aircraft have, by their ids (such
+   as `eng.master1`).
+
+   The names for `section` are fixed and come from an Airbus: `overhead`, `fcu`, `efis`, `pedestal`, `mcdu`,
+   `ecam`, `displays` and `flight`. Put the parts of another cockpit where they fit best, for example the autopilot
+   panel of a Boeing under `fcu` and its CDUs under `mcdu`. The titles of pages and panels are free.
 5. **Never guess.** A missing control is better than one that does nothing.
    - Not looked for yet: leave the control out.
    - Looked for, but no name is known: write the control without `read`, `write` and `lights`, with the confidence
@@ -58,7 +67,8 @@ exposes its cockpit, not for typing.
 
 9. **Check it in the simulator** with the guided check of `npm start -- --verify`, and commit the report as described in
    [TESTING.md](TESTING.md#from-a-report-to-the-tables). Only a control that a person saw reacting gets the status
-   SIMULATOR VERIFIED.
+   SIMULATOR VERIFIED. The check moves every other control that can be operated, so make sure first that no risky one is
+   without `risk`.
 
 A different cockpit needs no new screens. The tablet draws the pages, panels and control types that the mapping names. If
 an aircraft has a control that none of the seven types can show, add a type to

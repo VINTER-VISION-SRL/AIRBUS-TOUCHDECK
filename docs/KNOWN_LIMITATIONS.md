@@ -4,9 +4,10 @@ What does not work or may not work in this version, why, and what you can do abo
 
 ## Never used with the real simulator
 
-Nobody has used this version with Microsoft Flight Simulator, on a Windows PC or on a physical tablet. The automated
-tests use the mock simulator, an imitation that is built into TouchDeck. It knows only the names in our own files, so it
-cannot find a wrong one.
+Nobody has used this version with Microsoft Flight Simulator or on a physical tablet. The automated tests and the
+Windows package have run on GitHub's Windows machines, which have no simulator. The automated tests use the mock
+simulator, an imitation that is built into TouchDeck. It knows only the names in our own files, so it cannot find a
+wrong one.
 
 The names of the switches come from public sources: other projects, shared presets and the documentation of the
 simulator. For the A340-300 and the A350 there are also lists that iniBuilds published. For the A320neo no such list was
@@ -47,10 +48,23 @@ simulator does with a tap during a pause: it may forget it, or carry it out late
 
 **What you can do:** do not tap while the simulator is paused. After the pause, look at the cockpit before you tap again.
 
+## A frozen simulator or a new aircraft can be noticed late
+
+If the simulator freezes, the tablet shows the last positions for about half a minute before it says that the connection
+was lost. If loading a flight keeps the simulator silent for that long, the tablet says so too, and connects again by
+itself.
+
+TouchDeck relies on the simulator to say at once that another aircraft is loaded. If it does not, TouchDeck notices the
+change only about five seconds later, and until then a tap can move a switch of the new aircraft. Nobody has checked yet
+what the real simulator does.
+
+**What you can do:** do not tap while an aircraft or a flight is loading.
+
 ## No pictures of the displays
 
 The tablet does not show the PFD, ND, ECAM or MCDU screens. The simulator has no interface that gives them to other
-programs, and TouchDeck does not imitate them.
+programs, and TouchDeck does not imitate them. Only the A340-300 sends out the text of its MCDU; TouchDeck does not use
+it yet.
 
 **What you can do:** keep the displays in view in the simulator.
 
@@ -85,9 +99,9 @@ There is no way around this.
 
 ## Only four aircraft
 
-TouchDeck knows the A320neo that comes with the simulator, and the A340-300, A350-900 and A350-1000 from iniBuilds. An
-Airbus from another maker uses other names. If TouchDeck does not recognise the aircraft, it says so and
-keeps all controls locked.
+TouchDeck knows the A320neo that comes with the simulator, and the A340-300, A350-900 and A350-1000 from iniBuilds. Only
+the A320neo is being finished now. The other three are unfinished, untested and parked. An Airbus from another maker
+uses other names. If TouchDeck does not recognise the aircraft, it says so and keeps all controls locked.
 
 **What you can do:** if this happens with one of these four, choose its layout by hand
 ([USER_GUIDE.md](USER_GUIDE.md#aircraft)). Never do that with another aircraft. Developers can add aircraft
@@ -112,7 +126,8 @@ tablet does sleep, it connects again by itself when you wake it.
 
 One TouchDeck works with one simulator, and all tablets show the same aircraft.
 
-**What you can do:** for a second simulator start TouchDeck on that PC too.
+**What you can do:** for a second simulator start TouchDeck on that PC too. TouchDeck can also use a simulator on another
+PC (`--sim-host`), but that PC must first allow the connection in its file SimConnect.xml.
 
 ## Other programs can move the same switches
 
@@ -122,6 +137,6 @@ Hardware panels and add-ons can use the same switches. The last command wins, an
 
 ## Windows warns at the first start
 
-TouchDeck is not signed, so Windows may say "Windows protected your PC".
+TouchDeck is not signed, so Windows may say "Windows protected your PC", and the browser may warn about the download.
 
 **What you can do:** follow the [user guide](USER_GUIDE.md#start).

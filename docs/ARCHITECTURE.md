@@ -49,12 +49,16 @@ A family is left out only when one of its files cannot be understood; the others
 - One command lane per control. Repeated `set` commands collapse to the latest, `inc`/`dec` counts add up. No more than
   five seconds of work can wait for one control; a command beyond that is refused.
 - Every aircraft load gets a new `epoch`. A command that carries an old epoch is refused with `STALE_AIRCRAFT`, and the
-  rest of a running sequence is dropped, so a command meant for one aircraft can never reach another.
+  rest of a running sequence never goes to another aircraft. This rests on the simulator, which announces the change. If
+  it did not, the bridge would see the new aircraft only when it asks, up to about five seconds later.
 - An aircraft must match exactly one variant. No match, or more than one, gives `AIRCRAFT_UNSUPPORTED`; the user may then
   pick a layout by hand. A recognised aircraft cannot be overridden.
 - A lost link cancels everything that is waiting. The last layout stays on the tablets, disabled, while reconnecting. A
-  button that was held down, or that a sequence had pressed before a `wait:`, is let go when the same aircraft is ready
-  again. The same happens when TouchDeck stops.
+  button that was held down is let go when the same aircraft is ready again. A sequence that was in a `wait:` is not
+  repeated, but what stands after the `wait:` is then sent, once and without pauses, because it lets the button go. The
+  same happens when TouchDeck stops.
+- The link also counts as lost when the simulator has not answered for about 30 seconds, although the connection is
+  still open.
 - With every aircraft the session also reads `A:SIM ON GROUND,Bool`. It belongs to no control and no tablet hears of it;
   verify mode uses it, because it moves controls only on the ground.
 
