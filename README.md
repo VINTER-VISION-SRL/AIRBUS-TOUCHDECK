@@ -105,6 +105,7 @@ aircraft is a folder of data files, without code.
 | How do the parts fit together?      | [ARCHITECTURE.md](docs/ARCHITECTURE.md)                 |
 | How do I set up, build and package? | [DEVELOPMENT.md](docs/DEVELOPMENT.md)                   |
 | What is tested, and how?            | [TESTING.md](docs/TESTING.md)                           |
+| What did the last review find?      | [FINAL_AUDIT.md](docs/FINAL_AUDIT.md)                   |
 | How is a control described?         | [CONTROL_MODEL.md](docs/CONTROL_MODEL.md)               |
 | How do I add an aircraft?           | [ADDING_AIRCRAFT.md](docs/ADDING_AIRCRAFT.md)           |
 | How does the simulator let us in?   | [AIRCRAFT_INTEGRATION.md](docs/AIRCRAFT_INTEGRATION.md) |

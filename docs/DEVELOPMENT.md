@@ -51,7 +51,7 @@ The browser tests use the Google Chrome that is installed on the machine. A pull
 | `src/shared/`        | the messages between tablet and server                   |
 | `test/`              | `unit`, `integration`, `ui`, `e2e`, fixtures             |
 | `scripts/`           | build, packaging, generated documentation                |
-| `docs/verification/` | check reports from the real simulator                    |
+| `docs/verification/` | check reports from the real simulator. None yet          |
 | `reports/`           | new check reports from verify mode. Not in git           |
 
 Read [ARCHITECTURE.md](ARCHITECTURE.md) first, then [CONTROL_MODEL.md](CONTROL_MODEL.md) for the aircraft data and
