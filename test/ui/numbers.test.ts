@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { openVariety } from './aircraft.ts'
-import { type Tablet, until, useBrowser } from './harness.ts'
+import { aircraftOf, control, openTablet, type Tablet, until, useBrowser } from './harness.ts'
 
 useBrowser()
 
@@ -46,6 +46,18 @@ test('a knob shows the reported number, and a drag up asks for more without show
 
   await turn(tablet, 'rotary.set', 5 * 14 + 2)
   await until(() => tablet.commands().at(-1)?.value === 248)
+  await tablet.close()
+})
+
+test('the dot of a managed value is lit only while the simulator reports it', async () => {
+  const tablet = await openTablet()
+  await tablet.ready(aircraftOf([control('spd', { type: 'rotary', value: { step: 1 }, lights: ['DOT'] })]))
+  // Twice without any report about the light, because the dot must not change sides each time.
+  for (const [value, lit] of [[1], [2], [3, ['DOT']], [4, []], [5, ['DOT']], [6]] as [number, string[]?][]) {
+    tablet.state({ spd: { value, ...(lit && { lit }) } })
+    await until(async () => (await digits(tablet, 'spd')) === String(value), `the number ${value}`)
+    assert.equal(await tablet.control('spd').locator('.dot[data-lit]').count(), lit?.length ?? 0, `number ${value}`)
+  }
   await tablet.close()
 })
 

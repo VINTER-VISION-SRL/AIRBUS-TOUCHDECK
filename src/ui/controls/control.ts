@@ -114,7 +114,7 @@ export function readout(def: ControlDef, ...caption: HTMLElement[]) {
       const dashed = state.lit?.includes('DASHES')
       const number = reading(def, state)
       const text = (!dashed && number) || '---'
-      dot.toggleAttribute('data-lit', state.lit?.includes('DOT'))
+      dot.toggleAttribute('data-lit', state.lit?.includes('DOT') ?? false)
       // A number longer than expected moves the neighbours once, not at every change.
       chars = Math.max(chars, text.length)
       el.style.setProperty('--chars', String(chars))
