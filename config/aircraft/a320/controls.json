@@ -958,8 +958,7 @@
       "confidence": "low",
       "sources": [
         "yourcontrols:3383",
-        "hubhop:A300",
-        "inibuilds:A340-LVARs-V1.0:INI_BEACON_LIGHT_SWITCH"
+        "hubhop:A300"
       ],
       "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
     },
@@ -5129,8 +5128,7 @@
       "confidence": "high",
       "sources": [
         "hubhop:A320",
-        "yourcontrols:842",
-        "inibuilds:A340-LVARs-V1.0:INI_MAP_RANGE_CAPT_SWITCH"
+        "yourcontrols:842"
       ]
     },
     {
@@ -5511,8 +5509,7 @@
       "confidence": "low",
       "sources": [
         "yourcontrols:489",
-        "hubhop:A350-2020",
-        "inibuilds:A340-LVARs-V1.0:INI_MAP_RANGE_FO_SWITCH"
+        "hubhop:A350-2020"
       ],
       "note": "The order of the positions is taken over from the captain's side. Check once."
     },
@@ -6584,7 +6581,6 @@
       "confidence": "low",
       "sources": [
         "yourcontrols:699",
-        "inibuilds:A340-LVARs-V1.0:INI_WX_SYS_SWITCH",
         "hubhop:A340",
         "hubhop:A300"
       ],
@@ -6655,6 +6651,8 @@
       "label": "GAIN",
       "type": "rotary",
       "value": {
+        "min": -100,
+        "max": 100,
         "step": 1
       },
       "read": "L:INI_WXR_GAIN",
@@ -6667,7 +6665,7 @@
         "hubhop:A300",
         "inibuilds:A340-LVARs-V1.0:INI_WXR_GAIN"
       ],
-      "note": "Shown as the aircraft reports it. The limits are not known."
+      "note": "Shown as the aircraft reports it. The range is an assumption."
     },
     {
       "id": "wxr.tilt",
