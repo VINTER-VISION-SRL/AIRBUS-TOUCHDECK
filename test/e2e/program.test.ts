@@ -13,6 +13,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'node:fs'
+import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, type TestContext, test } from 'node:test'
@@ -127,6 +128,17 @@ describe('the window leads to the tablet page, and nobody can take the mock for 
     assert.match(program.out, /^TouchDeck \S+ \(Microsoft Flight Simulator\)\n/)
     assert.doesNotMatch(program.out, /mock/i)
   })
+})
+
+test('the advice about a port in use never names that port', async (t) => {
+  // It does not matter if another program already uses the port.
+  const other = createServer()
+    .on('error', () => {})
+    .listen(9000)
+  t.after(() => other.close())
+  const program = start(t, install(t), '--no-open', '--port', '9000', '--mock')
+  assert.deepEqual(await program.ended, [1, null])
+  assert.match(program.err, /port 9000\. .* --port 9001\.\n$/)
 })
 
 test('a second TouchDeck says what to do about the port, and the first one goes on', async (t) => {

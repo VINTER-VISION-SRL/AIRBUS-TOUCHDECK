@@ -96,7 +96,7 @@ async function listen(gateway: Gateway, port: number): Promise<number> {
     return await gateway.listen(port)
   } catch (error) {
     const { code } = error as NodeJS.ErrnoException
-    const other = 'start TouchDeck with another port, for example --port 9000.'
+    const other = `start TouchDeck with another port, for example --port ${port === 9000 ? 9001 : 9000}.`
     if (code === 'EADDRINUSE')
       throw new Error(
         `The port is already in use: TouchDeck is already running, or another program uses port ${port}. Close the other window, or ${other}`,
