@@ -7,6 +7,7 @@ const SECTION_NAMES: Record<Section, [short: string, long: string]> = {
   fcu: ['FCU', 'flight control unit'],
   efis: ['EFIS', 'display control panels'],
   pedestal: ['PED', 'pedestal'],
+  // The aircraft names its keyboard units.
   mcdu: ['MCDU', 'flight management computer'],
   ecam: ['ECAM', 'system display control'],
   displays: ['DISP', 'displays'],
@@ -15,6 +16,8 @@ const SECTION_NAMES: Record<Section, [short: string, long: string]> = {
 
 const SMALLEST_PX = 14
 const LARGEST_PX = 26
+/** How wide a panel may ask to be, in em. It grows to fill its row anyway. */
+const FOLDS = [200, 45, 34, 26, 23, 20, 17]
 
 export type MakeElement = (def: ControlDef) => HTMLElement
 
@@ -66,10 +69,19 @@ export function createPager() {
     if (before !== page?.section || !page) showTabs()
     for (const tab of tabs.querySelectorAll('button')) mark(tab, tab.value === String(index))
     tabs.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
+    showMore()
     if (!page) return
     last = `${page.section}/${page.title}`
     memory.set('page', last)
   }
+
+  /** Arrows at the ends of the row say that there are more tabs. */
+  const showMore = () => {
+    const { scrollLeft, clientWidth, scrollWidth } = tabs
+    tabs.toggleAttribute('data-before', scrollLeft > 1)
+    tabs.toggleAttribute('data-after', scrollLeft + clientWidth < scrollWidth - 1)
+  }
+  tabs.addEventListener('scroll', showMore, { passive: true })
 
   const showTabs = () => {
     const section = pages[current]?.section
@@ -109,6 +121,7 @@ export function createPager() {
     turning = false
   })
   new ResizeObserver(fitAll).observe(pager)
+  new ResizeObserver(showMore).observe(tabs)
   document.fonts.addEventListener('loadingdone', fitAll)
 
   return {
@@ -120,7 +133,9 @@ export function createPager() {
       pages = (view?.pages ?? []).flatMap(({ section, title, panels }) => {
         const filled = panels.flatMap((panel) => {
           const defs = view?.controls.filter((def) => def.section === section && def.panel === panel) ?? []
-          return defs.length ? [fieldset(panel, defs, make)] : []
+          // Only an aircraft without this list is asked by the name of the panel.
+          const keyboard = view?.keyboards?.some((unit) => unit.panel === panel) ?? panel.startsWith('MCDU')
+          return defs.length ? [fieldset(panel, defs, make, keyboard)] : []
         })
         if (!filled.length) return []
         const el = h('section', { class: 'page', 'aria-label': title }, ...filled)
@@ -128,6 +143,11 @@ export function createPager() {
       })
       pager.replaceChildren(...pages.map(({ el }) => el))
       for (const { section, button } of sections) button.disabled = !pages.some((page) => page.section === section)
+      const units = sections.find(({ section }) => section === 'mcdu')?.button
+      const [short, long] = SECTION_NAMES.mcdu
+      const name = view?.keyboards?.[0]?.name ?? short
+      units?.replaceChildren(name)
+      units?.setAttribute('aria-label', `${name}, ${long}`)
       current = -1
       fitAll()
       const page =
@@ -150,8 +170,7 @@ export function createPager() {
   }
 }
 
-function fieldset(title: string, defs: ControlDef[], make: MakeElement): HTMLElement {
-  const keyboard = defs[0]?.section === 'mcdu' && title.startsWith('MCDU')
+function fieldset(title: string, defs: ControlDef[], make: MakeElement, keyboard: boolean): HTMLElement {
   const operated = defs.filter(({ type }) => type !== 'display')
   const silent = operated.filter(({ capability }) => capability === 'WRITE')
   const all = silent.length === operated.length
@@ -193,15 +212,33 @@ function level(page: HTMLElement) {
   }
 }
 
-/** Makes everything on a page as large as the page allows. If the smallest size is too large, the page scrolls. */
+/**
+ * Makes everything on a page as large as the page allows. If the smallest size is too large, the page scrolls.
+ * A wide panel can also fold into more rows, so that others stand beside it. The widths that give the largest text win.
+ */
 function fit(page: HTMLElement) {
+  const panels = [...page.children] as HTMLElement[]
+  page.removeAttribute('data-scrolls')
+  page.style.fontSize = `${SMALLEST_PX}px`
+  for (const panel of panels) panel.style.flex = '0 0 max-content'
+  const widths = panels.map((panel) => Math.ceil(panel.offsetWidth) / SMALLEST_PX)
+  const fold = (width: number) => {
+    for (const [i, panel] of panels.entries()) panel.style.flex = `var(--grow) 1 ${Math.min(widths[i] ?? 0, width)}em`
+  }
+  const folds = panels.length > 1 ? FOLDS : FOLDS.slice(0, 1)
   const fits = (px: number) => {
     page.style.fontSize = `${px}px`
-    return page.scrollHeight <= page.clientHeight && page.scrollWidth <= page.clientWidth
+    return folds.some((width) => {
+      fold(width)
+      return page.scrollHeight <= page.clientHeight && page.scrollWidth <= page.clientWidth
+    })
   }
-  page.removeAttribute('data-scrolls')
   if (fits(LARGEST_PX)) return
-  if (!fits(SMALLEST_PX)) return page.setAttribute('data-scrolls', '')
+  if (!fits(SMALLEST_PX)) {
+    fold(FOLDS[0] ?? 0)
+    page.setAttribute('data-scrolls', '')
+    return
+  }
   let low = SMALLEST_PX
   let high = LARGEST_PX
   while (high - low > 0.5) {

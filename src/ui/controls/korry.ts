@@ -8,7 +8,7 @@ export const korry: MakeControl = (def, send) => {
   if (def.capability === 'WRITE' && def.ops.includes('set')) return toggle(def, send)
 
   const { ops, states = [] } = def
-  const legends = lights(def.lights ?? states)
+  const legends = lights(def, def.lights ?? states)
   const { el, word, show } = frame(def, 'button')
   el.append(label(def), h('span', { class: 'cap' }, ...legends.fields, blank()), word)
   let at = -1

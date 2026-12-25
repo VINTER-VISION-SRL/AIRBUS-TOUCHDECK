@@ -58,9 +58,13 @@ Landscape. Height is the scarce direction on a landscape tablet, so navigation s
 - The rail always shows the eight sections in the same place on every aircraft. A section without pages is disabled.
 - One horizontal scroller holds all pages in order (`scroll-snap-type: x mandatory`). Swiping past the last page of a
   section enters the next section. The rail and the page tabs jump straight to a page.
-- Tabs name the pages of the current section. A section with one page shows its title only.
+- Tabs name the pages of the current section. A section with one page shows its title only. An arrow at the end of the
+  row says that more tabs follow, and the tab of the open page is always completely visible.
 - Each page wraps its panels in a flex row. A panel's `flex-grow` follows the width of its controls, so panels fill the
-  page. A page should fit without scrolling at 1024×768; if it does not, it scrolls vertically.
+  page. The UI picks the size of the text (14 to 26 px) and where the rows of controls wrap, so that the page fits. A
+  page that does not fit even then scrolls vertically.
+- On the A320neo every page fits at 1024×768, 1180×820 and 1280×800, with text of 16 px or more and touch targets of
+  44 px or more. `test/ui/aircraft-pages.test.ts` checks this. The pages of the other aircraft are not checked yet.
 
 ## Look
 
@@ -87,8 +91,10 @@ The one expressive element is the lit pushbutton: a black cap with two legend fi
 unlit legend stays faintly visible, so the user can see what the button can say. Everything else stays quiet.
 
 Light colours follow the Airbus convention and are chosen by legend, not per aircraft: red `FIRE`, `SMOKE`; amber
-`FAULT`, `LO PR`, `DISCH`; green `AVAIL`; blue `ON`; white for the rest (`OFF`, `MAN`, `ALTN`). The table lives in
-`src/ui/controls/lights.ts`.
+`FAULT`, `LO PR`, `DISCH`; green `AVAIL`, `DOWN`, `OPEN`; blue `ON`, but green on the FCU and EFIS panels; white for the
+rest (`OFF`, `MAN`, `ALTN`). The table lives in `src/ui/controls/lights.ts`.
+
+The lights `DASHES` and `DOT` of a knob are not drawn as lights: they are the dashes and the dot in its window.
 
 Motion only answers a touch: a cap sinks, a guard swings open, a lever travels to the reported position. With
 `prefers-reduced-motion` positions change without travel.
@@ -131,16 +137,20 @@ their label; selectors are radio groups.
 
 ## MCDU
 
-Controls of a panel named `MCDU <unit>` go to `mcdu.ts`. It places keys by name (`L1`…`L6`, `R1`…`R6`, page keys,
-`A`…`Z`, `0`…`9`, `DOT`, `PLUSMINUS`, `SLASH`, `SP`, `OVFY`, `CLR`, arrows) like the real unit; keys it does not know
-follow at the end. A physical keyboard on a desktop browser types into the visible unit.
+`view.keyboards` names the keyboard units of the aircraft. The keys of each unit go to `mcdu.ts`. It places keys by name
+(`L1`…`L6`, `R1`…`R6`, page keys, `A`…`Z`, `0`…`9`, `DOT`, `PLUSMINUS`, `SLASH`, `SP`, `OVFY`, `CLR`, arrows) like the
+real unit; keys it does not know follow at the end. A physical keyboard on a desktop browser types into the visible
+unit: Backspace and Delete press `BACKSPACE`, or `CLR` if the unit has no such key, Enter presses `ENT` and Escape
+`ESC`.
 
-The simulator offers no interface for the picture on the MCDU screen, so the screen area says so instead of imitating it.
+The simulator offers no interface for the picture on the MCDU screen, so the screen area says so instead of imitating
+it. A unit without line keys has no screen area.
 
 ## Status bar and messages
 
 Right side: aircraft name, state in words, night switch. Tapping the state opens the details panel.
 With `hello.mode === 'mock'` a hatched amber strip with "MOCK SIMULATOR" is always visible.
+Toasts lie over the page tabs, so they never cover a control. Only the last one is visible.
 
 | Situation              | Message                                                                                                                                      |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |

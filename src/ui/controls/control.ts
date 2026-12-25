@@ -90,25 +90,36 @@ export function frame(def: ControlDef, tag: 'div' | 'button') {
   }
 }
 
-/** The window with the reported position. A value the user asked for stands dimmed under it until it is reached. */
+/** Lights that a window shows itself: dashes in place of the number, and the dot beside it. */
+export const IN_WINDOW = ['DASHES', 'DOT']
+
+/**
+ * The window with the reported position. A value the user asked for stands dimmed under it until it is reached,
+ * and so does the number that dashes hide.
+ */
 export function readout(def: ControlDef, ...caption: HTMLElement[]) {
-  const { states = [], value: { min, max } = {}, ops } = def
+  const { states = [], value: { min, max } = {}, ops, lights } = def
   const digits = h('output', { class: 'digits' })
   const asked = h('span', { class: 'asked' })
   const el = h('span', { class: 'readout', 'aria-hidden': 'true' }, digits, ...caption, ...(ops.length ? [asked] : []))
+  const dot = h('span', { class: 'dot' })
+  if (lights?.includes('DOT')) el.append(dot)
   const texts = ['---', ...states, ...[min, max].flatMap((n) => (n === undefined ? [] : format(def, n)))]
   let chars = Math.max(...texts.map((text) => text.length))
   return {
     el,
     show(state: ControlState, wanted?: number) {
-      const text = reading(def, state) || '---'
+      const dashed = state.lit?.includes('DASHES')
+      const number = reading(def, state)
+      const text = (!dashed && number) || '---'
+      dot.toggleAttribute('data-lit', state.lit?.includes('DOT'))
       // A number longer than expected moves the neighbours once, not at every change.
       chars = Math.max(chars, text.length)
       el.style.setProperty('--chars', String(chars))
       // In a font with equal widths the point would tear the number apart.
       const parts = text.split(/(\.)/)
       digits.replaceChildren(...parts.map((part) => (part === '.' ? h('span', { class: 'point' }, '.') : part)))
-      asked.textContent = wanted === undefined ? '' : format(def, wanted)
+      asked.textContent = wanted === undefined ? (dashed ? number : '') : format(def, wanted)
     },
   }
 }

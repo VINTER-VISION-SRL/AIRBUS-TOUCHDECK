@@ -4,11 +4,11 @@ import { blank, frame, label, type MakeControl, type Send } from './control.ts'
 import { lights } from './lights.ts'
 
 export const button: MakeControl = (def, send) => {
-  const legends = lights(def.lights ?? [])
+  const legends = lights(def)
   const cap = h('span', { class: 'cap' }, ...legends.fields)
   const { el, word, show } = frame(def, 'button')
-  // A button without lights is a key: its name stands on the cap.
-  if (def.lights) el.append(label(def), cap, word)
+  // The name of a key stands on its cap. Lights, or a state that may be missing, need that place.
+  if (def.lights || def.states || def.value) el.append(label(def), cap, word)
   else {
     cap.append(label(def))
     el.append(cap, word)

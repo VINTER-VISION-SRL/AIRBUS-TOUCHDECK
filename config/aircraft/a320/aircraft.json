@@ -18,18 +18,28 @@
   "pages": [
     {
       "section": "overhead",
-      "title": "ADIRS",
-      "panels": ["ADIRS", "FLT CTL", "GPWS"]
-    },
-    {
-      "section": "overhead",
-      "title": "Fire, Fuel",
-      "panels": ["FIRE", "HYD", "FUEL"]
-    },
-    {
-      "section": "overhead",
-      "title": "Elec, APU",
+      "title": "Electrical",
       "panels": ["ELEC", "EMER ELEC", "APU"]
+    },
+    {
+      "section": "overhead",
+      "title": "ADIRS",
+      "panels": ["ADIRS", "IR ALIGNMENT", "FLT CTL"]
+    },
+    {
+      "section": "overhead",
+      "title": "Lights, signs",
+      "panels": ["EXT LT", "SIGNS"]
+    },
+    {
+      "section": "overhead",
+      "title": "Fuel, HYD",
+      "panels": ["FUEL", "HYD", "GPWS"]
+    },
+    {
+      "section": "overhead",
+      "title": "Fire",
+      "panels": ["ENG 1 FIRE", "APU FIRE", "ENG 2 FIRE", "CARGO", "ENG"]
     },
     {
       "section": "overhead",
@@ -38,18 +48,13 @@
     },
     {
       "section": "overhead",
-      "title": "Ice, Cargo",
-      "panels": ["ANTI ICE", "WIPER", "CARGO", "ENG"]
+      "title": "Ice, INT LT",
+      "panels": ["ANTI ICE", "WIPER", "INT LT"]
     },
     {
       "section": "overhead",
-      "title": "Lights",
-      "panels": ["EXT LT", "INT LT", "SIGNS"]
-    },
-    {
-      "section": "overhead",
-      "title": "Calls, Oxygen",
-      "panels": ["CALLS", "EVAC", "RCDR", "OXYGEN", "CABIN", "COCKPIT DOOR", "MAINT"]
+      "title": "Calls",
+      "panels": ["CALLS", "CABIN", "OXYGEN", "EVAC", "RCDR", "COCKPIT DOOR", "MAINT"]
     },
     {
       "section": "overhead",
@@ -79,17 +84,27 @@
     {
       "section": "pedestal",
       "title": "Engines",
-      "panels": ["ENG", "PARK BRK", "SWITCHING", "COCKPIT DOOR", "INT LT", "DFDR, AIDS"]
+      "panels": ["ENG", "PARK BRK", "COCKPIT DOOR", "DFDR, AIDS"]
     },
     {
       "section": "pedestal",
-      "title": "WXR, TCAS",
-      "panels": ["WX RADAR", "ATC/TCAS"]
+      "title": "VHF",
+      "panels": ["VHF 1", "VHF 2", "VHF 3", "INT LT"]
     },
     {
       "section": "pedestal",
-      "title": "VHF, RMP 1",
-      "panels": ["VHF", "RMP 1"]
+      "title": "ATC, TCAS",
+      "panels": ["ATC/TCAS", "ATC KEYPAD"]
+    },
+    {
+      "section": "pedestal",
+      "title": "Weather",
+      "panels": ["WX RADAR", "SWITCHING"]
+    },
+    {
+      "section": "pedestal",
+      "title": "RMP 1",
+      "panels": ["RMP 1", "RMP 1 KEYPAD", "RMP 1 KEYS"]
     },
     {
       "section": "pedestal",
@@ -99,22 +114,12 @@
     {
       "section": "pedestal",
       "title": "RMP 2",
-      "panels": ["RMP 2"]
+      "panels": ["RMP 2", "RMP 2 KEYPAD", "RMP 2 KEYS"]
     },
     {
       "section": "pedestal",
       "title": "Audio 2",
       "panels": ["ACP 2", "ACP 2 RECEPTION", "ACP 2 VOLUME"]
-    },
-    {
-      "section": "pedestal",
-      "title": "RMP 1 keys",
-      "panels": ["RMP 1 KEYPAD", "RMP 1 KEYS"]
-    },
-    {
-      "section": "pedestal",
-      "title": "RMP 2 keys",
-      "panels": ["RMP 2 KEYPAD", "RMP 2 KEYS"]
     },
     {
       "section": "mcdu",
@@ -134,11 +139,16 @@
     {
       "section": "displays",
       "title": "Warnings, ISIS",
-      "panels": ["WARNING", "ISIS", "PFD", "CLOCK", "DDRMI", "PFD/ND XFR", "LOUDSPEAKER", "CONSOLE"]
+      "panels": ["WARNING", "ISIS", "DDRMI", "PFD"]
     },
     {
       "section": "displays",
-      "title": "Engines, Fuel",
+      "title": "Clock, consoles",
+      "panels": ["CLOCK", "PFD/ND XFR", "LOUDSPEAKER", "CONSOLE"]
+    },
+    {
+      "section": "displays",
+      "title": "Engines, fuel",
       "panels": ["E/WD", "SD FUEL", "SD APU"]
     },
     {
@@ -148,18 +158,18 @@
     },
     {
       "section": "displays",
-      "title": "Ground",
+      "title": "Doors, ground",
       "panels": ["GROUND"]
     },
     {
       "section": "flight",
-      "title": "Gear, Brakes",
-      "panels": ["LDG GEAR", "AUTO BRK", "BRAKES", "TILLER"]
+      "title": "Thrust, flaps",
+      "panels": ["THRUST LEVERS", "SPEED BRAKE", "FLAPS", "SIDESTICK"]
     },
     {
       "section": "flight",
-      "title": "Flight controls",
-      "panels": ["SPEED BRAKE", "FLAPS", "THRUST LEVERS", "TRIM", "SIDESTICK"]
+      "title": "Gear, trim",
+      "panels": ["LDG GEAR", "AUTO BRK", "BRAKES", "TRIM", "TILLER"]
     }
   ]
 }

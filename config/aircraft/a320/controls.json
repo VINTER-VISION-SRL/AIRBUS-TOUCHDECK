@@ -1,1192 +1,6 @@
 {
   "controls": [
     {
-      "id": "adirs.on_bat",
-      "section": "overhead",
-      "panel": "ADIRS",
-      "label": "ON BAT",
-      "type": "display",
-      "states": {
-        "OFF": 0,
-        "ON BAT": 1
-      },
-      "read": "L:INI_IRS_ON_BATTERY",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:4620",
-        "hubhop:A350-2020"
-      ],
-      "note": "Taken from the name of the value. It may show something else."
-    },
-    {
-      "id": "adirs.ir1_pb",
-      "section": "overhead",
-      "panel": "ADIRS",
-      "label": "IR 1",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_IR1_STATE",
-      "write": "L:INI_IR1_STATE",
-      "lights": {
-        "FAULT": "L:INI_IR1_FAULT",
-        "OFF": "L:INI_IR1_STATE==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2534",
-        "yourcontrols:4623",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:INI_IR1_STATE",
-        "inibuilds:A340-LVARs-V1.0:INI_IR1_STATE"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
-    },
-    {
-      "id": "adirs.ir3_pb",
-      "section": "overhead",
-      "panel": "ADIRS",
-      "label": "IR 3",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_IR3_STATE",
-      "write": "L:INI_IR3_STATE",
-      "lights": {
-        "FAULT": "L:INI_IR3_FAULT",
-        "OFF": "L:INI_IR3_STATE==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2546",
-        "yourcontrols:4629",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:INI_IR3_STATE",
-        "inibuilds:A340-LVARs-V1.0:INI_IR3_STATE"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
-    },
-    {
-      "id": "adirs.ir2_pb",
-      "section": "overhead",
-      "panel": "ADIRS",
-      "label": "IR 2",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_IR2_STATE",
-      "write": "L:INI_IR2_STATE",
-      "lights": {
-        "FAULT": "L:INI_IR2_FAULT",
-        "OFF": "L:INI_IR2_STATE==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2540",
-        "yourcontrols:4626",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:INI_IR2_STATE",
-        "inibuilds:A340-LVARs-V1.0:INI_IR2_STATE"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
-    },
-    {
-      "id": "adirs.ir1",
-      "section": "overhead",
-      "panel": "ADIRS",
-      "label": "IR 1 MODE",
-      "type": "selector",
-      "states": {
-        "OFF": 0,
-        "NAV": 1,
-        "ATT": 2
-      },
-      "read": "L:INI_IRS1_STATE",
-      "write": "L:INI_IRS1_STATE",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:459",
-        "hubhop:A350-2020",
-        "hubhop:A350-2024",
-        "inibuilds:key-lvars-2025-02:INI_IRS1/2/3_STATE",
-        "inibuilds:key-lvars-2025-02:INI_IRS1_STATE",
-        "inibuilds:A340-LVARs-V1.0:INI_IRS1_STATE"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
-    },
-    {
-      "id": "adirs.ir3",
-      "section": "overhead",
-      "panel": "ADIRS",
-      "label": "IR 3 MODE",
-      "type": "selector",
-      "states": {
-        "OFF": 0,
-        "NAV": 1,
-        "ATT": 2
-      },
-      "read": "L:INI_IRS3_STATE",
-      "write": "L:INI_IRS3_STATE",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:404",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:INI_IRS1/2/3_STATE",
-        "inibuilds:key-lvars-2025-02:INI_IRS3_STATE",
-        "inibuilds:A340-LVARs-V1.0:INI_IRS3_STATE"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
-    },
-    {
-      "id": "adirs.ir2",
-      "section": "overhead",
-      "panel": "ADIRS",
-      "label": "IR 2 MODE",
-      "type": "selector",
-      "states": {
-        "OFF": 0,
-        "NAV": 1,
-        "ATT": 2
-      },
-      "read": "L:INI_IRS2_STATE",
-      "write": "L:INI_IRS2_STATE",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:444",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:INI_IRS1/2/3_STATE",
-        "inibuilds:key-lvars-2025-02:INI_IRS2_STATE",
-        "inibuilds:A340-LVARs-V1.0:INI_IRS2_STATE"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
-    },
-    {
-      "id": "adirs.adr1_pb",
-      "section": "overhead",
-      "panel": "ADIRS",
-      "label": "ADR 1",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_ADR1_BUTTON",
-      "write": "L:INI_ADR1_BUTTON",
-      "lights": {
-        "FAULT": "L:INI_ADR1_FAULT",
-        "OFF": "L:INI_ADR1_STATE==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2552",
-        "yourcontrols:4632",
-        "yourcontrols:7003",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:INI_ADR1_BUTTON",
-        "inibuilds:A340-LVARs-V1.0:INI_ADR1_BUTTON"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
-    },
-    {
-      "id": "adirs.adr3_pb",
-      "section": "overhead",
-      "panel": "ADIRS",
-      "label": "ADR 3",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_ADR3_BUTTON",
-      "write": "L:INI_ADR3_BUTTON",
-      "lights": {
-        "FAULT": "L:INI_ADR3_FAULT",
-        "OFF": "L:INI_ADR3_STATE==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2564",
-        "yourcontrols:4638",
-        "yourcontrols:7009",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:INI_ADR3_BUTTON",
-        "inibuilds:A340-LVARs-V1.0:INI_ADR3_BUTTON"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
-    },
-    {
-      "id": "adirs.adr2_pb",
-      "section": "overhead",
-      "panel": "ADIRS",
-      "label": "ADR 2",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_ADR2_BUTTON",
-      "write": "L:INI_ADR2_BUTTON",
-      "lights": {
-        "FAULT": "L:INI_ADR2_FAULT",
-        "OFF": "L:INI_ADR2_STATE==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2558",
-        "yourcontrols:4635",
-        "yourcontrols:7006",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:INI_ADR2_BUTTON",
-        "inibuilds:A340-LVARs-V1.0:INI_ADR2_BUTTON"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
-    },
-    {
-      "id": "adirs.ir1_aligned",
-      "section": "overhead",
-      "panel": "ADIRS",
-      "label": "IR 1 ALIGNED",
-      "type": "display",
-      "states": {
-        "NO": 0,
-        "ALIGNED": 1
-      },
-      "read": "L:INI_IRS1_ALIGNED",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:5080"
-      ],
-      "note": "Taken from the name of the value. It may show something else."
-    },
-    {
-      "id": "adirs.ir1_time",
-      "section": "overhead",
-      "panel": "ADIRS",
-      "label": "IR 1 ALIGN TIME",
-      "type": "display",
-      "read": "L:INI_IRS1_TIME_REMAIN",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:6628"
-      ],
-      "note": "Shown as the aircraft reports it. Seconds or minutes is not known."
-    },
-    {
-      "id": "adirs.ir2_aligned",
-      "section": "overhead",
-      "panel": "ADIRS",
-      "label": "IR 2 ALIGNED",
-      "type": "display",
-      "states": {
-        "NO": 0,
-        "ALIGNED": 1
-      },
-      "read": "L:INI_IRS2_ALIGNED",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:6613"
-      ],
-      "note": "Taken from the name of the value. It may show something else."
-    },
-    {
-      "id": "adirs.ir2_time",
-      "section": "overhead",
-      "panel": "ADIRS",
-      "label": "IR 2 ALIGN TIME",
-      "type": "display",
-      "read": "L:INI_IRS2_TIME_REMAIN",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:6631"
-      ],
-      "note": "Shown as the aircraft reports it. Seconds or minutes is not known."
-    },
-    {
-      "id": "adirs.ir3_aligned",
-      "section": "overhead",
-      "panel": "ADIRS",
-      "label": "IR 3 ALIGNED",
-      "type": "display",
-      "states": {
-        "NO": 0,
-        "ALIGNED": 1
-      },
-      "read": "L:INI_IRS3_ALIGNED",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:6616"
-      ],
-      "note": "Taken from the name of the value. It may show something else."
-    },
-    {
-      "id": "adirs.ir3_time",
-      "section": "overhead",
-      "panel": "ADIRS",
-      "label": "IR 3 ALIGN TIME",
-      "type": "display",
-      "read": "L:INI_IRS3_TIME_REMAIN",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:6634"
-      ],
-      "note": "Shown as the aircraft reports it. Seconds or minutes is not known."
-    },
-    {
-      "id": "fctl.elac1",
-      "section": "overhead",
-      "panel": "FLT CTL",
-      "label": "ELAC 1",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:A320_ELAC1_STATUS",
-      "write": "L:A320_ELAC1_STATUS",
-      "lights": {
-        "FAULT": "L:A320_ELAC1_FAILURE",
-        "OFF": "L:A320_ELAC1_STATUS==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2054",
-        "yourcontrols:4488"
-      ],
-      "note": "ON and OFF could be swapped. Check once, on the ground."
-    },
-    {
-      "id": "fctl.sec1",
-      "section": "overhead",
-      "panel": "FLT CTL",
-      "label": "SEC 1",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:A320_SEC1_STATUS",
-      "write": "L:A320_SEC1_STATUS",
-      "lights": {
-        "FAULT": "L:A320_SEC1_FAILURE",
-        "OFF": "L:A320_SEC1_STATUS==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2078",
-        "yourcontrols:4500"
-      ],
-      "note": "ON and OFF could be swapped. Check once, on the ground."
-    },
-    {
-      "id": "fctl.fac1",
-      "section": "overhead",
-      "panel": "FLT CTL",
-      "label": "FAC 1",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:A320_FAC1_STATUS",
-      "write": "L:A320_FAC1_STATUS",
-      "lights": {
-        "FAULT": "L:A320_FAC1_FAILURE",
-        "OFF": "L:A320_FAC1_STATUS==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2066",
-        "yourcontrols:4494"
-      ],
-      "note": "ON and OFF could be swapped. Check once, on the ground."
-    },
-    {
-      "id": "fctl.elac2",
-      "section": "overhead",
-      "panel": "FLT CTL",
-      "label": "ELAC 2",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:A320_ELAC2_STATUS",
-      "write": "L:A320_ELAC2_STATUS",
-      "lights": {
-        "FAULT": "L:A320_ELAC2_FAILURE",
-        "OFF": "L:A320_ELAC2_STATUS==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2060",
-        "yourcontrols:4491"
-      ],
-      "note": "ON and OFF could be swapped. Check once, on the ground."
-    },
-    {
-      "id": "fctl.sec2",
-      "section": "overhead",
-      "panel": "FLT CTL",
-      "label": "SEC 2",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:A320_SEC2_STATUS",
-      "write": "L:A320_SEC2_STATUS",
-      "lights": {
-        "FAULT": "L:A320_SEC2_FAILURE",
-        "OFF": "L:A320_SEC2_STATUS==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2084",
-        "yourcontrols:4503"
-      ],
-      "note": "ON and OFF could be swapped. Check once, on the ground."
-    },
-    {
-      "id": "fctl.sec3",
-      "section": "overhead",
-      "panel": "FLT CTL",
-      "label": "SEC 3",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:A320_SEC3_STATUS",
-      "write": "L:A320_SEC3_STATUS",
-      "lights": {
-        "FAULT": "L:A320_SEC3_FAILURE",
-        "OFF": "L:A320_SEC3_STATUS==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2090",
-        "yourcontrols:4506"
-      ],
-      "note": "ON and OFF could be swapped. Check once, on the ground."
-    },
-    {
-      "id": "fctl.fac2",
-      "section": "overhead",
-      "panel": "FLT CTL",
-      "label": "FAC 2",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:A320_FAC2_STATUS",
-      "write": "L:A320_FAC2_STATUS",
-      "lights": {
-        "FAULT": "L:A320_FAC2_FAILURE",
-        "OFF": "L:A320_FAC2_STATUS==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2072",
-        "yourcontrols:4497"
-      ],
-      "note": "ON and OFF could be swapped. Check once, on the ground."
-    },
-    {
-      "id": "gpws.terr",
-      "section": "overhead",
-      "panel": "GPWS",
-      "label": "TERR",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_GPWS_TERR_STATE",
-      "write": "L:INI_GPWS_TERR_STATE",
-      "lights": {
-        "FAULT": "L:INI_GPWS_TERR_FAULT",
-        "OFF": "L:INI_GPWS_TERR_STATE==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:3323",
-        "yourcontrols:4779"
-      ],
-      "note": "ON and OFF could be swapped. Check once."
-    },
-    {
-      "id": "gpws.sys",
-      "section": "overhead",
-      "panel": "GPWS",
-      "label": "SYS",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_GPWS_SYS_STATE",
-      "write": "L:INI_GPWS_SYS_STATE",
-      "lights": {
-        "FAULT": "L:INI_GPWS_SYS_FAULT",
-        "OFF": "L:INI_GPWS_SYS_STATE==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:3341",
-        "yourcontrols:4782"
-      ],
-      "note": "ON and OFF could be swapped. Check once."
-    },
-    {
-      "id": "gpws.gs_mode",
-      "section": "overhead",
-      "panel": "GPWS",
-      "label": "G/S MODE",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_GPWS_GS_STATE",
-      "write": "L:INI_GPWS_GS_STATE",
-      "lights": {
-        "OFF": "L:INI_GPWS_GS_STATE==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:3347",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:INI_GPWS_GS_STATE"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
-    },
-    {
-      "id": "gpws.flap_mode",
-      "section": "overhead",
-      "panel": "GPWS",
-      "label": "FLAP MODE",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_GPWS_FLAP_MODE",
-      "write": "L:INI_GPWS_FLAP_MODE",
-      "lights": {
-        "OFF": "L:INI_GPWS_FLAP_MODE==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:3353"
-      ],
-      "note": "ON and OFF could be swapped. Check once."
-    },
-    {
-      "id": "gpws.ldg_flap3",
-      "section": "overhead",
-      "panel": "GPWS",
-      "label": "LDG FLAP 3",
-      "type": "korry",
-      "states": {
-        "OFF": 1,
-        "ON": 0
-      },
-      "read": "L:INI_GPWS_FLAP_STATE",
-      "write": "L:INI_GPWS_FLAP_STATE",
-      "lights": {
-        "ON": "L:INI_GPWS_FLAP_STATE==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:3359",
-        "hubhop:A330"
-      ],
-      "note": "ON and OFF could be swapped. Check once."
-    },
-    {
-      "id": "fire.eng1_pb",
-      "section": "overhead",
-      "panel": "FIRE",
-      "label": "ENG 1 FIRE",
-      "type": "korry",
-      "guard": true,
-      "states": {
-        "IN": 0,
-        "RELEASED": 1
-      },
-      "read": "L:INI_FIRE_HANDLE_ENG1",
-      "write": "L:INI_FIRE_HANDLE_ENG1",
-      "lights": {
-        "FIRE": "L:A320_ENG1_FIRE_LIT"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2780",
-        "yourcontrols:4674",
-        "yourcontrols:2783",
-        "hubhop:A300"
-      ],
-      "note": "Released, it cuts off fuel, hydraulics, bleed air and generator of this engine. IN and RELEASED could be swapped: try it on the ground."
-    },
-    {
-      "id": "fire.eng1_agent1",
-      "section": "overhead",
-      "panel": "FIRE",
-      "label": "ENG 1 AGENT 1",
-      "type": "button",
-      "guard": true,
-      "read": "L:INI_ENG1_AGENT1_DISCH",
-      "write": "L:INI_ENG1_AGENT1_DISCH=1",
-      "lights": {
-        "SQUIB": "L:INI_ENG1_AGENT1_SQUIB",
-        "DISCH": "L:INI_ENG1_AGENT1_DISCH"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2792",
-        "yourcontrols:10429",
-        "hubhop:A350-2020"
-      ],
-      "note": "Empties the bottle. This cannot be undone. Whether it works is not known."
-    },
-    {
-      "id": "fire.eng1_agent2",
-      "section": "overhead",
-      "panel": "FIRE",
-      "label": "ENG 1 AGENT 2",
-      "type": "button",
-      "guard": true,
-      "read": "L:INI_ENG1_AGENT2_DISCH",
-      "write": "L:INI_ENG1_AGENT2_DISCH=1",
-      "lights": {
-        "SQUIB": "L:INI_ENG1_AGENT2_SQUIB",
-        "DISCH": "L:INI_ENG1_AGENT2_DISCH"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2798",
-        "yourcontrols:10432",
-        "hubhop:A350-2020"
-      ],
-      "note": "Empties the bottle. This cannot be undone. Whether it works is not known."
-    },
-    {
-      "id": "fire.eng1_test",
-      "section": "overhead",
-      "panel": "FIRE",
-      "label": "ENG 1 TEST",
-      "type": "button",
-      "write": {
-        "press": [
-          "L:INI_ENG1_FIRE_TEST=1",
-          "wait:200"
-        ],
-        "release": "L:INI_ENG1_FIRE_TEST=0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2774"
-      ],
-      "note": "Taken from the name of the value. Whether it works is not known."
-    },
-    {
-      "id": "fire.apu_pb",
-      "section": "overhead",
-      "panel": "FIRE",
-      "label": "APU FIRE",
-      "type": "korry",
-      "guard": true,
-      "states": {
-        "IN": 0,
-        "RELEASED": 1
-      },
-      "read": "L:INI_FIRE_HANDLE_APU",
-      "write": "L:INI_FIRE_HANDLE_APU",
-      "lights": {
-        "FIRE": "L:A320_APU_FIRE_LIT"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2714",
-        "yourcontrols:4665",
-        "yourcontrols:2717",
-        "hubhop:A300"
-      ],
-      "note": "Released, it cuts off fuel, bleed air and generator of the APU. IN and RELEASED could be swapped: try it on the ground."
-    },
-    {
-      "id": "fire.apu_agent",
-      "section": "overhead",
-      "panel": "FIRE",
-      "label": "APU AGENT",
-      "type": "button",
-      "guard": true,
-      "read": "L:INI_APU_DISCH",
-      "write": "L:INI_APU_DISCH=1",
-      "lights": {
-        "SQUIB": "L:INI_APU_SQUIB",
-        "DISCH": "L:INI_APU_DISCH"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2705",
-        "yourcontrols:4662",
-        "hubhop:A350-2020"
-      ],
-      "note": "Empties the bottle. This cannot be undone. Whether it works is not known."
-    },
-    {
-      "id": "fire.apu_test",
-      "section": "overhead",
-      "panel": "FIRE",
-      "label": "APU TEST",
-      "type": "button",
-      "write": {
-        "press": [
-          "L:INI_APU_FIRE_TEST=1",
-          "wait:200"
-        ],
-        "release": "L:INI_APU_FIRE_TEST=0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2711"
-      ],
-      "note": "Taken from the name of the value. Whether it works is not known."
-    },
-    {
-      "id": "fire.eng2_pb",
-      "section": "overhead",
-      "panel": "FIRE",
-      "label": "ENG 2 FIRE",
-      "type": "korry",
-      "guard": true,
-      "states": {
-        "IN": 0,
-        "RELEASED": 1
-      },
-      "read": "L:INI_FIRE_HANDLE_ENG2",
-      "write": "L:INI_FIRE_HANDLE_ENG2",
-      "lights": {
-        "FIRE": "L:A320_ENG2_FIRE_LIT"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2804",
-        "yourcontrols:4677",
-        "yourcontrols:2807",
-        "hubhop:A300"
-      ],
-      "note": "Released, it cuts off fuel, hydraulics, bleed air and generator of this engine. IN and RELEASED could be swapped: try it on the ground."
-    },
-    {
-      "id": "fire.eng2_agent1",
-      "section": "overhead",
-      "panel": "FIRE",
-      "label": "ENG 2 AGENT 1",
-      "type": "button",
-      "guard": true,
-      "read": "L:INI_ENG2_AGENT1_DISCH",
-      "write": "L:INI_ENG2_AGENT1_DISCH=1",
-      "lights": {
-        "SQUIB": "L:INI_ENG2_AGENT1_SQUIB",
-        "DISCH": "L:INI_ENG2_AGENT1_DISCH"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:10014",
-        "yourcontrols:10435"
-      ],
-      "note": "Empties the bottle. This cannot be undone. Whether it works is not known. AGENT 1 and AGENT 2 could be swapped."
-    },
-    {
-      "id": "fire.eng2_agent2",
-      "section": "overhead",
-      "panel": "FIRE",
-      "label": "ENG 2 AGENT 2",
-      "type": "button",
-      "guard": true,
-      "read": "L:INI_ENG2_AGENT2_DISCH",
-      "write": "L:INI_ENG2_AGENT2_DISCH=1",
-      "lights": {
-        "SQUIB": "L:INI_ENG2_AGENT2_SQUIB",
-        "DISCH": "L:INI_ENG2_AGENT2_DISCH"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2816",
-        "yourcontrols:10438"
-      ],
-      "note": "Empties the bottle. This cannot be undone. Whether it works is not known. AGENT 1 and AGENT 2 could be swapped."
-    },
-    {
-      "id": "fire.eng2_test",
-      "section": "overhead",
-      "panel": "FIRE",
-      "label": "ENG 2 TEST",
-      "type": "button",
-      "write": {
-        "press": [
-          "L:INI_ENG2_FIRE_TEST=1",
-          "wait:200"
-        ],
-        "release": "L:INI_ENG2_FIRE_TEST=0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2777"
-      ],
-      "note": "Taken from the name of the value. Whether it works is not known."
-    },
-    {
-      "id": "hyd.eng1_pump",
-      "section": "overhead",
-      "panel": "HYD",
-      "label": "ENG 1 PUMP",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_HYD1_STATE",
-      "write": "L:INI_HYD1_STATE",
-      "lights": {
-        "FAULT": "L:INI_HYD1_FAULT",
-        "OFF": "L:INI_HYD1_STATE==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2888",
-        "yourcontrols:4680"
-      ],
-      "note": "ON and OFF could be swapped. Check once."
-    },
-    {
-      "id": "hyd.rat_man_on",
-      "section": "overhead",
-      "panel": "HYD",
-      "label": "RAT MAN ON",
-      "type": "button",
-      "guard": true,
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_HYD_RAT1_STATE",
-      "write": "L:INI_HYD_RAT1_STATE=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2882",
-        "yourcontrols:2876"
-      ],
-      "note": "Extends the ram air turbine. It cannot be retracted in flight. Whether this works is not known."
-    },
-    {
-      "id": "hyd.blue_elec",
-      "section": "overhead",
-      "panel": "HYD",
-      "label": "BLUE ELEC PUMP",
-      "type": "korry",
-      "guard": true,
-      "states": {
-        "OFF": 0,
-        "AUTO": 1
-      },
-      "read": "L:INI_HYD_ELEC1_STATE",
-      "write": "L:INI_HYD_ELEC1_STATE",
-      "lights": {
-        "FAULT": "L:INI_HYD_ELEC1_FAULT",
-        "OFF": "L:INI_HYD_ELEC1_STATE==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2918",
-        "yourcontrols:4692",
-        "yourcontrols:2912",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:INI_HYD_ELEC1_STATE"
-      ],
-      "note": "OFF and AUTO could be swapped. Check once, on the ground."
-    },
-    {
-      "id": "hyd.ptu",
-      "section": "overhead",
-      "panel": "HYD",
-      "label": "PTU",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "AUTO": 1
-      },
-      "read": "L:INI_HYD_PTU1_STATE",
-      "write": "L:INI_HYD_PTU1_STATE",
-      "lights": {
-        "FAULT": "L:INI_HYD_PTU1_FAULT",
-        "OFF": "L:INI_HYD_PTU1_STATE==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2900",
-        "yourcontrols:4686"
-      ],
-      "note": "OFF and AUTO could be swapped. Check once, on the ground."
-    },
-    {
-      "id": "hyd.eng2_pump",
-      "section": "overhead",
-      "panel": "HYD",
-      "label": "ENG 2 PUMP",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_HYD2_STATE",
-      "write": "L:INI_HYD2_STATE",
-      "lights": {
-        "FAULT": "L:INI_HYD2_FAULT",
-        "OFF": "L:INI_HYD2_STATE==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2894",
-        "yourcontrols:4683"
-      ],
-      "note": "ON and OFF could be swapped. Check once."
-    },
-    {
-      "id": "hyd.yellow_elec",
-      "section": "overhead",
-      "panel": "HYD",
-      "label": "YELLOW ELEC PUMP",
-      "type": "korry",
-      "states": {
-        "AUTO": 0,
-        "ON": 1
-      },
-      "read": "L:INI_HYD_ELEC2_STATE",
-      "write": "L:INI_HYD_ELEC2_STATE",
-      "lights": {
-        "FAULT": "L:INI_HYD_ELEC2_FAULT",
-        "ON": "L:INI_HYD_ELEC2_STATE==1"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2906",
-        "yourcontrols:4689",
-        "inibuilds:key-lvars-2025-02:INI_HYD_ELEC2_STATE",
-        "hubhop:A350-2020"
-      ],
-      "note": "AUTO and ON could be swapped. Check once."
-    },
-    {
-      "id": "fuel.x_feed",
-      "section": "overhead",
-      "panel": "FUEL",
-      "label": "X FEED",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_XFEED_TRANSFER_ON",
-      "write": "L:INI_XFEED_TRANSFER_ON",
-      "lights": {
-        "OPEN": "L:INI_XFEED_TRANSFER_OPEN",
-        "ON": "L:INI_XFEED_TRANSFER_ON==1"
-      },
-      "confidence": "medium",
-      "sources": [
-        "yourcontrols:3611",
-        "yourcontrols:4827",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:INI_XFEED_TRANSFER_ON"
-      ],
-      "note": "The OPEN light is taken over from other iniBuilds aircraft. Check once."
-    },
-    {
-      "id": "fuel.l_tk1",
-      "section": "overhead",
-      "panel": "FUEL",
-      "label": "L TK PUMP 1",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_OUTER_TANK_LEFT",
-      "write": "L:INI_OUTER_TANK_LEFT",
-      "lights": {
-        "FAULT": "L:INI_OUTER_TANK_LEFT && L:INI_OUTER_TANK_LEFT_LOW_PRESSURE",
-        "OFF": "L:INI_OUTER_TANK_LEFT==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:3629",
-        "yourcontrols:7084",
-        "yourcontrols:4836",
-        "hubhop:A350-2020",
-        "hubhop:A340",
-        "inibuilds:key-lvars-2025-02:INI_OUTER_TANK_LEFT"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
-    },
-    {
-      "id": "fuel.l_tk2",
-      "section": "overhead",
-      "panel": "FUEL",
-      "label": "L TK PUMP 2",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_INNER_TANK_LEFT",
-      "write": "L:INI_INNER_TANK_LEFT",
-      "lights": {
-        "FAULT": "L:INI_INNER_TANK_LEFT && L:INI_INNER_TANK_LEFT_LOW_PRESSURE",
-        "OFF": "L:INI_INNER_TANK_LEFT==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:3635",
-        "yourcontrols:7075",
-        "yourcontrols:4839",
-        "hubhop:A350-2020",
-        "hubhop:A340",
-        "inibuilds:key-lvars-2025-02:INI_INNER_TANK_LEFT"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
-    },
-    {
-      "id": "fuel.ctr_tk1",
-      "section": "overhead",
-      "panel": "FUEL",
-      "label": "CTR TK PUMP 1",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_CENTER_TANK_LEFT",
-      "write": "L:INI_CENTER_TANK_LEFT",
-      "lights": {
-        "OFF": "L:INI_CENTER_TANK_LEFT==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:3617",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:INI_CENTER_TANK_LEFT"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once. The FAULT light cannot be shown."
-    },
-    {
-      "id": "fuel.mode_sel",
-      "section": "overhead",
-      "panel": "FUEL",
-      "label": "MODE SEL",
-      "type": "korry",
-      "states": {
-        "AUTO": 0,
-        "MAN": 1
-      },
-      "read": "L:INI_CENTER_TANK_FUEL_XFR",
-      "write": "L:INI_CENTER_TANK_FUEL_XFR",
-      "lights": {
-        "MAN": "L:INI_CENTER_TANK_FUEL_XFR==1"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:3653"
-      ],
-      "note": "AUTO and MAN could be swapped. Check once. The FAULT light cannot be shown."
-    },
-    {
-      "id": "fuel.ctr_tk2",
-      "section": "overhead",
-      "panel": "FUEL",
-      "label": "CTR TK PUMP 2",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_CENTER_TANK_RIGHT",
-      "write": "L:INI_CENTER_TANK_RIGHT",
-      "lights": {
-        "OFF": "L:INI_CENTER_TANK_RIGHT==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:3623",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:INI_CENTER_TANK_RIGHT"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once. The FAULT light cannot be shown."
-    },
-    {
-      "id": "fuel.r_tk1",
-      "section": "overhead",
-      "panel": "FUEL",
-      "label": "R TK PUMP 1",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_INNER_TANK_RIGHT",
-      "write": "L:INI_INNER_TANK_RIGHT",
-      "lights": {
-        "FAULT": "L:INI_INNER_TANK_RIGHT && L:INI_INNER_TANK_RIGHT_LOW_PRESSURE",
-        "OFF": "L:INI_INNER_TANK_RIGHT==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:3641",
-        "yourcontrols:7078",
-        "yourcontrols:4842",
-        "hubhop:A350-2020",
-        "hubhop:A340",
-        "inibuilds:key-lvars-2025-02:INI_INNER_TANK_RIGHT"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
-    },
-    {
-      "id": "fuel.r_tk2",
-      "section": "overhead",
-      "panel": "FUEL",
-      "label": "R TK PUMP 2",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_OUTER_TANK_RIGHT",
-      "write": "L:INI_OUTER_TANK_RIGHT",
-      "lights": {
-        "FAULT": "L:INI_OUTER_TANK_RIGHT && L:INI_OUTER_TANK_RIGHT_LOW_PRESSURE",
-        "OFF": "L:INI_OUTER_TANK_RIGHT==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:3647",
-        "yourcontrols:7081",
-        "yourcontrols:4845",
-        "hubhop:A350-2020",
-        "hubhop:A340",
-        "inibuilds:key-lvars-2025-02:INI_OUTER_TANK_RIGHT"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
-    },
-    {
       "id": "elec.bat1_volts",
       "section": "overhead",
       "panel": "ELEC",
@@ -1610,6 +424,1566 @@
         "inibuilds:key-lvars-2025-02:INI_APU_START_BUTTON"
       ],
       "note": "Taken over from other iniBuilds aircraft. Check once that it works."
+    },
+    {
+      "id": "adirs.on_bat",
+      "section": "overhead",
+      "panel": "ADIRS",
+      "label": "ON BAT",
+      "type": "display",
+      "states": {
+        "OFF": 0,
+        "ON BAT": 1
+      },
+      "read": "L:INI_IRS_ON_BATTERY",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:4620",
+        "hubhop:A350-2020"
+      ],
+      "note": "Taken from the name of the value. It may show something else."
+    },
+    {
+      "id": "adirs.ir1_pb",
+      "section": "overhead",
+      "panel": "ADIRS",
+      "label": "IR 1",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_IR1_STATE",
+      "write": "L:INI_IR1_STATE",
+      "lights": {
+        "FAULT": "L:INI_IR1_FAULT",
+        "OFF": "L:INI_IR1_STATE==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2534",
+        "yourcontrols:4623",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:INI_IR1_STATE",
+        "inibuilds:A340-LVARs-V1.0:INI_IR1_STATE"
+      ],
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
+    },
+    {
+      "id": "adirs.ir3_pb",
+      "section": "overhead",
+      "panel": "ADIRS",
+      "label": "IR 3",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_IR3_STATE",
+      "write": "L:INI_IR3_STATE",
+      "lights": {
+        "FAULT": "L:INI_IR3_FAULT",
+        "OFF": "L:INI_IR3_STATE==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2546",
+        "yourcontrols:4629",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:INI_IR3_STATE",
+        "inibuilds:A340-LVARs-V1.0:INI_IR3_STATE"
+      ],
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
+    },
+    {
+      "id": "adirs.ir2_pb",
+      "section": "overhead",
+      "panel": "ADIRS",
+      "label": "IR 2",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_IR2_STATE",
+      "write": "L:INI_IR2_STATE",
+      "lights": {
+        "FAULT": "L:INI_IR2_FAULT",
+        "OFF": "L:INI_IR2_STATE==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2540",
+        "yourcontrols:4626",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:INI_IR2_STATE",
+        "inibuilds:A340-LVARs-V1.0:INI_IR2_STATE"
+      ],
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
+    },
+    {
+      "id": "adirs.ir1",
+      "section": "overhead",
+      "panel": "ADIRS",
+      "label": "IR 1 MODE",
+      "type": "selector",
+      "states": {
+        "OFF": 0,
+        "NAV": 1,
+        "ATT": 2
+      },
+      "read": "L:INI_IRS1_STATE",
+      "write": "L:INI_IRS1_STATE",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:459",
+        "hubhop:A350-2020",
+        "hubhop:A350-2024",
+        "inibuilds:key-lvars-2025-02:INI_IRS1/2/3_STATE",
+        "inibuilds:key-lvars-2025-02:INI_IRS1_STATE",
+        "inibuilds:A340-LVARs-V1.0:INI_IRS1_STATE"
+      ],
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
+    },
+    {
+      "id": "adirs.ir3",
+      "section": "overhead",
+      "panel": "ADIRS",
+      "label": "IR 3 MODE",
+      "type": "selector",
+      "states": {
+        "OFF": 0,
+        "NAV": 1,
+        "ATT": 2
+      },
+      "read": "L:INI_IRS3_STATE",
+      "write": "L:INI_IRS3_STATE",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:404",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:INI_IRS1/2/3_STATE",
+        "inibuilds:key-lvars-2025-02:INI_IRS3_STATE",
+        "inibuilds:A340-LVARs-V1.0:INI_IRS3_STATE"
+      ],
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
+    },
+    {
+      "id": "adirs.ir2",
+      "section": "overhead",
+      "panel": "ADIRS",
+      "label": "IR 2 MODE",
+      "type": "selector",
+      "states": {
+        "OFF": 0,
+        "NAV": 1,
+        "ATT": 2
+      },
+      "read": "L:INI_IRS2_STATE",
+      "write": "L:INI_IRS2_STATE",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:444",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:INI_IRS1/2/3_STATE",
+        "inibuilds:key-lvars-2025-02:INI_IRS2_STATE",
+        "inibuilds:A340-LVARs-V1.0:INI_IRS2_STATE"
+      ],
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
+    },
+    {
+      "id": "adirs.adr1_pb",
+      "section": "overhead",
+      "panel": "ADIRS",
+      "label": "ADR 1",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_ADR1_BUTTON",
+      "write": "L:INI_ADR1_BUTTON",
+      "lights": {
+        "FAULT": "L:INI_ADR1_FAULT",
+        "OFF": "L:INI_ADR1_STATE==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2552",
+        "yourcontrols:4632",
+        "yourcontrols:7003",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:INI_ADR1_BUTTON",
+        "inibuilds:A340-LVARs-V1.0:INI_ADR1_BUTTON"
+      ],
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
+    },
+    {
+      "id": "adirs.adr3_pb",
+      "section": "overhead",
+      "panel": "ADIRS",
+      "label": "ADR 3",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_ADR3_BUTTON",
+      "write": "L:INI_ADR3_BUTTON",
+      "lights": {
+        "FAULT": "L:INI_ADR3_FAULT",
+        "OFF": "L:INI_ADR3_STATE==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2564",
+        "yourcontrols:4638",
+        "yourcontrols:7009",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:INI_ADR3_BUTTON",
+        "inibuilds:A340-LVARs-V1.0:INI_ADR3_BUTTON"
+      ],
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
+    },
+    {
+      "id": "adirs.adr2_pb",
+      "section": "overhead",
+      "panel": "ADIRS",
+      "label": "ADR 2",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_ADR2_BUTTON",
+      "write": "L:INI_ADR2_BUTTON",
+      "lights": {
+        "FAULT": "L:INI_ADR2_FAULT",
+        "OFF": "L:INI_ADR2_STATE==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2558",
+        "yourcontrols:4635",
+        "yourcontrols:7006",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:INI_ADR2_BUTTON",
+        "inibuilds:A340-LVARs-V1.0:INI_ADR2_BUTTON"
+      ],
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
+    },
+    {
+      "id": "adirs.ir1_aligned",
+      "section": "overhead",
+      "panel": "IR ALIGNMENT",
+      "label": "IR 1 ALIGNED",
+      "type": "display",
+      "states": {
+        "NO": 0,
+        "ALIGNED": 1
+      },
+      "read": "L:INI_IRS1_ALIGNED",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:5080"
+      ],
+      "note": "Taken from the name of the value. It may show something else."
+    },
+    {
+      "id": "adirs.ir1_time",
+      "section": "overhead",
+      "panel": "IR ALIGNMENT",
+      "label": "IR 1 ALIGN TIME",
+      "type": "display",
+      "read": "L:INI_IRS1_TIME_REMAIN",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:6628"
+      ],
+      "note": "Shown as the aircraft reports it. Seconds or minutes is not known."
+    },
+    {
+      "id": "adirs.ir2_aligned",
+      "section": "overhead",
+      "panel": "IR ALIGNMENT",
+      "label": "IR 2 ALIGNED",
+      "type": "display",
+      "states": {
+        "NO": 0,
+        "ALIGNED": 1
+      },
+      "read": "L:INI_IRS2_ALIGNED",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:6613"
+      ],
+      "note": "Taken from the name of the value. It may show something else."
+    },
+    {
+      "id": "adirs.ir2_time",
+      "section": "overhead",
+      "panel": "IR ALIGNMENT",
+      "label": "IR 2 ALIGN TIME",
+      "type": "display",
+      "read": "L:INI_IRS2_TIME_REMAIN",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:6631"
+      ],
+      "note": "Shown as the aircraft reports it. Seconds or minutes is not known."
+    },
+    {
+      "id": "adirs.ir3_aligned",
+      "section": "overhead",
+      "panel": "IR ALIGNMENT",
+      "label": "IR 3 ALIGNED",
+      "type": "display",
+      "states": {
+        "NO": 0,
+        "ALIGNED": 1
+      },
+      "read": "L:INI_IRS3_ALIGNED",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:6616"
+      ],
+      "note": "Taken from the name of the value. It may show something else."
+    },
+    {
+      "id": "adirs.ir3_time",
+      "section": "overhead",
+      "panel": "IR ALIGNMENT",
+      "label": "IR 3 ALIGN TIME",
+      "type": "display",
+      "read": "L:INI_IRS3_TIME_REMAIN",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:6634"
+      ],
+      "note": "Shown as the aircraft reports it. Seconds or minutes is not known."
+    },
+    {
+      "id": "fctl.elac1",
+      "section": "overhead",
+      "panel": "FLT CTL",
+      "label": "ELAC 1",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:A320_ELAC1_STATUS",
+      "write": "L:A320_ELAC1_STATUS",
+      "lights": {
+        "FAULT": "L:A320_ELAC1_FAILURE",
+        "OFF": "L:A320_ELAC1_STATUS==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2054",
+        "yourcontrols:4488"
+      ],
+      "note": "ON and OFF could be swapped. Check once, on the ground."
+    },
+    {
+      "id": "fctl.sec1",
+      "section": "overhead",
+      "panel": "FLT CTL",
+      "label": "SEC 1",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:A320_SEC1_STATUS",
+      "write": "L:A320_SEC1_STATUS",
+      "lights": {
+        "FAULT": "L:A320_SEC1_FAILURE",
+        "OFF": "L:A320_SEC1_STATUS==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2078",
+        "yourcontrols:4500"
+      ],
+      "note": "ON and OFF could be swapped. Check once, on the ground."
+    },
+    {
+      "id": "fctl.fac1",
+      "section": "overhead",
+      "panel": "FLT CTL",
+      "label": "FAC 1",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:A320_FAC1_STATUS",
+      "write": "L:A320_FAC1_STATUS",
+      "lights": {
+        "FAULT": "L:A320_FAC1_FAILURE",
+        "OFF": "L:A320_FAC1_STATUS==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2066",
+        "yourcontrols:4494"
+      ],
+      "note": "ON and OFF could be swapped. Check once, on the ground."
+    },
+    {
+      "id": "fctl.elac2",
+      "section": "overhead",
+      "panel": "FLT CTL",
+      "label": "ELAC 2",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:A320_ELAC2_STATUS",
+      "write": "L:A320_ELAC2_STATUS",
+      "lights": {
+        "FAULT": "L:A320_ELAC2_FAILURE",
+        "OFF": "L:A320_ELAC2_STATUS==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2060",
+        "yourcontrols:4491"
+      ],
+      "note": "ON and OFF could be swapped. Check once, on the ground."
+    },
+    {
+      "id": "fctl.sec2",
+      "section": "overhead",
+      "panel": "FLT CTL",
+      "label": "SEC 2",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:A320_SEC2_STATUS",
+      "write": "L:A320_SEC2_STATUS",
+      "lights": {
+        "FAULT": "L:A320_SEC2_FAILURE",
+        "OFF": "L:A320_SEC2_STATUS==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2084",
+        "yourcontrols:4503"
+      ],
+      "note": "ON and OFF could be swapped. Check once, on the ground."
+    },
+    {
+      "id": "fctl.sec3",
+      "section": "overhead",
+      "panel": "FLT CTL",
+      "label": "SEC 3",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:A320_SEC3_STATUS",
+      "write": "L:A320_SEC3_STATUS",
+      "lights": {
+        "FAULT": "L:A320_SEC3_FAILURE",
+        "OFF": "L:A320_SEC3_STATUS==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2090",
+        "yourcontrols:4506"
+      ],
+      "note": "ON and OFF could be swapped. Check once, on the ground."
+    },
+    {
+      "id": "fctl.fac2",
+      "section": "overhead",
+      "panel": "FLT CTL",
+      "label": "FAC 2",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:A320_FAC2_STATUS",
+      "write": "L:A320_FAC2_STATUS",
+      "lights": {
+        "FAULT": "L:A320_FAC2_FAILURE",
+        "OFF": "L:A320_FAC2_STATUS==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2072",
+        "yourcontrols:4497"
+      ],
+      "note": "ON and OFF could be swapped. Check once, on the ground."
+    },
+    {
+      "id": "light.strobe",
+      "section": "overhead",
+      "panel": "EXT LT",
+      "label": "STROBE",
+      "type": "selector",
+      "states": {
+        "ON": 0,
+        "AUTO": 1,
+        "OFF": 2
+      },
+      "read": "L:INI_STROBE_LIGHT_SWITCH",
+      "write": "L:INI_STROBE_LIGHT_SWITCH",
+      "confidence": "high",
+      "sources": [
+        "hubhop:A320",
+        "yourcontrols:797",
+        "inibuilds:A340-LVARs-V1.0:INI_STROBE_LIGHT_SWITCH"
+      ]
+    },
+    {
+      "id": "light.beacon",
+      "section": "overhead",
+      "panel": "EXT LT",
+      "label": "BEACON",
+      "type": "toggle",
+      "states": {
+        "ON": 1,
+        "OFF": 0
+      },
+      "read": "L:INI_BEACON_LIGHT_SWITCH",
+      "write": "L:INI_BEACON_LIGHT_SWITCH",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:3383",
+        "hubhop:A300",
+        "inibuilds:A340-LVARs-V1.0:INI_BEACON_LIGHT_SWITCH"
+      ],
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
+    },
+    {
+      "id": "light.wing",
+      "section": "overhead",
+      "panel": "EXT LT",
+      "label": "WING",
+      "type": "toggle",
+      "states": {
+        "ON": 1,
+        "OFF": 0
+      },
+      "read": "L:INI_WING_LIGHT_SWITCH",
+      "write": "L:INI_WING_LIGHT_SWITCH",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:3389",
+        "hubhop:A300",
+        "inibuilds:A340-LVARs-V1.0:INI_WING_LIGHT_SWITCH"
+      ],
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
+    },
+    {
+      "id": "light.nav_logo",
+      "section": "overhead",
+      "panel": "EXT LT",
+      "label": "NAV & LOGO",
+      "type": "selector",
+      "states": {
+        "NAV 2": 0,
+        "NAV 1": 1,
+        "OFF": 2
+      },
+      "read": "L:INI_LOGO_LIGHT_SWITCH",
+      "write": "L:INI_LOGO_LIGHT_SWITCH",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:613",
+        "inibuilds:A340-LVARs-V1.0:INI_LOGO_LIGHT_SWITCH",
+        "hubhop:A300"
+      ],
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
+    },
+    {
+      "id": "light.rwy_turn_off",
+      "section": "overhead",
+      "panel": "EXT LT",
+      "label": "RWY TURN OFF",
+      "type": "toggle",
+      "states": {
+        "ON": 1,
+        "OFF": 0
+      },
+      "read": "L:INI_TURNOFF_LIGHT_SWITCH",
+      "write": "L:INI_TURNOFF_LIGHT_SWITCH",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:3386",
+        "hubhop:A380",
+        "hubhop:A300"
+      ],
+      "note": "ON and OFF could be swapped. Check once."
+    },
+    {
+      "id": "light.landing_l",
+      "section": "overhead",
+      "panel": "EXT LT",
+      "label": "LAND L",
+      "type": "selector",
+      "states": {
+        "ON": 0,
+        "OFF": 1,
+        "RETRACT": 2
+      },
+      "read": "L:A320_LANDING_LIGHT_SWITCH_LEFT",
+      "write": "L:A320_LANDING_LIGHT_SWITCH_LEFT",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:378",
+        "hubhop:A300"
+      ],
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
+    },
+    {
+      "id": "light.landing_r",
+      "section": "overhead",
+      "panel": "EXT LT",
+      "label": "LAND R",
+      "type": "selector",
+      "states": {
+        "ON": 0,
+        "OFF": 1,
+        "RETRACT": 2
+      },
+      "read": "L:A320_LANDING_LIGHT_SWITCH_RIGHT",
+      "write": "L:A320_LANDING_LIGHT_SWITCH_RIGHT",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:836",
+        "hubhop:A300"
+      ],
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
+    },
+    {
+      "id": "light.nose",
+      "section": "overhead",
+      "panel": "EXT LT",
+      "label": "NOSE",
+      "type": "selector",
+      "states": {
+        "T.O": 0,
+        "TAXI": 1,
+        "OFF": 2
+      },
+      "read": "L:INI_TAXI_LIGHT_SWITCH",
+      "write": "L:INI_TAXI_LIGHT_SWITCH",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:677",
+        "hubhop:A300"
+      ],
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
+    },
+    {
+      "id": "signs.seat_belts",
+      "section": "overhead",
+      "panel": "SIGNS",
+      "label": "SEAT BELTS",
+      "type": "selector",
+      "states": {
+        "ON": 0,
+        "AUTO": 1,
+        "OFF": 2
+      },
+      "read": "L:INI_SEATBELTS_SWITCH",
+      "write": "L:INI_SEATBELTS_SWITCH",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:512",
+        "hubhop:A350-2020",
+        "hubhop:A350-2024",
+        "hubhop:A380",
+        "hubhop:A300",
+        "inibuilds:key-lvars-2025-02:INI_SEATBELTS_SWITCH",
+        "inibuilds:A340-LVARs-V1.0:INI_SEATBELTS_SWITCH"
+      ],
+      "note": "The order of the positions is an assumption. Check once that ON is ON."
+    },
+    {
+      "id": "signs.no_smoking",
+      "section": "overhead",
+      "panel": "SIGNS",
+      "label": "NO SMOKING",
+      "type": "selector",
+      "states": {
+        "ON": 0,
+        "AUTO": 1,
+        "OFF": 2
+      },
+      "read": "L:INI_NO_SMOKING_SWITCH",
+      "write": "L:INI_NO_SMOKING_SWITCH",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:350",
+        "hubhop:A350-2020",
+        "hubhop:A350-2024",
+        "hubhop:A300",
+        "inibuilds:key-lvars-2025-02:INI_NO_SMOKING_SWITCH",
+        "inibuilds:A340-LVARs-V1.0:INI_NO_SMOKING_SWITCH"
+      ],
+      "note": "The order of the positions is an assumption. Check once that ON is ON."
+    },
+    {
+      "id": "signs.emer_exit",
+      "section": "overhead",
+      "panel": "SIGNS",
+      "label": "EMER EXIT LT",
+      "type": "selector",
+      "states": {
+        "ON": 0,
+        "ARM": 1,
+        "OFF": 2
+      },
+      "read": "L:INI_EMER_EXIT_SWITCH",
+      "write": "L:INI_EMER_EXIT_SWITCH",
+      "lights": {
+        "OFF": "L:INI_EMER_EXIT_SWITCH==2"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:347",
+        "hubhop:A350-2020",
+        "hubhop:A350-2024",
+        "hubhop:A300",
+        "inibuilds:key-lvars-2025-02:INI_EMER_EXIT_SWITCH",
+        "inibuilds:A340-LVARs-V1.0:INI_EMER_EXIT_SWITCH"
+      ],
+      "note": "The order of the positions is an assumption. Check once that ON is ON."
+    },
+    {
+      "id": "signs.seat_belts_on",
+      "section": "overhead",
+      "panel": "SIGNS",
+      "label": "SEAT BELTS LIT",
+      "type": "display",
+      "lights": {
+        "ON": "L:INI_SEATBELTS_ON"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:4773"
+      ],
+      "note": "Taken from the name of the value. It may show something else."
+    },
+    {
+      "id": "signs.no_smoking_on",
+      "section": "overhead",
+      "panel": "SIGNS",
+      "label": "NO SMOKING LIT",
+      "type": "display",
+      "lights": {
+        "ON": "L:INI_NO_SMOKING_ON"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:4770"
+      ],
+      "note": "Taken from the name of the value. It may show something else."
+    },
+    {
+      "id": "fuel.x_feed",
+      "section": "overhead",
+      "panel": "FUEL",
+      "label": "X FEED",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_XFEED_TRANSFER_ON",
+      "write": "L:INI_XFEED_TRANSFER_ON",
+      "lights": {
+        "OPEN": "L:INI_XFEED_TRANSFER_OPEN",
+        "ON": "L:INI_XFEED_TRANSFER_ON==1"
+      },
+      "confidence": "medium",
+      "sources": [
+        "yourcontrols:3611",
+        "yourcontrols:4827",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:INI_XFEED_TRANSFER_ON"
+      ],
+      "note": "The OPEN light is taken over from other iniBuilds aircraft. Check once."
+    },
+    {
+      "id": "fuel.l_tk1",
+      "section": "overhead",
+      "panel": "FUEL",
+      "label": "L TK PUMP 1",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_OUTER_TANK_LEFT",
+      "write": "L:INI_OUTER_TANK_LEFT",
+      "lights": {
+        "FAULT": "L:INI_OUTER_TANK_LEFT && L:INI_OUTER_TANK_LEFT_LOW_PRESSURE",
+        "OFF": "L:INI_OUTER_TANK_LEFT==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:3629",
+        "yourcontrols:7084",
+        "yourcontrols:4836",
+        "hubhop:A350-2020",
+        "hubhop:A340",
+        "inibuilds:key-lvars-2025-02:INI_OUTER_TANK_LEFT"
+      ],
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
+    },
+    {
+      "id": "fuel.l_tk2",
+      "section": "overhead",
+      "panel": "FUEL",
+      "label": "L TK PUMP 2",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_INNER_TANK_LEFT",
+      "write": "L:INI_INNER_TANK_LEFT",
+      "lights": {
+        "FAULT": "L:INI_INNER_TANK_LEFT && L:INI_INNER_TANK_LEFT_LOW_PRESSURE",
+        "OFF": "L:INI_INNER_TANK_LEFT==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:3635",
+        "yourcontrols:7075",
+        "yourcontrols:4839",
+        "hubhop:A350-2020",
+        "hubhop:A340",
+        "inibuilds:key-lvars-2025-02:INI_INNER_TANK_LEFT"
+      ],
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
+    },
+    {
+      "id": "fuel.ctr_tk1",
+      "section": "overhead",
+      "panel": "FUEL",
+      "label": "CTR TK PUMP 1",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_CENTER_TANK_LEFT",
+      "write": "L:INI_CENTER_TANK_LEFT",
+      "lights": {
+        "OFF": "L:INI_CENTER_TANK_LEFT==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:3617",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:INI_CENTER_TANK_LEFT"
+      ],
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once. The FAULT light cannot be shown."
+    },
+    {
+      "id": "fuel.mode_sel",
+      "section": "overhead",
+      "panel": "FUEL",
+      "label": "MODE SEL",
+      "type": "korry",
+      "states": {
+        "AUTO": 0,
+        "MAN": 1
+      },
+      "read": "L:INI_CENTER_TANK_FUEL_XFR",
+      "write": "L:INI_CENTER_TANK_FUEL_XFR",
+      "lights": {
+        "MAN": "L:INI_CENTER_TANK_FUEL_XFR==1"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:3653"
+      ],
+      "note": "AUTO and MAN could be swapped. Check once. The FAULT light cannot be shown."
+    },
+    {
+      "id": "fuel.ctr_tk2",
+      "section": "overhead",
+      "panel": "FUEL",
+      "label": "CTR TK PUMP 2",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_CENTER_TANK_RIGHT",
+      "write": "L:INI_CENTER_TANK_RIGHT",
+      "lights": {
+        "OFF": "L:INI_CENTER_TANK_RIGHT==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:3623",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:INI_CENTER_TANK_RIGHT"
+      ],
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once. The FAULT light cannot be shown."
+    },
+    {
+      "id": "fuel.r_tk1",
+      "section": "overhead",
+      "panel": "FUEL",
+      "label": "R TK PUMP 1",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_INNER_TANK_RIGHT",
+      "write": "L:INI_INNER_TANK_RIGHT",
+      "lights": {
+        "FAULT": "L:INI_INNER_TANK_RIGHT && L:INI_INNER_TANK_RIGHT_LOW_PRESSURE",
+        "OFF": "L:INI_INNER_TANK_RIGHT==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:3641",
+        "yourcontrols:7078",
+        "yourcontrols:4842",
+        "hubhop:A350-2020",
+        "hubhop:A340",
+        "inibuilds:key-lvars-2025-02:INI_INNER_TANK_RIGHT"
+      ],
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
+    },
+    {
+      "id": "fuel.r_tk2",
+      "section": "overhead",
+      "panel": "FUEL",
+      "label": "R TK PUMP 2",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_OUTER_TANK_RIGHT",
+      "write": "L:INI_OUTER_TANK_RIGHT",
+      "lights": {
+        "FAULT": "L:INI_OUTER_TANK_RIGHT && L:INI_OUTER_TANK_RIGHT_LOW_PRESSURE",
+        "OFF": "L:INI_OUTER_TANK_RIGHT==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:3647",
+        "yourcontrols:7081",
+        "yourcontrols:4845",
+        "hubhop:A350-2020",
+        "hubhop:A340",
+        "inibuilds:key-lvars-2025-02:INI_OUTER_TANK_RIGHT"
+      ],
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
+    },
+    {
+      "id": "hyd.eng1_pump",
+      "section": "overhead",
+      "panel": "HYD",
+      "label": "ENG 1 PUMP",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_HYD1_STATE",
+      "write": "L:INI_HYD1_STATE",
+      "lights": {
+        "FAULT": "L:INI_HYD1_FAULT",
+        "OFF": "L:INI_HYD1_STATE==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2888",
+        "yourcontrols:4680"
+      ],
+      "note": "ON and OFF could be swapped. Check once."
+    },
+    {
+      "id": "hyd.rat_man_on",
+      "section": "overhead",
+      "panel": "HYD",
+      "label": "RAT MAN ON",
+      "type": "button",
+      "guard": true,
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_HYD_RAT1_STATE",
+      "write": "L:INI_HYD_RAT1_STATE=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2882",
+        "yourcontrols:2876"
+      ],
+      "note": "Extends the ram air turbine. It cannot be retracted in flight. Whether this works is not known."
+    },
+    {
+      "id": "hyd.blue_elec",
+      "section": "overhead",
+      "panel": "HYD",
+      "label": "BLUE ELEC PUMP",
+      "type": "korry",
+      "guard": true,
+      "states": {
+        "OFF": 0,
+        "AUTO": 1
+      },
+      "read": "L:INI_HYD_ELEC1_STATE",
+      "write": "L:INI_HYD_ELEC1_STATE",
+      "lights": {
+        "FAULT": "L:INI_HYD_ELEC1_FAULT",
+        "OFF": "L:INI_HYD_ELEC1_STATE==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2918",
+        "yourcontrols:4692",
+        "yourcontrols:2912",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:INI_HYD_ELEC1_STATE"
+      ],
+      "note": "OFF and AUTO could be swapped. Check once, on the ground."
+    },
+    {
+      "id": "hyd.ptu",
+      "section": "overhead",
+      "panel": "HYD",
+      "label": "PTU",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "AUTO": 1
+      },
+      "read": "L:INI_HYD_PTU1_STATE",
+      "write": "L:INI_HYD_PTU1_STATE",
+      "lights": {
+        "FAULT": "L:INI_HYD_PTU1_FAULT",
+        "OFF": "L:INI_HYD_PTU1_STATE==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2900",
+        "yourcontrols:4686"
+      ],
+      "note": "OFF and AUTO could be swapped. Check once, on the ground."
+    },
+    {
+      "id": "hyd.eng2_pump",
+      "section": "overhead",
+      "panel": "HYD",
+      "label": "ENG 2 PUMP",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_HYD2_STATE",
+      "write": "L:INI_HYD2_STATE",
+      "lights": {
+        "FAULT": "L:INI_HYD2_FAULT",
+        "OFF": "L:INI_HYD2_STATE==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2894",
+        "yourcontrols:4683"
+      ],
+      "note": "ON and OFF could be swapped. Check once."
+    },
+    {
+      "id": "hyd.yellow_elec",
+      "section": "overhead",
+      "panel": "HYD",
+      "label": "YELLOW ELEC PUMP",
+      "type": "korry",
+      "states": {
+        "AUTO": 0,
+        "ON": 1
+      },
+      "read": "L:INI_HYD_ELEC2_STATE",
+      "write": "L:INI_HYD_ELEC2_STATE",
+      "lights": {
+        "FAULT": "L:INI_HYD_ELEC2_FAULT",
+        "ON": "L:INI_HYD_ELEC2_STATE==1"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2906",
+        "yourcontrols:4689",
+        "inibuilds:key-lvars-2025-02:INI_HYD_ELEC2_STATE",
+        "hubhop:A350-2020"
+      ],
+      "note": "AUTO and ON could be swapped. Check once."
+    },
+    {
+      "id": "gpws.terr",
+      "section": "overhead",
+      "panel": "GPWS",
+      "label": "TERR",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_GPWS_TERR_STATE",
+      "write": "L:INI_GPWS_TERR_STATE",
+      "lights": {
+        "FAULT": "L:INI_GPWS_TERR_FAULT",
+        "OFF": "L:INI_GPWS_TERR_STATE==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:3323",
+        "yourcontrols:4779"
+      ],
+      "note": "ON and OFF could be swapped. Check once."
+    },
+    {
+      "id": "gpws.sys",
+      "section": "overhead",
+      "panel": "GPWS",
+      "label": "SYS",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_GPWS_SYS_STATE",
+      "write": "L:INI_GPWS_SYS_STATE",
+      "lights": {
+        "FAULT": "L:INI_GPWS_SYS_FAULT",
+        "OFF": "L:INI_GPWS_SYS_STATE==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:3341",
+        "yourcontrols:4782"
+      ],
+      "note": "ON and OFF could be swapped. Check once."
+    },
+    {
+      "id": "gpws.gs_mode",
+      "section": "overhead",
+      "panel": "GPWS",
+      "label": "G/S MODE",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_GPWS_GS_STATE",
+      "write": "L:INI_GPWS_GS_STATE",
+      "lights": {
+        "OFF": "L:INI_GPWS_GS_STATE==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:3347",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:INI_GPWS_GS_STATE"
+      ],
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
+    },
+    {
+      "id": "gpws.flap_mode",
+      "section": "overhead",
+      "panel": "GPWS",
+      "label": "FLAP MODE",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_GPWS_FLAP_MODE",
+      "write": "L:INI_GPWS_FLAP_MODE",
+      "lights": {
+        "OFF": "L:INI_GPWS_FLAP_MODE==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:3353"
+      ],
+      "note": "ON and OFF could be swapped. Check once."
+    },
+    {
+      "id": "gpws.ldg_flap3",
+      "section": "overhead",
+      "panel": "GPWS",
+      "label": "LDG FLAP 3",
+      "type": "korry",
+      "states": {
+        "OFF": 1,
+        "ON": 0
+      },
+      "read": "L:INI_GPWS_FLAP_STATE",
+      "write": "L:INI_GPWS_FLAP_STATE",
+      "lights": {
+        "ON": "L:INI_GPWS_FLAP_STATE==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:3359",
+        "hubhop:A330"
+      ],
+      "note": "ON and OFF could be swapped. Check once."
+    },
+    {
+      "id": "fire.eng1_pb",
+      "section": "overhead",
+      "panel": "ENG 1 FIRE",
+      "label": "ENG 1 FIRE",
+      "type": "korry",
+      "guard": true,
+      "states": {
+        "IN": 0,
+        "RELEASED": 1
+      },
+      "read": "L:INI_FIRE_HANDLE_ENG1",
+      "write": "L:INI_FIRE_HANDLE_ENG1",
+      "lights": {
+        "FIRE": "L:A320_ENG1_FIRE_LIT"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2780",
+        "yourcontrols:4674",
+        "yourcontrols:2783",
+        "hubhop:A300"
+      ],
+      "note": "Released, it cuts off fuel, hydraulics, bleed air and generator of this engine. IN and RELEASED could be swapped: try it on the ground."
+    },
+    {
+      "id": "fire.eng1_agent1",
+      "section": "overhead",
+      "panel": "ENG 1 FIRE",
+      "label": "ENG 1 AGENT 1",
+      "type": "button",
+      "guard": true,
+      "read": "L:INI_ENG1_AGENT1_DISCH",
+      "write": "L:INI_ENG1_AGENT1_DISCH=1",
+      "lights": {
+        "SQUIB": "L:INI_ENG1_AGENT1_SQUIB",
+        "DISCH": "L:INI_ENG1_AGENT1_DISCH"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2792",
+        "yourcontrols:10429",
+        "hubhop:A350-2020"
+      ],
+      "note": "Empties the bottle. This cannot be undone. Whether it works is not known."
+    },
+    {
+      "id": "fire.eng1_agent2",
+      "section": "overhead",
+      "panel": "ENG 1 FIRE",
+      "label": "ENG 1 AGENT 2",
+      "type": "button",
+      "guard": true,
+      "read": "L:INI_ENG1_AGENT2_DISCH",
+      "write": "L:INI_ENG1_AGENT2_DISCH=1",
+      "lights": {
+        "SQUIB": "L:INI_ENG1_AGENT2_SQUIB",
+        "DISCH": "L:INI_ENG1_AGENT2_DISCH"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2798",
+        "yourcontrols:10432",
+        "hubhop:A350-2020"
+      ],
+      "note": "Empties the bottle. This cannot be undone. Whether it works is not known."
+    },
+    {
+      "id": "fire.eng1_test",
+      "section": "overhead",
+      "panel": "ENG 1 FIRE",
+      "label": "ENG 1 TEST",
+      "type": "button",
+      "write": {
+        "press": [
+          "L:INI_ENG1_FIRE_TEST=1",
+          "wait:200"
+        ],
+        "release": "L:INI_ENG1_FIRE_TEST=0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2774"
+      ],
+      "note": "Taken from the name of the value. Whether it works is not known."
+    },
+    {
+      "id": "fire.apu_pb",
+      "section": "overhead",
+      "panel": "APU FIRE",
+      "label": "APU FIRE",
+      "type": "korry",
+      "guard": true,
+      "states": {
+        "IN": 0,
+        "RELEASED": 1
+      },
+      "read": "L:INI_FIRE_HANDLE_APU",
+      "write": "L:INI_FIRE_HANDLE_APU",
+      "lights": {
+        "FIRE": "L:A320_APU_FIRE_LIT"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2714",
+        "yourcontrols:4665",
+        "yourcontrols:2717",
+        "hubhop:A300"
+      ],
+      "note": "Released, it cuts off fuel, bleed air and generator of the APU. IN and RELEASED could be swapped: try it on the ground."
+    },
+    {
+      "id": "fire.apu_agent",
+      "section": "overhead",
+      "panel": "APU FIRE",
+      "label": "APU AGENT",
+      "type": "button",
+      "guard": true,
+      "read": "L:INI_APU_DISCH",
+      "write": "L:INI_APU_DISCH=1",
+      "lights": {
+        "SQUIB": "L:INI_APU_SQUIB",
+        "DISCH": "L:INI_APU_DISCH"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2705",
+        "yourcontrols:4662",
+        "hubhop:A350-2020"
+      ],
+      "note": "Empties the bottle. This cannot be undone. Whether it works is not known."
+    },
+    {
+      "id": "fire.apu_test",
+      "section": "overhead",
+      "panel": "APU FIRE",
+      "label": "APU TEST",
+      "type": "button",
+      "write": {
+        "press": [
+          "L:INI_APU_FIRE_TEST=1",
+          "wait:200"
+        ],
+        "release": "L:INI_APU_FIRE_TEST=0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2711"
+      ],
+      "note": "Taken from the name of the value. Whether it works is not known."
+    },
+    {
+      "id": "fire.eng2_pb",
+      "section": "overhead",
+      "panel": "ENG 2 FIRE",
+      "label": "ENG 2 FIRE",
+      "type": "korry",
+      "guard": true,
+      "states": {
+        "IN": 0,
+        "RELEASED": 1
+      },
+      "read": "L:INI_FIRE_HANDLE_ENG2",
+      "write": "L:INI_FIRE_HANDLE_ENG2",
+      "lights": {
+        "FIRE": "L:A320_ENG2_FIRE_LIT"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2804",
+        "yourcontrols:4677",
+        "yourcontrols:2807",
+        "hubhop:A300"
+      ],
+      "note": "Released, it cuts off fuel, hydraulics, bleed air and generator of this engine. IN and RELEASED could be swapped: try it on the ground."
+    },
+    {
+      "id": "fire.eng2_agent1",
+      "section": "overhead",
+      "panel": "ENG 2 FIRE",
+      "label": "ENG 2 AGENT 1",
+      "type": "button",
+      "guard": true,
+      "read": "L:INI_ENG2_AGENT1_DISCH",
+      "write": "L:INI_ENG2_AGENT1_DISCH=1",
+      "lights": {
+        "SQUIB": "L:INI_ENG2_AGENT1_SQUIB",
+        "DISCH": "L:INI_ENG2_AGENT1_DISCH"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:10014",
+        "yourcontrols:10435"
+      ],
+      "note": "Empties the bottle. This cannot be undone. Whether it works is not known. AGENT 1 and AGENT 2 could be swapped."
+    },
+    {
+      "id": "fire.eng2_agent2",
+      "section": "overhead",
+      "panel": "ENG 2 FIRE",
+      "label": "ENG 2 AGENT 2",
+      "type": "button",
+      "guard": true,
+      "read": "L:INI_ENG2_AGENT2_DISCH",
+      "write": "L:INI_ENG2_AGENT2_DISCH=1",
+      "lights": {
+        "SQUIB": "L:INI_ENG2_AGENT2_SQUIB",
+        "DISCH": "L:INI_ENG2_AGENT2_DISCH"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2816",
+        "yourcontrols:10438"
+      ],
+      "note": "Empties the bottle. This cannot be undone. Whether it works is not known. AGENT 1 and AGENT 2 could be swapped."
+    },
+    {
+      "id": "fire.eng2_test",
+      "section": "overhead",
+      "panel": "ENG 2 FIRE",
+      "label": "ENG 2 TEST",
+      "type": "button",
+      "write": {
+        "press": [
+          "L:INI_ENG2_FIRE_TEST=1",
+          "wait:200"
+        ],
+        "release": "L:INI_ENG2_FIRE_TEST=0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2777"
+      ],
+      "note": "Taken from the name of the value. Whether it works is not known."
+    },
+    {
+      "id": "cargo.smoke_test",
+      "section": "overhead",
+      "panel": "CARGO",
+      "label": "SMOKE TEST",
+      "type": "button",
+      "write": {
+        "press": [
+          "L:INI_SMOKE_TEST_BUTTON=1",
+          "wait:200"
+        ],
+        "release": "L:INI_SMOKE_TEST_BUTTON=0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2726"
+      ],
+      "note": "Taken from the name of the value. Whether it works is not known."
+    },
+    {
+      "id": "cargo.fwd_agent",
+      "section": "overhead",
+      "panel": "CARGO",
+      "label": "FWD DISCH",
+      "type": "button",
+      "guard": true,
+      "read": "L:INI_CARGO_FWD_AGENT_DISCH",
+      "write": "L:INI_CARGO_FWD_AGENT_DISCH=1",
+      "lights": {
+        "SQUIB": "L:INI_CARGO_FWD_AGENT_SQUIB",
+        "DISCH": "L:INI_CARGO_FWD_AGENT_DISCH"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2738",
+        "yourcontrols:4668",
+        "yourcontrols:2732"
+      ],
+      "note": "Empties the bottle into the hold. This cannot be undone. Whether it works is not known."
+    },
+    {
+      "id": "cargo.aft_agent",
+      "section": "overhead",
+      "panel": "CARGO",
+      "label": "AFT DISCH",
+      "type": "button",
+      "guard": true,
+      "read": "L:INI_CARGO_AFT_AGENT_DISCH",
+      "write": "L:INI_CARGO_AFT_AGENT_DISCH=1",
+      "lights": {
+        "SQUIB": "L:INI_CARGO_AFT_AGENT_SQUIB",
+        "DISCH": "L:INI_CARGO_AFT_AGENT_DISCH"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2750",
+        "yourcontrols:4671",
+        "yourcontrols:2744"
+      ],
+      "note": "Empties the bottle into the hold. This cannot be undone. Whether it works is not known."
+    },
+    {
+      "id": "eng.man_start1",
+      "section": "overhead",
+      "panel": "ENG",
+      "label": "ENG 1 MAN START",
+      "type": "korry",
+      "guard": true,
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_ENG1_MANUAL_START",
+      "write": "L:INI_ENG1_MANUAL_START",
+      "lights": {
+        "ON": "L:INI_ENG1_MANUAL_START==1"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2369",
+        "yourcontrols:2363"
+      ],
+      "note": "Taken from the name of the value. Whether it works is not known."
+    },
+    {
+      "id": "eng.man_start2",
+      "section": "overhead",
+      "panel": "ENG",
+      "label": "ENG 2 MAN START",
+      "type": "korry",
+      "guard": true,
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_ENG2_MANUAL_START",
+      "write": "L:INI_ENG2_MANUAL_START",
+      "lights": {
+        "ON": "L:INI_ENG2_MANUAL_START==1"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2381",
+        "yourcontrols:2375"
+      ],
+      "note": "Taken from the name of the value. Whether it works is not known."
     },
     {
       "id": "air.pack_flow",
@@ -2196,274 +2570,6 @@
       "note": "Nothing is known yet about reading or moving this control from outside the aircraft."
     },
     {
-      "id": "cargo.smoke_test",
-      "section": "overhead",
-      "panel": "CARGO",
-      "label": "SMOKE TEST",
-      "type": "button",
-      "write": {
-        "press": [
-          "L:INI_SMOKE_TEST_BUTTON=1",
-          "wait:200"
-        ],
-        "release": "L:INI_SMOKE_TEST_BUTTON=0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2726"
-      ],
-      "note": "Taken from the name of the value. Whether it works is not known."
-    },
-    {
-      "id": "cargo.fwd_agent",
-      "section": "overhead",
-      "panel": "CARGO",
-      "label": "FWD DISCH",
-      "type": "button",
-      "guard": true,
-      "read": "L:INI_CARGO_FWD_AGENT_DISCH",
-      "write": "L:INI_CARGO_FWD_AGENT_DISCH=1",
-      "lights": {
-        "SQUIB": "L:INI_CARGO_FWD_AGENT_SQUIB",
-        "DISCH": "L:INI_CARGO_FWD_AGENT_DISCH"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2738",
-        "yourcontrols:4668",
-        "yourcontrols:2732"
-      ],
-      "note": "Empties the bottle into the hold. This cannot be undone. Whether it works is not known."
-    },
-    {
-      "id": "cargo.aft_agent",
-      "section": "overhead",
-      "panel": "CARGO",
-      "label": "AFT DISCH",
-      "type": "button",
-      "guard": true,
-      "read": "L:INI_CARGO_AFT_AGENT_DISCH",
-      "write": "L:INI_CARGO_AFT_AGENT_DISCH=1",
-      "lights": {
-        "SQUIB": "L:INI_CARGO_AFT_AGENT_SQUIB",
-        "DISCH": "L:INI_CARGO_AFT_AGENT_DISCH"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2750",
-        "yourcontrols:4671",
-        "yourcontrols:2744"
-      ],
-      "note": "Empties the bottle into the hold. This cannot be undone. Whether it works is not known."
-    },
-    {
-      "id": "eng.man_start1",
-      "section": "overhead",
-      "panel": "ENG",
-      "label": "ENG 1 MAN START",
-      "type": "korry",
-      "guard": true,
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_ENG1_MANUAL_START",
-      "write": "L:INI_ENG1_MANUAL_START",
-      "lights": {
-        "ON": "L:INI_ENG1_MANUAL_START==1"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2369",
-        "yourcontrols:2363"
-      ],
-      "note": "Taken from the name of the value. Whether it works is not known."
-    },
-    {
-      "id": "eng.man_start2",
-      "section": "overhead",
-      "panel": "ENG",
-      "label": "ENG 2 MAN START",
-      "type": "korry",
-      "guard": true,
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_ENG2_MANUAL_START",
-      "write": "L:INI_ENG2_MANUAL_START",
-      "lights": {
-        "ON": "L:INI_ENG2_MANUAL_START==1"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2381",
-        "yourcontrols:2375"
-      ],
-      "note": "Taken from the name of the value. Whether it works is not known."
-    },
-    {
-      "id": "light.strobe",
-      "section": "overhead",
-      "panel": "EXT LT",
-      "label": "STROBE",
-      "type": "selector",
-      "states": {
-        "ON": 0,
-        "AUTO": 1,
-        "OFF": 2
-      },
-      "read": "L:INI_STROBE_LIGHT_SWITCH",
-      "write": "L:INI_STROBE_LIGHT_SWITCH",
-      "confidence": "high",
-      "sources": [
-        "hubhop:A320",
-        "yourcontrols:797",
-        "inibuilds:A340-LVARs-V1.0:INI_STROBE_LIGHT_SWITCH"
-      ]
-    },
-    {
-      "id": "light.beacon",
-      "section": "overhead",
-      "panel": "EXT LT",
-      "label": "BEACON",
-      "type": "toggle",
-      "states": {
-        "ON": 1,
-        "OFF": 0
-      },
-      "read": "L:INI_BEACON_LIGHT_SWITCH",
-      "write": "L:INI_BEACON_LIGHT_SWITCH",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:3383",
-        "hubhop:A300",
-        "inibuilds:A340-LVARs-V1.0:INI_BEACON_LIGHT_SWITCH"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
-    },
-    {
-      "id": "light.wing",
-      "section": "overhead",
-      "panel": "EXT LT",
-      "label": "WING",
-      "type": "toggle",
-      "states": {
-        "ON": 1,
-        "OFF": 0
-      },
-      "read": "L:INI_WING_LIGHT_SWITCH",
-      "write": "L:INI_WING_LIGHT_SWITCH",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:3389",
-        "hubhop:A300",
-        "inibuilds:A340-LVARs-V1.0:INI_WING_LIGHT_SWITCH"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
-    },
-    {
-      "id": "light.nav_logo",
-      "section": "overhead",
-      "panel": "EXT LT",
-      "label": "NAV & LOGO",
-      "type": "selector",
-      "states": {
-        "NAV 2": 0,
-        "NAV 1": 1,
-        "OFF": 2
-      },
-      "read": "L:INI_LOGO_LIGHT_SWITCH",
-      "write": "L:INI_LOGO_LIGHT_SWITCH",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:613",
-        "inibuilds:A340-LVARs-V1.0:INI_LOGO_LIGHT_SWITCH",
-        "hubhop:A300"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
-    },
-    {
-      "id": "light.rwy_turn_off",
-      "section": "overhead",
-      "panel": "EXT LT",
-      "label": "RWY TURN OFF",
-      "type": "toggle",
-      "states": {
-        "ON": 1,
-        "OFF": 0
-      },
-      "read": "L:INI_TURNOFF_LIGHT_SWITCH",
-      "write": "L:INI_TURNOFF_LIGHT_SWITCH",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:3386",
-        "hubhop:A380",
-        "hubhop:A300"
-      ],
-      "note": "ON and OFF could be swapped. Check once."
-    },
-    {
-      "id": "light.landing_l",
-      "section": "overhead",
-      "panel": "EXT LT",
-      "label": "LAND L",
-      "type": "selector",
-      "states": {
-        "ON": 0,
-        "OFF": 1,
-        "RETRACT": 2
-      },
-      "read": "L:A320_LANDING_LIGHT_SWITCH_LEFT",
-      "write": "L:A320_LANDING_LIGHT_SWITCH_LEFT",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:378",
-        "hubhop:A300"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
-    },
-    {
-      "id": "light.landing_r",
-      "section": "overhead",
-      "panel": "EXT LT",
-      "label": "LAND R",
-      "type": "selector",
-      "states": {
-        "ON": 0,
-        "OFF": 1,
-        "RETRACT": 2
-      },
-      "read": "L:A320_LANDING_LIGHT_SWITCH_RIGHT",
-      "write": "L:A320_LANDING_LIGHT_SWITCH_RIGHT",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:836",
-        "hubhop:A300"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
-    },
-    {
-      "id": "light.nose",
-      "section": "overhead",
-      "panel": "EXT LT",
-      "label": "NOSE",
-      "type": "selector",
-      "states": {
-        "T.O": 0,
-        "TAXI": 1,
-        "OFF": 2
-      },
-      "read": "L:INI_TAXI_LIGHT_SWITCH",
-      "write": "L:INI_TAXI_LIGHT_SWITCH",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:677",
-        "hubhop:A300"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
-    },
-    {
       "id": "light.integ_ovhd",
       "section": "overhead",
       "panel": "INT LT",
@@ -2531,112 +2637,6 @@
         "inibuilds:key-lvars-2025-02:INI_ANNLT_SWITCH",
         "inibuilds:A340-LVARs-V1.0:INI_ANNLT_SWITCH"
       ]
-    },
-    {
-      "id": "signs.seat_belts",
-      "section": "overhead",
-      "panel": "SIGNS",
-      "label": "SEAT BELTS",
-      "type": "selector",
-      "states": {
-        "ON": 0,
-        "AUTO": 1,
-        "OFF": 2
-      },
-      "read": "L:INI_SEATBELTS_SWITCH",
-      "write": "L:INI_SEATBELTS_SWITCH",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:512",
-        "hubhop:A350-2020",
-        "hubhop:A350-2024",
-        "hubhop:A380",
-        "hubhop:A300",
-        "inibuilds:key-lvars-2025-02:INI_SEATBELTS_SWITCH",
-        "inibuilds:A340-LVARs-V1.0:INI_SEATBELTS_SWITCH"
-      ],
-      "note": "The order of the positions is an assumption. Check once that ON is ON."
-    },
-    {
-      "id": "signs.no_smoking",
-      "section": "overhead",
-      "panel": "SIGNS",
-      "label": "NO SMOKING",
-      "type": "selector",
-      "states": {
-        "ON": 0,
-        "AUTO": 1,
-        "OFF": 2
-      },
-      "read": "L:INI_NO_SMOKING_SWITCH",
-      "write": "L:INI_NO_SMOKING_SWITCH",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:350",
-        "hubhop:A350-2020",
-        "hubhop:A350-2024",
-        "hubhop:A300",
-        "inibuilds:key-lvars-2025-02:INI_NO_SMOKING_SWITCH",
-        "inibuilds:A340-LVARs-V1.0:INI_NO_SMOKING_SWITCH"
-      ],
-      "note": "The order of the positions is an assumption. Check once that ON is ON."
-    },
-    {
-      "id": "signs.emer_exit",
-      "section": "overhead",
-      "panel": "SIGNS",
-      "label": "EMER EXIT LT",
-      "type": "selector",
-      "states": {
-        "ON": 0,
-        "ARM": 1,
-        "OFF": 2
-      },
-      "read": "L:INI_EMER_EXIT_SWITCH",
-      "write": "L:INI_EMER_EXIT_SWITCH",
-      "lights": {
-        "OFF": "L:INI_EMER_EXIT_SWITCH==2"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:347",
-        "hubhop:A350-2020",
-        "hubhop:A350-2024",
-        "hubhop:A300",
-        "inibuilds:key-lvars-2025-02:INI_EMER_EXIT_SWITCH",
-        "inibuilds:A340-LVARs-V1.0:INI_EMER_EXIT_SWITCH"
-      ],
-      "note": "The order of the positions is an assumption. Check once that ON is ON."
-    },
-    {
-      "id": "signs.seat_belts_on",
-      "section": "overhead",
-      "panel": "SIGNS",
-      "label": "SEAT BELTS LIT",
-      "type": "display",
-      "lights": {
-        "ON": "L:INI_SEATBELTS_ON"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:4773"
-      ],
-      "note": "Taken from the name of the value. It may show something else."
-    },
-    {
-      "id": "signs.no_smoking_on",
-      "section": "overhead",
-      "panel": "SIGNS",
-      "label": "NO SMOKING LIT",
-      "type": "display",
-      "lights": {
-        "ON": "L:INI_NO_SMOKING_ON"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:4770"
-      ],
-      "note": "Taken from the name of the value. It may show something else."
     },
     {
       "id": "calls.mech",
@@ -2760,6 +2760,92 @@
       "type": "button",
       "confidence": "low",
       "note": "Nothing is known yet about reading or moving this control from outside the aircraft."
+    },
+    {
+      "id": "misc.pax_sys",
+      "section": "overhead",
+      "panel": "CABIN",
+      "label": "PAX SYS",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_PAX_SYS_STATE",
+      "write": "L:INI_PAX_SYS_STATE",
+      "lights": {
+        "OFF": "L:INI_PAX_SYS_STATE==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2756"
+      ],
+      "note": "ON and OFF could be swapped. Check once."
+    },
+    {
+      "id": "misc.ifec",
+      "section": "overhead",
+      "panel": "CABIN",
+      "label": "IFEC",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_IFEC_STATE",
+      "write": "L:INI_IFEC_STATE",
+      "lights": {
+        "OFF": "L:INI_IFEC_STATE==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2768"
+      ],
+      "note": "ON and OFF could be swapped. Check once."
+    },
+    {
+      "id": "oxy.mask_man_on",
+      "section": "overhead",
+      "panel": "OXYGEN",
+      "label": "MASK MAN ON",
+      "type": "button",
+      "guard": true,
+      "read": "L:INI_OXYGEN_MASK_MAN",
+      "write": "L:INI_OXYGEN_MASK_MAN=1",
+      "lights": {
+        "SYS ON": "L:INI_OXYGEN_MASK_MAN==1"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2357",
+        "hubhop:A350-2020"
+      ],
+      "note": "Drops the passenger masks. This cannot be undone in flight. Whether it works is not known."
+    },
+    {
+      "id": "oxy.crew_supply",
+      "section": "overhead",
+      "panel": "OXYGEN",
+      "label": "CREW SUPPLY",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:INI_CREW_SUPPLY",
+      "write": "L:INI_CREW_SUPPLY",
+      "lights": {
+        "OFF": "L:INI_CREW_SUPPLY==0"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2327",
+        "hubhop:A350-2020",
+        "hubhop:A350-2024",
+        "inibuilds:key-lvars-2025-02:INI_CREW_SUPPLY",
+        "inibuilds:A340-LVARs-V1.0:INI_CREW_SUPPLY"
+      ],
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
     },
     {
       "id": "evac.command",
@@ -2891,92 +2977,6 @@
         "yourcontrols:2312"
       ],
       "note": "Taken from the name of the value. Whether it works is not known."
-    },
-    {
-      "id": "oxy.mask_man_on",
-      "section": "overhead",
-      "panel": "OXYGEN",
-      "label": "MASK MAN ON",
-      "type": "button",
-      "guard": true,
-      "read": "L:INI_OXYGEN_MASK_MAN",
-      "write": "L:INI_OXYGEN_MASK_MAN=1",
-      "lights": {
-        "SYS ON": "L:INI_OXYGEN_MASK_MAN==1"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2357",
-        "hubhop:A350-2020"
-      ],
-      "note": "Drops the passenger masks. This cannot be undone in flight. Whether it works is not known."
-    },
-    {
-      "id": "oxy.crew_supply",
-      "section": "overhead",
-      "panel": "OXYGEN",
-      "label": "CREW SUPPLY",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_CREW_SUPPLY",
-      "write": "L:INI_CREW_SUPPLY",
-      "lights": {
-        "OFF": "L:INI_CREW_SUPPLY==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2327",
-        "hubhop:A350-2020",
-        "hubhop:A350-2024",
-        "inibuilds:key-lvars-2025-02:INI_CREW_SUPPLY",
-        "inibuilds:A340-LVARs-V1.0:INI_CREW_SUPPLY"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
-    },
-    {
-      "id": "misc.pax_sys",
-      "section": "overhead",
-      "panel": "CABIN",
-      "label": "PAX SYS",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_PAX_SYS_STATE",
-      "write": "L:INI_PAX_SYS_STATE",
-      "lights": {
-        "OFF": "L:INI_PAX_SYS_STATE==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2756"
-      ],
-      "note": "ON and OFF could be swapped. Check once."
-    },
-    {
-      "id": "misc.ifec",
-      "section": "overhead",
-      "panel": "CABIN",
-      "label": "IFEC",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_IFEC_STATE",
-      "write": "L:INI_IFEC_STATE",
-      "lights": {
-        "OFF": "L:INI_IFEC_STATE==0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2768"
-      ],
-      "note": "ON and OFF could be swapped. Check once."
     },
     {
       "id": "door.video",
@@ -3201,6 +3201,31 @@
       "note": "Taken from the name of the value. Whether it works is not known."
     },
     {
+      "id": "radio.rmp3_nav_vol",
+      "section": "overhead",
+      "panel": "RMP 3",
+      "label": "NAV VOLUME",
+      "type": "rotary",
+      "value": {
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "wrap": false,
+        "unit": "%",
+        "decimals": 0,
+        "scale": 1
+      },
+      "read": "L:INI_NAV_KNOB_1_VOLUME_OVHD",
+      "write": {
+        "set": "L:INI_NAV_KNOB_1_VOLUME_OVHD"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:3927"
+      ],
+      "note": "The range is an assumption."
+    },
+    {
       "id": "radio.rmp3_on",
       "section": "overhead",
       "panel": "RMP 3",
@@ -3242,7 +3267,7 @@
       "id": "radio.rmp3_nav",
       "section": "overhead",
       "panel": "RMP 3",
-      "label": "NAV",
+      "label": "STBY NAV",
       "type": "button",
       "guard": true,
       "write": [
@@ -3339,31 +3364,6 @@
         "yourcontrols:10512"
       ],
       "note": "Taken from the name of the value. Whether it works is not known."
-    },
-    {
-      "id": "radio.rmp3_nav_vol",
-      "section": "overhead",
-      "panel": "RMP 3",
-      "label": "NAV VOLUME",
-      "type": "rotary",
-      "value": {
-        "min": 0,
-        "max": 100,
-        "step": 5,
-        "wrap": false,
-        "unit": "%",
-        "decimals": 0,
-        "scale": 1
-      },
-      "read": "L:INI_NAV_KNOB_1_VOLUME_OVHD",
-      "write": {
-        "set": "L:INI_NAV_KNOB_1_VOLUME_OVHD"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:3927"
-      ],
-      "note": "The range is an assumption."
     },
     {
       "id": "rmp3.key_1",
@@ -4526,7 +4526,7 @@
       "id": "fcu.spd",
       "section": "fcu",
       "panel": "FCU",
-      "label": "SPD MACH",
+      "label": "SPD",
       "type": "rotary",
       "value": {
         "step": 1
@@ -4563,7 +4563,11 @@
         "inibuilds:key-lvars-2025-02:INI_FCU_SELECTED_SPEED_BUTTON",
         "inibuilds:A340-LVARs-V1.0:INI_FCU_SELECTED_SPEED_BUTTON"
       ],
-      "note": "Push = managed, pull = selected. How a Mach number is shown here is not known."
+      "note": "Push = managed, pull = selected. How a Mach number is shown here is not known.",
+      "lights": {
+        "DASHES": "L:INI_FCU_SPD_DASHED",
+        "DOT": "L:INI_managed_speed"
+      }
     },
     {
       "id": "fcu.loc",
@@ -4642,7 +4646,11 @@
         "inibuilds:key-lvars-2025-02:INI_FCU_SELECTED_HEADING_BUTTON",
         "inibuilds:A340-LVARs-V1.0:INI_FCU_SELECTED_HEADING_BUTTON"
       ],
-      "note": "Push = managed (NAV), pull = selected. In TRK FPA mode this is the track."
+      "note": "Push = managed (NAV), pull = selected. In TRK FPA mode this is the track.",
+      "lights": {
+        "DASHES": "L:INI_FCU_HDG_DASHED",
+        "DOT": "L:INI_FCU_HDG_DOT"
+      }
     },
     {
       "id": "fcu.hdg_trk",
@@ -4811,7 +4819,10 @@
         "inibuilds:key-lvars-2025-02:INI_FCU_ALTITUDE_PULL_COMMAND",
         "inibuilds:A340-LVARs-V1.0:INI_FCU_ALTITUDE_PULL_COMMAND"
       ],
-      "note": "Push = managed climb or descent, pull = open. The tablet always moves it in steps of 100 ft."
+      "note": "Push = managed climb or descent, pull = open. The tablet always moves it in steps of 100 ft.",
+      "lights": {
+        "DOT": "L:INI_FCU_ALT_DOT"
+      }
     },
     {
       "id": "fcu.metric_alt",
@@ -4896,7 +4907,10 @@
         "inibuilds:key-lvars-2025-02:INI_FCU_PUSH_COMMAND",
         "inibuilds:A340-LVARs-V1.0:INI_FCU_PUSH_COMMAND"
       ],
-      "note": "Push = level off, pull = V/S or FPA. In TRK FPA mode the knob turns the angle: read it in the FPA window."
+      "note": "Push = level off, pull = V/S or FPA. In TRK FPA mode the knob turns the angle: read it in the FPA window.",
+      "lights": {
+        "DASHES": "L:INI_FCU_VS_DASHED"
+      }
     },
     {
       "id": "fcu.appr",
@@ -4923,114 +4937,6 @@
         "inibuilds:key-lvars-2025-02:AP7_BUTTON",
         "inibuilds:A340-LVARs-V1.0:AP7_BUTTON"
       ]
-    },
-    {
-      "id": "fcu.spd_dashed",
-      "section": "fcu",
-      "panel": "FCU",
-      "label": "SPD DASHES",
-      "type": "display",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_FCU_SPD_DASHED",
-      "confidence": "high",
-      "sources": [
-        "hubhop:A320",
-        "yourcontrols:12230"
-      ],
-      "note": "ON means that the window in the cockpit shows dashes."
-    },
-    {
-      "id": "fcu.hdg_dashed",
-      "section": "fcu",
-      "panel": "FCU",
-      "label": "HDG DASHES",
-      "type": "display",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_FCU_HDG_DASHED",
-      "confidence": "high",
-      "sources": [
-        "hubhop:A320",
-        "yourcontrols:12233"
-      ],
-      "note": "ON means that the window in the cockpit shows dashes."
-    },
-    {
-      "id": "fcu.vs_dashed",
-      "section": "fcu",
-      "panel": "FCU",
-      "label": "V/S DASHES",
-      "type": "display",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_FCU_VS_DASHED",
-      "confidence": "high",
-      "sources": [
-        "hubhop:A320",
-        "yourcontrols:12236"
-      ],
-      "note": "ON means that the window in the cockpit shows dashes."
-    },
-    {
-      "id": "fcu.spd_managed",
-      "section": "fcu",
-      "panel": "FCU",
-      "label": "SPD DOT",
-      "type": "display",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_managed_speed",
-      "confidence": "medium",
-      "sources": [
-        "hubhop:A320",
-        "yourcontrols:8251"
-      ],
-      "note": "ON means that the dot for managed mode is lit."
-    },
-    {
-      "id": "fcu.hdg_managed",
-      "section": "fcu",
-      "panel": "FCU",
-      "label": "HDG DOT",
-      "type": "display",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_FCU_HDG_DOT",
-      "confidence": "high",
-      "sources": [
-        "hubhop:A320",
-        "yourcontrols:12242"
-      ],
-      "note": "ON means that the dot for managed mode is lit."
-    },
-    {
-      "id": "fcu.alt_managed",
-      "section": "fcu",
-      "panel": "FCU",
-      "label": "ALT DOT",
-      "type": "display",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:INI_FCU_ALT_DOT",
-      "confidence": "high",
-      "sources": [
-        "hubhop:A320",
-        "yourcontrols:12245"
-      ],
-      "note": "ON means that the dot for managed mode is lit."
     },
     {
       "id": "fcu.fpa",
@@ -5967,82 +5873,6 @@
       ]
     },
     {
-      "id": "switch.att_hdg",
-      "section": "pedestal",
-      "panel": "SWITCHING",
-      "label": "ATT HDG",
-      "type": "selector",
-      "states": {
-        "CAPT ON 3": 0,
-        "NORM": 1,
-        "F/O ON 3": 2
-      },
-      "read": "L:INI_ATT_HDG_STATE",
-      "write": "L:INI_ATT_HDG_STATE",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:372"
-      ],
-      "note": "The order of the positions is an assumption. Check once."
-    },
-    {
-      "id": "switch.air_data",
-      "section": "pedestal",
-      "panel": "SWITCHING",
-      "label": "AIR DATA",
-      "type": "selector",
-      "states": {
-        "CAPT ON 3": 0,
-        "NORM": 1,
-        "F/O ON 3": 2
-      },
-      "read": "L:INI_AIR_DATA_STATE",
-      "write": "L:INI_AIR_DATA_STATE",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:573"
-      ],
-      "note": "The order of the positions is an assumption. Check once."
-    },
-    {
-      "id": "switch.eis_dmc",
-      "section": "pedestal",
-      "panel": "SWITCHING",
-      "label": "EIS DMC",
-      "type": "selector",
-      "states": {
-        "CAPT ON 3": 0,
-        "NORM": 1,
-        "F/O ON 3": 2
-      },
-      "read": "L:INI_SWP_EIS_DMC",
-      "write": "L:INI_SWP_EIS_DMC",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:627"
-      ],
-      "note": "The order of the positions is an assumption. Check once."
-    },
-    {
-      "id": "switch.ecam_nd",
-      "section": "pedestal",
-      "panel": "SWITCHING",
-      "label": "ECAM/ND XFR",
-      "type": "selector",
-      "states": {
-        "CAPT": 0,
-        "NORM": 1,
-        "F/O": 2
-      },
-      "read": "L:INI_SWP_ECAM_ND_XFR",
-      "write": "L:INI_SWP_ECAM_ND_XFR",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:576"
-      ],
-      "note": "The order of the positions is an assumption. Check once."
-    },
-    {
       "id": "door.ckpt_unlock",
       "section": "pedestal",
       "panel": "COCKPIT DOOR",
@@ -6086,7 +5916,7 @@
       "id": "door.ckpt_open",
       "section": "pedestal",
       "panel": "COCKPIT DOOR",
-      "label": "DOOR",
+      "label": "OPEN",
       "type": "display",
       "lights": {
         "OPEN": "L:INI_COCKPIT_DOOR_OPEN"
@@ -6101,7 +5931,7 @@
       "id": "door.ckpt_leaf",
       "section": "pedestal",
       "panel": "COCKPIT DOOR",
-      "label": "COCKPIT DOOR",
+      "label": "DOOR",
       "type": "toggle",
       "states": {
         "CLOSED": 0,
@@ -6132,33 +5962,6 @@
         "yourcontrols:3545"
       ],
       "note": "Taken from the name of the value. Whether it works is not known."
-    },
-    {
-      "id": "light.integ_ped",
-      "section": "pedestal",
-      "panel": "INT LT",
-      "label": "INTEG LT MAIN PNL & PED",
-      "type": "rotary",
-      "confidence": "low",
-      "note": "The aircraft only numbers its dimmer knobs, and the number of this one is not known."
-    },
-    {
-      "id": "light.flood_ped",
-      "section": "pedestal",
-      "panel": "INT LT",
-      "label": "FLOOD LT PED",
-      "type": "rotary",
-      "confidence": "low",
-      "note": "The aircraft only numbers its dimmer knobs, and the number of this one is not known."
-    },
-    {
-      "id": "light.flood_main",
-      "section": "pedestal",
-      "panel": "INT LT",
-      "label": "FLOOD LT MAIN PNL",
-      "type": "rotary",
-      "confidence": "low",
-      "note": "The aircraft only numbers its dimmer knobs, and the number of this one is not known."
     },
     {
       "id": "misc.aids_print",
@@ -6199,167 +6002,229 @@
       "note": "Taken from the name of the value. Whether it works is not known."
     },
     {
-      "id": "wxr.sys",
+      "id": "radio.com1_active",
       "section": "pedestal",
-      "panel": "WX RADAR",
-      "label": "SYS 1/OFF/2",
-      "type": "selector",
-      "states": {
-        "SYS 1": 0,
-        "OFF": 1,
-        "SYS 2": 2
-      },
-      "read": "L:INI_WX_SYS_SWITCH",
-      "write": "L:INI_WX_SYS_SWITCH",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:699",
-        "inibuilds:A340-LVARs-V1.0:INI_WX_SYS_SWITCH",
-        "hubhop:A340",
-        "hubhop:A300"
-      ],
-      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
-    },
-    {
-      "id": "wxr.pws",
-      "section": "pedestal",
-      "panel": "WX RADAR",
-      "label": "PWS",
-      "type": "toggle",
-      "states": {
-        "OFF": 0,
-        "AUTO": 1
-      },
-      "read": "L:INI_WX_PWS_SWITCH",
-      "write": "L:INI_WX_PWS_SWITCH",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:9770"
-      ],
-      "note": "AUTO and OFF could be swapped. Check once."
-    },
-    {
-      "id": "wxr.mode",
-      "section": "pedestal",
-      "panel": "WX RADAR",
-      "label": "MODE",
-      "type": "selector",
-      "states": {
-        "WX": 0,
-        "WX+T": 1,
-        "TURB": 2,
-        "MAP": 3
-      },
-      "read": "L:A320_WXR_MODE_CPT",
-      "write": "L:A320_WXR_MODE_CPT",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:696"
-      ],
-      "note": "The order of the positions is an assumption. Check once."
-    },
-    {
-      "id": "wxr.mode_fo",
-      "section": "pedestal",
-      "panel": "WX RADAR",
-      "label": "MODE F/O",
-      "type": "selector",
-      "states": {
-        "WX": 0,
-        "WX+T": 1,
-        "TURB": 2,
-        "MAP": 3
-      },
-      "read": "L:A320_WXR_MODE_FO",
-      "write": "L:A320_WXR_MODE_FO",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:592"
-      ],
-      "note": "The order of the positions is an assumption. Check once."
-    },
-    {
-      "id": "wxr.gain",
-      "section": "pedestal",
-      "panel": "WX RADAR",
-      "label": "GAIN",
+      "panel": "VHF 1",
+      "label": "VHF 1 ACTIVE",
       "type": "rotary",
       "value": {
-        "step": 1
+        "min": 118,
+        "max": 136.99,
+        "step": 0.005,
+        "wrap": true,
+        "unit": "MHz",
+        "decimals": 3,
+        "scale": 0.000001
       },
-      "read": "L:INI_WXR_GAIN",
+      "read": "A:COM ACTIVE FREQUENCY:1,Hz",
       "write": {
-        "set": "L:INI_WXR_GAIN"
+        "set": "K:COM_RADIO_SET_HZ"
       },
-      "confidence": "low",
+      "confidence": "medium",
       "sources": [
-        "yourcontrols:873",
-        "hubhop:A300",
-        "inibuilds:A340-LVARs-V1.0:INI_WXR_GAIN"
+        "yourcontrols:120",
+        "sdk:COM_RADIO_SET_HZ",
+        "sdk:COM ACTIVE FREQUENCY"
       ],
-      "note": "Shown as the aircraft reports it. The limits are not known."
+      "note": "Changes the active frequency at once."
     },
     {
-      "id": "wxr.tilt",
+      "id": "radio.com1_stby",
       "section": "pedestal",
-      "panel": "WX RADAR",
-      "label": "TILT",
+      "panel": "VHF 1",
+      "label": "VHF 1 STBY",
       "type": "rotary",
       "value": {
-        "min": -15,
-        "max": 15,
-        "step": 1.5,
-        "wrap": false,
-        "unit": "deg",
-        "decimals": 1,
-        "scale": 1
+        "min": 118,
+        "max": 136.99,
+        "step": 0.005,
+        "wrap": true,
+        "unit": "MHz",
+        "decimals": 3,
+        "scale": 0.000001
       },
-      "read": "L:INI_WXR_TILT_KNOB",
+      "read": "A:COM STANDBY FREQUENCY:1,Hz",
       "write": {
-        "set": "L:INI_WXR_TILT_KNOB"
+        "set": "K:COM_STBY_RADIO_SET_HZ"
       },
       "confidence": "low",
       "sources": [
-        "yourcontrols:10867",
-        "hubhop:A300"
+        "sdk:COM_STBY_RADIO_SET_HZ",
+        "sdk:COM STANDBY FREQUENCY"
       ],
-      "note": "The range is an assumption."
+      "note": "Uses the simulator's standard function. The radio panel in the cockpit may not follow."
     },
     {
-      "id": "wxr.turb",
+      "id": "radio.com1_swap",
       "section": "pedestal",
-      "panel": "WX RADAR",
-      "label": "TURB",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
-      },
-      "read": "L:A320_WXR_SEL_TURB",
-      "write": "L:A320_WXR_SEL_TURB",
+      "panel": "VHF 1",
+      "label": "VHF 1 SWAP",
+      "type": "button",
+      "write": "K:COM1_RADIO_SWAP",
       "confidence": "low",
       "sources": [
-        "yourcontrols:2240"
+        "sdk:COM1_RADIO_SWAP"
       ],
-      "note": "Taken from the name of the value. Whether it works is not known."
+      "note": "Uses the simulator's standard function. The radio panel in the cockpit may not follow."
     },
     {
-      "id": "wxr.hzd",
+      "id": "radio.com2_active",
       "section": "pedestal",
-      "panel": "WX RADAR",
-      "label": "HZD",
-      "type": "korry",
-      "states": {
-        "OFF": 0,
-        "ON": 1
+      "panel": "VHF 2",
+      "label": "VHF 2 ACTIVE",
+      "type": "rotary",
+      "value": {
+        "min": 118,
+        "max": 136.99,
+        "step": 0.005,
+        "wrap": true,
+        "unit": "MHz",
+        "decimals": 3,
+        "scale": 0.000001
       },
-      "read": "L:A320_WXR_SEL_HZD",
-      "write": "L:A320_WXR_SEL_HZD",
+      "read": "A:COM ACTIVE FREQUENCY:2,Hz",
+      "write": {
+        "set": "K:COM2_RADIO_SET_HZ"
+      },
+      "confidence": "medium",
+      "sources": [
+        "yourcontrols:127",
+        "sdk:COM2_RADIO_SET_HZ",
+        "sdk:COM ACTIVE FREQUENCY"
+      ],
+      "note": "Changes the active frequency at once."
+    },
+    {
+      "id": "radio.com2_stby",
+      "section": "pedestal",
+      "panel": "VHF 2",
+      "label": "VHF 2 STBY",
+      "type": "rotary",
+      "value": {
+        "min": 118,
+        "max": 136.99,
+        "step": 0.005,
+        "wrap": true,
+        "unit": "MHz",
+        "decimals": 3,
+        "scale": 0.000001
+      },
+      "read": "A:COM STANDBY FREQUENCY:2,Hz",
+      "write": {
+        "set": "K:COM2_STBY_RADIO_SET_HZ"
+      },
       "confidence": "low",
       "sources": [
-        "yourcontrols:2246"
+        "sdk:COM2_STBY_RADIO_SET_HZ",
+        "sdk:COM STANDBY FREQUENCY"
       ],
-      "note": "Taken from the name of the value. Whether it works is not known."
+      "note": "Uses the simulator's standard function. The radio panel in the cockpit may not follow."
+    },
+    {
+      "id": "radio.com2_swap",
+      "section": "pedestal",
+      "panel": "VHF 2",
+      "label": "VHF 2 SWAP",
+      "type": "button",
+      "write": "K:COM2_RADIO_SWAP",
+      "confidence": "low",
+      "sources": [
+        "sdk:COM2_RADIO_SWAP"
+      ],
+      "note": "Uses the simulator's standard function. The radio panel in the cockpit may not follow."
+    },
+    {
+      "id": "radio.com3_active",
+      "section": "pedestal",
+      "panel": "VHF 3",
+      "label": "VHF 3 ACTIVE",
+      "type": "rotary",
+      "value": {
+        "min": 118,
+        "max": 136.99,
+        "step": 0.005,
+        "wrap": true,
+        "unit": "MHz",
+        "decimals": 3,
+        "scale": 0.000001
+      },
+      "read": "A:COM ACTIVE FREQUENCY:3,Hz",
+      "write": {
+        "set": "K:COM3_RADIO_SET_HZ"
+      },
+      "confidence": "medium",
+      "sources": [
+        "yourcontrols:134",
+        "sdk:COM3_RADIO_SET_HZ",
+        "sdk:COM ACTIVE FREQUENCY"
+      ],
+      "note": "Changes the active frequency at once."
+    },
+    {
+      "id": "radio.com3_stby",
+      "section": "pedestal",
+      "panel": "VHF 3",
+      "label": "VHF 3 STBY",
+      "type": "rotary",
+      "value": {
+        "min": 118,
+        "max": 136.99,
+        "step": 0.005,
+        "wrap": true,
+        "unit": "MHz",
+        "decimals": 3,
+        "scale": 0.000001
+      },
+      "read": "A:COM STANDBY FREQUENCY:3,Hz",
+      "write": {
+        "set": "K:COM3_STBY_RADIO_SET_HZ"
+      },
+      "confidence": "low",
+      "sources": [
+        "sdk:COM3_STBY_RADIO_SET_HZ",
+        "sdk:COM STANDBY FREQUENCY"
+      ],
+      "note": "Uses the simulator's standard function. The radio panel in the cockpit may not follow."
+    },
+    {
+      "id": "radio.com3_swap",
+      "section": "pedestal",
+      "panel": "VHF 3",
+      "label": "VHF 3 SWAP",
+      "type": "button",
+      "write": "K:COM3_RADIO_SWAP",
+      "confidence": "low",
+      "sources": [
+        "sdk:COM3_RADIO_SWAP"
+      ],
+      "note": "Uses the simulator's standard function. The radio panel in the cockpit may not follow."
+    },
+    {
+      "id": "light.integ_ped",
+      "section": "pedestal",
+      "panel": "INT LT",
+      "label": "INTEG LT MAIN PNL & PED",
+      "type": "rotary",
+      "confidence": "low",
+      "note": "The aircraft only numbers its dimmer knobs, and the number of this one is not known."
+    },
+    {
+      "id": "light.flood_ped",
+      "section": "pedestal",
+      "panel": "INT LT",
+      "label": "FLOOD LT PED",
+      "type": "rotary",
+      "confidence": "low",
+      "note": "The aircraft only numbers its dimmer knobs, and the number of this one is not known."
+    },
+    {
+      "id": "light.flood_main",
+      "section": "pedestal",
+      "panel": "INT LT",
+      "label": "FLOOD LT MAIN PNL",
+      "type": "rotary",
+      "confidence": "low",
+      "note": "The aircraft only numbers its dimmer knobs, and the number of this one is not known."
     },
     {
       "id": "atc.code",
@@ -6589,7 +6454,7 @@
     {
       "id": "atc.key_1",
       "section": "pedestal",
-      "panel": "ATC/TCAS",
+      "panel": "ATC KEYPAD",
       "label": "1",
       "type": "button",
       "write": "L:INI_TCAS_1_COMMAND=1",
@@ -6602,7 +6467,7 @@
     {
       "id": "atc.key_2",
       "section": "pedestal",
-      "panel": "ATC/TCAS",
+      "panel": "ATC KEYPAD",
       "label": "2",
       "type": "button",
       "write": "L:INI_TCAS_2_COMMAND=1",
@@ -6615,7 +6480,7 @@
     {
       "id": "atc.key_3",
       "section": "pedestal",
-      "panel": "ATC/TCAS",
+      "panel": "ATC KEYPAD",
       "label": "3",
       "type": "button",
       "write": "L:INI_TCAS_3_COMMAND=1",
@@ -6628,7 +6493,7 @@
     {
       "id": "atc.key_4",
       "section": "pedestal",
-      "panel": "ATC/TCAS",
+      "panel": "ATC KEYPAD",
       "label": "4",
       "type": "button",
       "write": "L:INI_TCAS_4_COMMAND=1",
@@ -6641,7 +6506,7 @@
     {
       "id": "atc.key_5",
       "section": "pedestal",
-      "panel": "ATC/TCAS",
+      "panel": "ATC KEYPAD",
       "label": "5",
       "type": "button",
       "write": "L:INI_TCAS_5_COMMAND=1",
@@ -6654,7 +6519,7 @@
     {
       "id": "atc.key_6",
       "section": "pedestal",
-      "panel": "ATC/TCAS",
+      "panel": "ATC KEYPAD",
       "label": "6",
       "type": "button",
       "write": "L:INI_TCAS_6_COMMAND=1",
@@ -6667,7 +6532,7 @@
     {
       "id": "atc.key_7",
       "section": "pedestal",
-      "panel": "ATC/TCAS",
+      "panel": "ATC KEYPAD",
       "label": "7",
       "type": "button",
       "write": "L:INI_TCAS_7_COMMAND=1",
@@ -6680,7 +6545,7 @@
     {
       "id": "atc.key_0",
       "section": "pedestal",
-      "panel": "ATC/TCAS",
+      "panel": "ATC KEYPAD",
       "label": "0",
       "type": "button",
       "write": "L:INI_TCAS_0_COMMAND=1",
@@ -6693,7 +6558,7 @@
     {
       "id": "atc.key_clr",
       "section": "pedestal",
-      "panel": "ATC/TCAS",
+      "panel": "ATC KEYPAD",
       "label": "CLR",
       "type": "button",
       "write": "L:INI_TCAS_CLR_COMMAND=1",
@@ -6704,202 +6569,243 @@
       "note": "Taken from the name of the value. Whether it works is not known."
     },
     {
-      "id": "radio.com1_active",
+      "id": "wxr.sys",
       "section": "pedestal",
-      "panel": "VHF",
-      "label": "VHF 1 ACTIVE",
-      "type": "rotary",
-      "value": {
-        "min": 118,
-        "max": 136.99,
-        "step": 0.005,
-        "wrap": true,
-        "unit": "MHz",
-        "decimals": 3,
-        "scale": 0.000001
+      "panel": "WX RADAR",
+      "label": "SYS 1/OFF/2",
+      "type": "selector",
+      "states": {
+        "SYS 1": 0,
+        "OFF": 1,
+        "SYS 2": 2
       },
-      "read": "A:COM ACTIVE FREQUENCY:1,Hz",
-      "write": {
-        "set": "K:COM_RADIO_SET_HZ"
-      },
-      "confidence": "medium",
+      "read": "L:INI_WX_SYS_SWITCH",
+      "write": "L:INI_WX_SYS_SWITCH",
+      "confidence": "low",
       "sources": [
-        "yourcontrols:120",
-        "sdk:COM_RADIO_SET_HZ",
-        "sdk:COM ACTIVE FREQUENCY"
+        "yourcontrols:699",
+        "inibuilds:A340-LVARs-V1.0:INI_WX_SYS_SWITCH",
+        "hubhop:A340",
+        "hubhop:A300"
       ],
-      "note": "Changes the active frequency at once."
+      "note": "The order of the positions is taken over from other iniBuilds aircraft. Check once."
     },
     {
-      "id": "radio.com1_stby",
+      "id": "wxr.pws",
       "section": "pedestal",
-      "panel": "VHF",
-      "label": "VHF 1 STBY",
+      "panel": "WX RADAR",
+      "label": "PWS",
+      "type": "toggle",
+      "states": {
+        "OFF": 0,
+        "AUTO": 1
+      },
+      "read": "L:INI_WX_PWS_SWITCH",
+      "write": "L:INI_WX_PWS_SWITCH",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:9770"
+      ],
+      "note": "AUTO and OFF could be swapped. Check once."
+    },
+    {
+      "id": "wxr.mode",
+      "section": "pedestal",
+      "panel": "WX RADAR",
+      "label": "MODE CAPT",
+      "type": "selector",
+      "states": {
+        "WX": 0,
+        "WX+T": 1,
+        "TURB": 2,
+        "MAP": 3
+      },
+      "read": "L:A320_WXR_MODE_CPT",
+      "write": "L:A320_WXR_MODE_CPT",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:696"
+      ],
+      "note": "The order of the positions is an assumption. Check once."
+    },
+    {
+      "id": "wxr.mode_fo",
+      "section": "pedestal",
+      "panel": "WX RADAR",
+      "label": "MODE F/O",
+      "type": "selector",
+      "states": {
+        "WX": 0,
+        "WX+T": 1,
+        "TURB": 2,
+        "MAP": 3
+      },
+      "read": "L:A320_WXR_MODE_FO",
+      "write": "L:A320_WXR_MODE_FO",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:592"
+      ],
+      "note": "The order of the positions is an assumption. Check once."
+    },
+    {
+      "id": "wxr.gain",
+      "section": "pedestal",
+      "panel": "WX RADAR",
+      "label": "GAIN",
       "type": "rotary",
       "value": {
-        "min": 118,
-        "max": 136.99,
-        "step": 0.005,
-        "wrap": true,
-        "unit": "MHz",
-        "decimals": 3,
-        "scale": 0.000001
+        "step": 1
       },
-      "read": "A:COM STANDBY FREQUENCY:1,Hz",
+      "read": "L:INI_WXR_GAIN",
       "write": {
-        "set": "K:COM_STBY_RADIO_SET_HZ"
+        "set": "L:INI_WXR_GAIN"
       },
       "confidence": "low",
       "sources": [
-        "sdk:COM_STBY_RADIO_SET_HZ",
-        "sdk:COM STANDBY FREQUENCY"
+        "yourcontrols:873",
+        "hubhop:A300",
+        "inibuilds:A340-LVARs-V1.0:INI_WXR_GAIN"
       ],
-      "note": "Uses the simulator's standard function. The radio panel in the cockpit may not follow."
+      "note": "Shown as the aircraft reports it. The limits are not known."
     },
     {
-      "id": "radio.com1_swap",
+      "id": "wxr.tilt",
       "section": "pedestal",
-      "panel": "VHF",
-      "label": "VHF 1 SWAP",
-      "type": "button",
-      "write": "K:COM1_RADIO_SWAP",
-      "confidence": "low",
-      "sources": [
-        "sdk:COM1_RADIO_SWAP"
-      ],
-      "note": "Uses the simulator's standard function. The radio panel in the cockpit may not follow."
-    },
-    {
-      "id": "radio.com2_active",
-      "section": "pedestal",
-      "panel": "VHF",
-      "label": "VHF 2 ACTIVE",
+      "panel": "WX RADAR",
+      "label": "TILT",
       "type": "rotary",
       "value": {
-        "min": 118,
-        "max": 136.99,
-        "step": 0.005,
-        "wrap": true,
-        "unit": "MHz",
-        "decimals": 3,
-        "scale": 0.000001
+        "min": -15,
+        "max": 15,
+        "step": 1.5,
+        "wrap": false,
+        "unit": "deg",
+        "decimals": 1,
+        "scale": 1
       },
-      "read": "A:COM ACTIVE FREQUENCY:2,Hz",
+      "read": "L:INI_WXR_TILT_KNOB",
       "write": {
-        "set": "K:COM2_RADIO_SET_HZ"
-      },
-      "confidence": "medium",
-      "sources": [
-        "yourcontrols:127",
-        "sdk:COM2_RADIO_SET_HZ",
-        "sdk:COM ACTIVE FREQUENCY"
-      ],
-      "note": "Changes the active frequency at once."
-    },
-    {
-      "id": "radio.com2_stby",
-      "section": "pedestal",
-      "panel": "VHF",
-      "label": "VHF 2 STBY",
-      "type": "rotary",
-      "value": {
-        "min": 118,
-        "max": 136.99,
-        "step": 0.005,
-        "wrap": true,
-        "unit": "MHz",
-        "decimals": 3,
-        "scale": 0.000001
-      },
-      "read": "A:COM STANDBY FREQUENCY:2,Hz",
-      "write": {
-        "set": "K:COM2_STBY_RADIO_SET_HZ"
+        "set": "L:INI_WXR_TILT_KNOB"
       },
       "confidence": "low",
       "sources": [
-        "sdk:COM2_STBY_RADIO_SET_HZ",
-        "sdk:COM STANDBY FREQUENCY"
+        "yourcontrols:10867",
+        "hubhop:A300"
       ],
-      "note": "Uses the simulator's standard function. The radio panel in the cockpit may not follow."
+      "note": "The range is an assumption."
     },
     {
-      "id": "radio.com2_swap",
+      "id": "wxr.turb",
       "section": "pedestal",
-      "panel": "VHF",
-      "label": "VHF 2 SWAP",
-      "type": "button",
-      "write": "K:COM2_RADIO_SWAP",
+      "panel": "WX RADAR",
+      "label": "TURB",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
+      },
+      "read": "L:A320_WXR_SEL_TURB",
+      "write": "L:A320_WXR_SEL_TURB",
       "confidence": "low",
       "sources": [
-        "sdk:COM2_RADIO_SWAP"
+        "yourcontrols:2240"
       ],
-      "note": "Uses the simulator's standard function. The radio panel in the cockpit may not follow."
+      "note": "Taken from the name of the value. Whether it works is not known."
     },
     {
-      "id": "radio.com3_active",
+      "id": "wxr.hzd",
       "section": "pedestal",
-      "panel": "VHF",
-      "label": "VHF 3 ACTIVE",
-      "type": "rotary",
-      "value": {
-        "min": 118,
-        "max": 136.99,
-        "step": 0.005,
-        "wrap": true,
-        "unit": "MHz",
-        "decimals": 3,
-        "scale": 0.000001
+      "panel": "WX RADAR",
+      "label": "HZD",
+      "type": "korry",
+      "states": {
+        "OFF": 0,
+        "ON": 1
       },
-      "read": "A:COM ACTIVE FREQUENCY:3,Hz",
-      "write": {
-        "set": "K:COM3_RADIO_SET_HZ"
-      },
-      "confidence": "medium",
-      "sources": [
-        "yourcontrols:134",
-        "sdk:COM3_RADIO_SET_HZ",
-        "sdk:COM ACTIVE FREQUENCY"
-      ],
-      "note": "Changes the active frequency at once."
-    },
-    {
-      "id": "radio.com3_stby",
-      "section": "pedestal",
-      "panel": "VHF",
-      "label": "VHF 3 STBY",
-      "type": "rotary",
-      "value": {
-        "min": 118,
-        "max": 136.99,
-        "step": 0.005,
-        "wrap": true,
-        "unit": "MHz",
-        "decimals": 3,
-        "scale": 0.000001
-      },
-      "read": "A:COM STANDBY FREQUENCY:3,Hz",
-      "write": {
-        "set": "K:COM3_STBY_RADIO_SET_HZ"
-      },
+      "read": "L:A320_WXR_SEL_HZD",
+      "write": "L:A320_WXR_SEL_HZD",
       "confidence": "low",
       "sources": [
-        "sdk:COM3_STBY_RADIO_SET_HZ",
-        "sdk:COM STANDBY FREQUENCY"
+        "yourcontrols:2246"
       ],
-      "note": "Uses the simulator's standard function. The radio panel in the cockpit may not follow."
+      "note": "Taken from the name of the value. Whether it works is not known."
     },
     {
-      "id": "radio.com3_swap",
+      "id": "switch.att_hdg",
       "section": "pedestal",
-      "panel": "VHF",
-      "label": "VHF 3 SWAP",
-      "type": "button",
-      "write": "K:COM3_RADIO_SWAP",
+      "panel": "SWITCHING",
+      "label": "ATT HDG",
+      "type": "selector",
+      "states": {
+        "CAPT ON 3": 0,
+        "NORM": 1,
+        "F/O ON 3": 2
+      },
+      "read": "L:INI_ATT_HDG_STATE",
+      "write": "L:INI_ATT_HDG_STATE",
       "confidence": "low",
       "sources": [
-        "sdk:COM3_RADIO_SWAP"
+        "yourcontrols:372"
       ],
-      "note": "Uses the simulator's standard function. The radio panel in the cockpit may not follow."
+      "note": "The order of the positions is an assumption. Check once."
+    },
+    {
+      "id": "switch.air_data",
+      "section": "pedestal",
+      "panel": "SWITCHING",
+      "label": "AIR DATA",
+      "type": "selector",
+      "states": {
+        "CAPT ON 3": 0,
+        "NORM": 1,
+        "F/O ON 3": 2
+      },
+      "read": "L:INI_AIR_DATA_STATE",
+      "write": "L:INI_AIR_DATA_STATE",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:573"
+      ],
+      "note": "The order of the positions is an assumption. Check once."
+    },
+    {
+      "id": "switch.eis_dmc",
+      "section": "pedestal",
+      "panel": "SWITCHING",
+      "label": "EIS DMC",
+      "type": "selector",
+      "states": {
+        "CAPT ON 3": 0,
+        "NORM": 1,
+        "F/O ON 3": 2
+      },
+      "read": "L:INI_SWP_EIS_DMC",
+      "write": "L:INI_SWP_EIS_DMC",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:627"
+      ],
+      "note": "The order of the positions is an assumption. Check once."
+    },
+    {
+      "id": "switch.ecam_nd",
+      "section": "pedestal",
+      "panel": "SWITCHING",
+      "label": "ECAM/ND XFR",
+      "type": "selector",
+      "states": {
+        "CAPT": 0,
+        "NORM": 1,
+        "F/O": 2
+      },
+      "read": "L:INI_SWP_ECAM_ND_XFR",
+      "write": "L:INI_SWP_ECAM_ND_XFR",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:576"
+      ],
+      "note": "The order of the positions is an assumption. Check once."
     },
     {
       "id": "radio.rmp1_stby_mhz",
@@ -6976,6 +6882,31 @@
         "hubhop:A300"
       ],
       "note": "Swaps the active and the standby frequency of the radio selected on this panel."
+    },
+    {
+      "id": "radio.rmp1_nav_vol",
+      "section": "pedestal",
+      "panel": "RMP 1",
+      "label": "NAV VOLUME",
+      "type": "rotary",
+      "value": {
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "wrap": false,
+        "unit": "%",
+        "decimals": 0,
+        "scale": 1
+      },
+      "read": "L:INI_NAV_KNOB_1_VOLUME_CPT",
+      "write": {
+        "set": "L:INI_NAV_KNOB_1_VOLUME_CPT"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:3913"
+      ],
+      "note": "The range is an assumption."
     },
     {
       "id": "radio.rmp1_on",
@@ -7084,7 +7015,7 @@
       "id": "radio.rmp1_nav",
       "section": "pedestal",
       "panel": "RMP 1",
-      "label": "NAV",
+      "label": "STBY NAV",
       "type": "button",
       "guard": true,
       "write": [
@@ -7193,29 +7124,436 @@
       "note": "Taken from the name of the value. Whether it works is not known."
     },
     {
-      "id": "radio.rmp1_nav_vol",
+      "id": "rmp1.key_1",
       "section": "pedestal",
-      "panel": "RMP 1",
-      "label": "NAV VOLUME",
-      "type": "rotary",
-      "value": {
-        "min": 0,
-        "max": 100,
-        "step": 5,
-        "wrap": false,
-        "unit": "%",
-        "decimals": 0,
-        "scale": 1
-      },
-      "read": "L:INI_NAV_KNOB_1_VOLUME_CPT",
-      "write": {
-        "set": "L:INI_NAV_KNOB_1_VOLUME_CPT"
-      },
+      "panel": "RMP 1 KEYPAD",
+      "label": "1",
+      "type": "button",
+      "write": "L:RMP_CPT_NUM_1_KEY=1",
       "confidence": "low",
       "sources": [
-        "yourcontrols:3913"
+        "yourcontrols:894",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_CPT_NUM_1_KEY"
       ],
-      "note": "The range is an assumption."
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.key_2",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYPAD",
+      "label": "2",
+      "type": "button",
+      "write": "L:RMP_CPT_NUM_2_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:897",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_CPT_NUM_2_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.key_3",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYPAD",
+      "label": "3",
+      "type": "button",
+      "write": "L:RMP_CPT_NUM_3_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:900",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_CPT_NUM_3_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.key_4",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYPAD",
+      "label": "4",
+      "type": "button",
+      "write": "L:RMP_CPT_NUM_4_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:903",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_CPT_NUM_4_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.key_5",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYPAD",
+      "label": "5",
+      "type": "button",
+      "write": "L:RMP_CPT_NUM_5_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:906",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_CPT_NUM_5_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.key_6",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYPAD",
+      "label": "6",
+      "type": "button",
+      "write": "L:RMP_CPT_NUM_6_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:909",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_CPT_NUM_6_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.key_7",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYPAD",
+      "label": "7",
+      "type": "button",
+      "write": "L:RMP_CPT_NUM_7_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:912",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_CPT_NUM_7_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.key_8",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYPAD",
+      "label": "8",
+      "type": "button",
+      "write": "L:RMP_CPT_NUM_8_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:915",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_CPT_NUM_8_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.key_9",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYPAD",
+      "label": "9",
+      "type": "button",
+      "write": "L:RMP_CPT_NUM_9_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:918",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_CPT_NUM_9_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.key_0",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYPAD",
+      "label": "0",
+      "type": "button",
+      "write": "L:RMP_CPT_NUM_0_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:921",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_CPT_NUM_0_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.key_dot",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYPAD",
+      "label": ".",
+      "type": "button",
+      "write": "L:RMP_CPT_NUM_PERIOD_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:924"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.clr",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYPAD",
+      "label": "CLR",
+      "type": "button",
+      "write": "L:RMP_CPT_NUM_CLR_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:927"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.lsk_1",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYS",
+      "label": "LSK 1",
+      "type": "button",
+      "write": "L:RMP_CPT_LSK_1_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:930",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_CPT_LSK_1_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.lsk_2",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYS",
+      "label": "LSK 2",
+      "type": "button",
+      "write": "L:RMP_CPT_LSK_2_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:933",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_CPT_LSK_2_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.lsk_3",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYS",
+      "label": "LSK 3",
+      "type": "button",
+      "write": "L:RMP_CPT_LSK_3_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:936",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_CPT_LSK_3_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.lsk_4",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYS",
+      "label": "LSK 4",
+      "type": "button",
+      "write": "L:RMP_CPT_LSK_4_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:939"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.rsk_1",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYS",
+      "label": "RSK 1",
+      "type": "button",
+      "write": "L:RMP_CPT_RSK_1_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:942",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_CPT_RSK_1_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.rsk_2",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYS",
+      "label": "RSK 2",
+      "type": "button",
+      "write": "L:RMP_CPT_RSK_2_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:945",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_CPT_RSK_2_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.rsk_3",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYS",
+      "label": "RSK 3",
+      "type": "button",
+      "write": "L:RMP_CPT_RSK_3_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:948",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_CPT_RSK_3_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.rsk_4",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYS",
+      "label": "RSK 4",
+      "type": "button",
+      "write": "L:RMP_CPT_RSK_4_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:951"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.vhf",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYS",
+      "label": "VHF",
+      "type": "button",
+      "write": "L:RMP_CPT_VHF_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:954",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_CPT_VHF_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.hf",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYS",
+      "label": "HF",
+      "type": "button",
+      "write": "L:RMP_CPT_HF_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:957",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_CPT_HF_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.tel",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYS",
+      "label": "TEL",
+      "type": "button",
+      "write": "L:RMP_CPT_TEL_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:960",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_CPT_TEL_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.atc",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYS",
+      "label": "ATC",
+      "type": "button",
+      "write": "L:RMP_CPT_ATC_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:963"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.menu",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYS",
+      "label": "MENU",
+      "type": "button",
+      "write": "L:RMP_CPT_MENU_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:966",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_CPT_MENU_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.nav",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYS",
+      "label": "NAV",
+      "type": "button",
+      "write": "L:RMP_CPT_NAV_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:969",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_CPT_NAV_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.left",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYS",
+      "label": "LEFT",
+      "type": "button",
+      "write": "L:RMP_CPT_LOWERSEL_LEFT_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:972"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.right",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYS",
+      "label": "RIGHT",
+      "type": "button",
+      "write": "L:RMP_CPT_LOWERSEL_RIGHT_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:975"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.up",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYS",
+      "label": "UP",
+      "type": "button",
+      "write": "L:RMP_CPT_UP_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:978"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp1.down",
+      "section": "pedestal",
+      "panel": "RMP 1 KEYS",
+      "label": "DOWN",
+      "type": "button",
+      "write": "L:RMP_CPT_DOWN_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:981"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
     },
     {
       "id": "radio.acp1_tx",
@@ -8006,6 +8344,31 @@
       "note": "Swaps the active and the standby frequency of the radio selected on this panel."
     },
     {
+      "id": "radio.rmp2_nav_vol",
+      "section": "pedestal",
+      "panel": "RMP 2",
+      "label": "NAV VOLUME",
+      "type": "rotary",
+      "value": {
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "wrap": false,
+        "unit": "%",
+        "decimals": 0,
+        "scale": 1
+      },
+      "read": "L:INI_NAV_KNOB_1_VOLUME_FO",
+      "write": {
+        "set": "L:INI_NAV_KNOB_1_VOLUME_FO"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:3920"
+      ],
+      "note": "The range is an assumption."
+    },
+    {
       "id": "radio.rmp2_on",
       "section": "pedestal",
       "panel": "RMP 2",
@@ -8112,7 +8475,7 @@
       "id": "radio.rmp2_nav",
       "section": "pedestal",
       "panel": "RMP 2",
-      "label": "NAV",
+      "label": "STBY NAV",
       "type": "button",
       "guard": true,
       "write": [
@@ -8217,29 +8580,436 @@
       "note": "Taken from the name of the value. Whether it works is not known."
     },
     {
-      "id": "radio.rmp2_nav_vol",
+      "id": "rmp2.key_1",
       "section": "pedestal",
-      "panel": "RMP 2",
-      "label": "NAV VOLUME",
-      "type": "rotary",
-      "value": {
-        "min": 0,
-        "max": 100,
-        "step": 5,
-        "wrap": false,
-        "unit": "%",
-        "decimals": 0,
-        "scale": 1
-      },
-      "read": "L:INI_NAV_KNOB_1_VOLUME_FO",
-      "write": {
-        "set": "L:INI_NAV_KNOB_1_VOLUME_FO"
-      },
+      "panel": "RMP 2 KEYPAD",
+      "label": "1",
+      "type": "button",
+      "write": "L:RMP_FO_NUM_1_KEY=1",
       "confidence": "low",
       "sources": [
-        "yourcontrols:3920"
+        "yourcontrols:984",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_FO_NUM_1_KEY"
       ],
-      "note": "The range is an assumption."
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.key_2",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYPAD",
+      "label": "2",
+      "type": "button",
+      "write": "L:RMP_FO_NUM_2_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:987",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_FO_NUM_2_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.key_3",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYPAD",
+      "label": "3",
+      "type": "button",
+      "write": "L:RMP_FO_NUM_3_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:990",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_FO_NUM_3_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.key_4",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYPAD",
+      "label": "4",
+      "type": "button",
+      "write": "L:RMP_FO_NUM_4_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:993",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_FO_NUM_4_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.key_5",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYPAD",
+      "label": "5",
+      "type": "button",
+      "write": "L:RMP_FO_NUM_5_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:996",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_FO_NUM_5_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.key_6",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYPAD",
+      "label": "6",
+      "type": "button",
+      "write": "L:RMP_FO_NUM_6_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:999",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_FO_NUM_6_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.key_7",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYPAD",
+      "label": "7",
+      "type": "button",
+      "write": "L:RMP_FO_NUM_7_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1002",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_FO_NUM_7_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.key_8",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYPAD",
+      "label": "8",
+      "type": "button",
+      "write": "L:RMP_FO_NUM_8_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1005",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_FO_NUM_8_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.key_9",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYPAD",
+      "label": "9",
+      "type": "button",
+      "write": "L:RMP_FO_NUM_9_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1008",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_FO_NUM_9_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.key_0",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYPAD",
+      "label": "0",
+      "type": "button",
+      "write": "L:RMP_FO_NUM_0_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1011",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_FO_NUM_0_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.key_dot",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYPAD",
+      "label": ".",
+      "type": "button",
+      "write": "L:RMP_FO_NUM_PERIOD_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1014"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.clr",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYPAD",
+      "label": "CLR",
+      "type": "button",
+      "write": "L:RMP_FO_NUM_CLR_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1017"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.lsk_1",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYS",
+      "label": "LSK 1",
+      "type": "button",
+      "write": "L:RMP_FO_LSK_1_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1020",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_FO_LSK_1_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.lsk_2",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYS",
+      "label": "LSK 2",
+      "type": "button",
+      "write": "L:RMP_FO_LSK_2_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1023",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_FO_LSK_2_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.lsk_3",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYS",
+      "label": "LSK 3",
+      "type": "button",
+      "write": "L:RMP_FO_LSK_3_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1026",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_FO_LSK_3_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.lsk_4",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYS",
+      "label": "LSK 4",
+      "type": "button",
+      "write": "L:RMP_FO_LSK_4_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1029"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.rsk_1",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYS",
+      "label": "RSK 1",
+      "type": "button",
+      "write": "L:RMP_FO_RSK_1_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1032",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_FO_RSK_1_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.rsk_2",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYS",
+      "label": "RSK 2",
+      "type": "button",
+      "write": "L:RMP_FO_RSK_2_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1035",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_FO_RSK_2_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.rsk_3",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYS",
+      "label": "RSK 3",
+      "type": "button",
+      "write": "L:RMP_FO_RSK_3_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1038",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_FO_RSK_3_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.rsk_4",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYS",
+      "label": "RSK 4",
+      "type": "button",
+      "write": "L:RMP_FO_RSK_4_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1041"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.vhf",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYS",
+      "label": "VHF",
+      "type": "button",
+      "write": "L:RMP_FO_VHF_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1044",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_FO_VHF_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.hf",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYS",
+      "label": "HF",
+      "type": "button",
+      "write": "L:RMP_FO_HF_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1047",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_FO_HF_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.tel",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYS",
+      "label": "TEL",
+      "type": "button",
+      "write": "L:RMP_FO_TEL_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1050",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_FO_TEL_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.atc",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYS",
+      "label": "ATC",
+      "type": "button",
+      "write": "L:RMP_FO_ATC_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1053"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.menu",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYS",
+      "label": "MENU",
+      "type": "button",
+      "write": "L:RMP_FO_MENU_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1056",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_FO_MENU_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.nav",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYS",
+      "label": "NAV",
+      "type": "button",
+      "write": "L:RMP_FO_NAV_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1059",
+        "hubhop:A350-2020",
+        "inibuilds:key-lvars-2025-02:RMP_FO_NAV_KEY"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.left",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYS",
+      "label": "LEFT",
+      "type": "button",
+      "write": "L:RMP_FO_LOWERSEL_LEFT_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1062"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.right",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYS",
+      "label": "RIGHT",
+      "type": "button",
+      "write": "L:RMP_FO_LOWERSEL_RIGHT_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1065"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.up",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYS",
+      "label": "UP",
+      "type": "button",
+      "write": "L:RMP_FO_UP_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1068"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
+    },
+    {
+      "id": "rmp2.down",
+      "section": "pedestal",
+      "panel": "RMP 2 KEYS",
+      "label": "DOWN",
+      "type": "button",
+      "write": "L:RMP_FO_DOWN_KEY=1",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:1071"
+      ],
+      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
     },
     {
       "id": "radio.acp2_tx",
@@ -8954,870 +9724,6 @@
       "note": "The range is an assumption."
     },
     {
-      "id": "rmp1.key_1",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYPAD",
-      "label": "1",
-      "type": "button",
-      "write": "L:RMP_CPT_NUM_1_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:894",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_CPT_NUM_1_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.key_2",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYPAD",
-      "label": "2",
-      "type": "button",
-      "write": "L:RMP_CPT_NUM_2_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:897",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_CPT_NUM_2_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.key_3",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYPAD",
-      "label": "3",
-      "type": "button",
-      "write": "L:RMP_CPT_NUM_3_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:900",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_CPT_NUM_3_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.key_4",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYPAD",
-      "label": "4",
-      "type": "button",
-      "write": "L:RMP_CPT_NUM_4_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:903",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_CPT_NUM_4_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.key_5",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYPAD",
-      "label": "5",
-      "type": "button",
-      "write": "L:RMP_CPT_NUM_5_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:906",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_CPT_NUM_5_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.key_6",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYPAD",
-      "label": "6",
-      "type": "button",
-      "write": "L:RMP_CPT_NUM_6_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:909",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_CPT_NUM_6_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.key_7",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYPAD",
-      "label": "7",
-      "type": "button",
-      "write": "L:RMP_CPT_NUM_7_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:912",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_CPT_NUM_7_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.key_8",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYPAD",
-      "label": "8",
-      "type": "button",
-      "write": "L:RMP_CPT_NUM_8_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:915",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_CPT_NUM_8_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.key_9",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYPAD",
-      "label": "9",
-      "type": "button",
-      "write": "L:RMP_CPT_NUM_9_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:918",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_CPT_NUM_9_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.key_0",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYPAD",
-      "label": "0",
-      "type": "button",
-      "write": "L:RMP_CPT_NUM_0_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:921",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_CPT_NUM_0_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.key_dot",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYPAD",
-      "label": ".",
-      "type": "button",
-      "write": "L:RMP_CPT_NUM_PERIOD_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:924"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.clr",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYPAD",
-      "label": "CLR",
-      "type": "button",
-      "write": "L:RMP_CPT_NUM_CLR_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:927"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.lsk_1",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYS",
-      "label": "LSK 1",
-      "type": "button",
-      "write": "L:RMP_CPT_LSK_1_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:930",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_CPT_LSK_1_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.lsk_2",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYS",
-      "label": "LSK 2",
-      "type": "button",
-      "write": "L:RMP_CPT_LSK_2_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:933",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_CPT_LSK_2_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.lsk_3",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYS",
-      "label": "LSK 3",
-      "type": "button",
-      "write": "L:RMP_CPT_LSK_3_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:936",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_CPT_LSK_3_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.lsk_4",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYS",
-      "label": "LSK 4",
-      "type": "button",
-      "write": "L:RMP_CPT_LSK_4_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:939"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.rsk_1",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYS",
-      "label": "RSK 1",
-      "type": "button",
-      "write": "L:RMP_CPT_RSK_1_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:942",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_CPT_RSK_1_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.rsk_2",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYS",
-      "label": "RSK 2",
-      "type": "button",
-      "write": "L:RMP_CPT_RSK_2_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:945",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_CPT_RSK_2_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.rsk_3",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYS",
-      "label": "RSK 3",
-      "type": "button",
-      "write": "L:RMP_CPT_RSK_3_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:948",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_CPT_RSK_3_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.rsk_4",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYS",
-      "label": "RSK 4",
-      "type": "button",
-      "write": "L:RMP_CPT_RSK_4_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:951"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.vhf",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYS",
-      "label": "VHF",
-      "type": "button",
-      "write": "L:RMP_CPT_VHF_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:954",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_CPT_VHF_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.hf",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYS",
-      "label": "HF",
-      "type": "button",
-      "write": "L:RMP_CPT_HF_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:957",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_CPT_HF_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.tel",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYS",
-      "label": "TEL",
-      "type": "button",
-      "write": "L:RMP_CPT_TEL_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:960",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_CPT_TEL_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.atc",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYS",
-      "label": "ATC",
-      "type": "button",
-      "write": "L:RMP_CPT_ATC_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:963"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.menu",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYS",
-      "label": "MENU",
-      "type": "button",
-      "write": "L:RMP_CPT_MENU_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:966",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_CPT_MENU_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.nav",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYS",
-      "label": "NAV",
-      "type": "button",
-      "write": "L:RMP_CPT_NAV_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:969",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_CPT_NAV_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.left",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYS",
-      "label": "LEFT",
-      "type": "button",
-      "write": "L:RMP_CPT_LOWERSEL_LEFT_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:972"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.right",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYS",
-      "label": "RIGHT",
-      "type": "button",
-      "write": "L:RMP_CPT_LOWERSEL_RIGHT_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:975"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.up",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYS",
-      "label": "UP",
-      "type": "button",
-      "write": "L:RMP_CPT_UP_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:978"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp1.down",
-      "section": "pedestal",
-      "panel": "RMP 1 KEYS",
-      "label": "DOWN",
-      "type": "button",
-      "write": "L:RMP_CPT_DOWN_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:981"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.key_1",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYPAD",
-      "label": "1",
-      "type": "button",
-      "write": "L:RMP_FO_NUM_1_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:984",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_FO_NUM_1_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.key_2",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYPAD",
-      "label": "2",
-      "type": "button",
-      "write": "L:RMP_FO_NUM_2_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:987",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_FO_NUM_2_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.key_3",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYPAD",
-      "label": "3",
-      "type": "button",
-      "write": "L:RMP_FO_NUM_3_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:990",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_FO_NUM_3_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.key_4",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYPAD",
-      "label": "4",
-      "type": "button",
-      "write": "L:RMP_FO_NUM_4_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:993",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_FO_NUM_4_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.key_5",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYPAD",
-      "label": "5",
-      "type": "button",
-      "write": "L:RMP_FO_NUM_5_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:996",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_FO_NUM_5_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.key_6",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYPAD",
-      "label": "6",
-      "type": "button",
-      "write": "L:RMP_FO_NUM_6_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:999",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_FO_NUM_6_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.key_7",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYPAD",
-      "label": "7",
-      "type": "button",
-      "write": "L:RMP_FO_NUM_7_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1002",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_FO_NUM_7_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.key_8",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYPAD",
-      "label": "8",
-      "type": "button",
-      "write": "L:RMP_FO_NUM_8_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1005",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_FO_NUM_8_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.key_9",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYPAD",
-      "label": "9",
-      "type": "button",
-      "write": "L:RMP_FO_NUM_9_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1008",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_FO_NUM_9_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.key_0",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYPAD",
-      "label": "0",
-      "type": "button",
-      "write": "L:RMP_FO_NUM_0_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1011",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_FO_NUM_0_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.key_dot",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYPAD",
-      "label": ".",
-      "type": "button",
-      "write": "L:RMP_FO_NUM_PERIOD_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1014"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.clr",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYPAD",
-      "label": "CLR",
-      "type": "button",
-      "write": "L:RMP_FO_NUM_CLR_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1017"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.lsk_1",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYS",
-      "label": "LSK 1",
-      "type": "button",
-      "write": "L:RMP_FO_LSK_1_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1020",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_FO_LSK_1_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.lsk_2",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYS",
-      "label": "LSK 2",
-      "type": "button",
-      "write": "L:RMP_FO_LSK_2_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1023",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_FO_LSK_2_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.lsk_3",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYS",
-      "label": "LSK 3",
-      "type": "button",
-      "write": "L:RMP_FO_LSK_3_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1026",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_FO_LSK_3_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.lsk_4",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYS",
-      "label": "LSK 4",
-      "type": "button",
-      "write": "L:RMP_FO_LSK_4_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1029"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.rsk_1",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYS",
-      "label": "RSK 1",
-      "type": "button",
-      "write": "L:RMP_FO_RSK_1_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1032",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_FO_RSK_1_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.rsk_2",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYS",
-      "label": "RSK 2",
-      "type": "button",
-      "write": "L:RMP_FO_RSK_2_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1035",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_FO_RSK_2_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.rsk_3",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYS",
-      "label": "RSK 3",
-      "type": "button",
-      "write": "L:RMP_FO_RSK_3_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1038",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_FO_RSK_3_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.rsk_4",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYS",
-      "label": "RSK 4",
-      "type": "button",
-      "write": "L:RMP_FO_RSK_4_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1041"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.vhf",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYS",
-      "label": "VHF",
-      "type": "button",
-      "write": "L:RMP_FO_VHF_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1044",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_FO_VHF_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.hf",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYS",
-      "label": "HF",
-      "type": "button",
-      "write": "L:RMP_FO_HF_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1047",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_FO_HF_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.tel",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYS",
-      "label": "TEL",
-      "type": "button",
-      "write": "L:RMP_FO_TEL_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1050",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_FO_TEL_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.atc",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYS",
-      "label": "ATC",
-      "type": "button",
-      "write": "L:RMP_FO_ATC_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1053"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.menu",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYS",
-      "label": "MENU",
-      "type": "button",
-      "write": "L:RMP_FO_MENU_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1056",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_FO_MENU_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.nav",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYS",
-      "label": "NAV",
-      "type": "button",
-      "write": "L:RMP_FO_NAV_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1059",
-        "hubhop:A350-2020",
-        "inibuilds:key-lvars-2025-02:RMP_FO_NAV_KEY"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.left",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYS",
-      "label": "LEFT",
-      "type": "button",
-      "write": "L:RMP_FO_LOWERSEL_LEFT_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1062"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.right",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYS",
-      "label": "RIGHT",
-      "type": "button",
-      "write": "L:RMP_FO_LOWERSEL_RIGHT_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1065"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.up",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYS",
-      "label": "UP",
-      "type": "button",
-      "write": "L:RMP_FO_UP_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1068"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
-      "id": "rmp2.down",
-      "section": "pedestal",
-      "panel": "RMP 2 KEYS",
-      "label": "DOWN",
-      "type": "button",
-      "write": "L:RMP_FO_DOWN_KEY=1",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:1071"
-      ],
-      "note": "Only for a cockpit whose radio panels have a number pad. Whether the key works is not known."
-    },
-    {
       "id": "mcdu1.lt_ind",
       "section": "mcdu",
       "panel": "MCDU 1",
@@ -9881,10 +9787,10 @@
       "id": "mcdu1.lt_dash",
       "section": "mcdu",
       "panel": "MCDU 1",
-      "label": "-",
+      "label": "DASH",
       "type": "display",
       "lights": {
-        "-": "L:INI_FMC1_DASH"
+        "DASH": "L:INI_FMC1_DASH"
       },
       "confidence": "low",
       "sources": [
@@ -9926,10 +9832,10 @@
       "id": "mcdu1.lt_mcdu",
       "section": "mcdu",
       "panel": "MCDU 1",
-      "label": "MCDU MENU",
+      "label": "MENU LT",
       "type": "display",
       "lights": {
-        "MCDU MENU": "L:INI_FMC1_MCDU"
+        "MENU LT": "L:INI_FMC1_MCDU"
       },
       "confidence": "low",
       "sources": [
@@ -10039,10 +9945,10 @@
       "id": "mcdu2.lt_dash",
       "section": "mcdu",
       "panel": "MCDU 2",
-      "label": "-",
+      "label": "DASH",
       "type": "display",
       "lights": {
-        "-": "L:INI_FMC2_DASH"
+        "DASH": "L:INI_FMC2_DASH"
       },
       "confidence": "low",
       "sources": [
@@ -10084,10 +9990,10 @@
       "id": "mcdu2.lt_mcdu",
       "section": "mcdu",
       "panel": "MCDU 2",
-      "label": "MCDU MENU",
+      "label": "MENU LT",
       "type": "display",
       "lights": {
-        "MCDU MENU": "L:INI_FMC2_MCDU"
+        "MENU LT": "L:INI_FMC2_MCDU"
       },
       "confidence": "low",
       "sources": [
@@ -10859,6 +10765,42 @@
       "note": "Taken from the name of the value. It may show something else."
     },
     {
+      "id": "rmi.sel1",
+      "section": "displays",
+      "panel": "DDRMI",
+      "label": "VOR/ADF 1",
+      "type": "toggle",
+      "states": {
+        "VOR": 0,
+        "ADF": 1
+      },
+      "read": "L:INI_VOR_ADF1_RMI_STATE",
+      "write": "L:INI_VOR_ADF1_RMI_STATE",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2042"
+      ],
+      "note": "VOR and ADF could be swapped. Check once. The instrument is an option and may be missing."
+    },
+    {
+      "id": "rmi.sel2",
+      "section": "displays",
+      "panel": "DDRMI",
+      "label": "VOR/ADF 2",
+      "type": "toggle",
+      "states": {
+        "VOR": 0,
+        "ADF": 1
+      },
+      "read": "L:INI_VOR_ADF2_RMI_STATE",
+      "write": "L:INI_VOR_ADF2_RMI_STATE",
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:2045"
+      ],
+      "note": "VOR and ADF could be swapped. Check once. The instrument is an option and may be missing."
+    },
+    {
       "id": "disp.radio_height",
       "section": "displays",
       "panel": "PFD",
@@ -11006,42 +10948,6 @@
         "yourcontrols:9395"
       ],
       "note": "Taken from the name of the value. It may show something else."
-    },
-    {
-      "id": "rmi.sel1",
-      "section": "displays",
-      "panel": "DDRMI",
-      "label": "VOR/ADF 1",
-      "type": "toggle",
-      "states": {
-        "VOR": 0,
-        "ADF": 1
-      },
-      "read": "L:INI_VOR_ADF1_RMI_STATE",
-      "write": "L:INI_VOR_ADF1_RMI_STATE",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2042"
-      ],
-      "note": "VOR and ADF could be swapped. Check once. The instrument is an option and may be missing."
-    },
-    {
-      "id": "rmi.sel2",
-      "section": "displays",
-      "panel": "DDRMI",
-      "label": "VOR/ADF 2",
-      "type": "toggle",
-      "states": {
-        "VOR": 0,
-        "ADF": 1
-      },
-      "read": "L:INI_VOR_ADF2_RMI_STATE",
-      "write": "L:INI_VOR_ADF2_RMI_STATE",
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:2045"
-      ],
-      "note": "VOR and ADF could be swapped. Check once. The instrument is an option and may be missing."
     },
     {
       "id": "switch.capt_pfd_nd",
@@ -12345,6 +12251,228 @@
       "note": "Uses the simulator's standard function. The aircraft may not follow it."
     },
     {
+      "id": "eng.thr1",
+      "section": "flight",
+      "panel": "THRUST LEVERS",
+      "label": "THR LEVER 1",
+      "type": "lever",
+      "value": {
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "wrap": false,
+        "unit": "%",
+        "decimals": 0,
+        "scale": 0.0061038881767686015
+      },
+      "write": {
+        "set": "K:THROTTLE1_SET"
+      },
+      "confidence": "medium",
+      "sources": [
+        "sdk:THROTTLE1_SET",
+        "yourcontrols:12709"
+      ],
+      "note": "Moves the simulator's lever. Where the detents are depends on the throttle calibration in the aircraft's own tablet. Check once that the lever follows."
+    },
+    {
+      "id": "eng.thr2",
+      "section": "flight",
+      "panel": "THRUST LEVERS",
+      "label": "THR LEVER 2",
+      "type": "lever",
+      "value": {
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "wrap": false,
+        "unit": "%",
+        "decimals": 0,
+        "scale": 0.0061038881767686015
+      },
+      "write": {
+        "set": "K:THROTTLE2_SET"
+      },
+      "confidence": "medium",
+      "sources": [
+        "sdk:THROTTLE2_SET",
+        "yourcontrols:12717"
+      ],
+      "note": "Moves the simulator's lever. Where the detents are depends on the throttle calibration in the aircraft's own tablet. Check once that the lever follows."
+    },
+    {
+      "id": "eng.thr_detent",
+      "section": "flight",
+      "panel": "THRUST LEVERS",
+      "label": "DETENT",
+      "type": "display",
+      "lights": {
+        "CL": "L:INI_LEVER_IN_CL",
+        "FLX/MCT": "L:INI_LEVER_IN_FLEX_MCT",
+        "TO/GA": "L:INI_LEVER_IN_TOGA"
+      },
+      "confidence": "low",
+      "sources": [
+        "yourcontrols:9166",
+        "yourcontrols:9163",
+        "yourcontrols:9157"
+      ],
+      "note": "Taken from the name of the value. It may show something else."
+    },
+    {
+      "id": "fcu.athr_disc",
+      "section": "flight",
+      "panel": "THRUST LEVERS",
+      "label": "A/THR DISC",
+      "type": "button",
+      "write": "K:AUTO_THROTTLE_DISCONNECT",
+      "confidence": "low",
+      "sources": [
+        "sdk:AUTO_THROTTLE_DISCONNECT",
+        "hubhop:A300"
+      ],
+      "note": "The simulator's own command for this button. Whether this aircraft listens to it is not known."
+    },
+    {
+      "id": "fctl.speedbrake",
+      "section": "flight",
+      "panel": "SPEED BRAKE",
+      "label": "SPEED BRAKE",
+      "type": "lever",
+      "states": {
+        "RET": 0,
+        "1/4": 4096,
+        "1/2": 8192,
+        "3/4": 12288,
+        "FULL": 16384
+      },
+      "read": {
+        "if": "L:INI_SPOILERS_HANDLE_POSITION < 0.125",
+        "then": 0,
+        "else": {
+          "if": "L:INI_SPOILERS_HANDLE_POSITION < 0.375",
+          "then": 4096,
+          "else": {
+            "if": "L:INI_SPOILERS_HANDLE_POSITION < 0.625",
+            "then": 8192,
+            "else": {
+              "if": "L:INI_SPOILERS_HANDLE_POSITION < 0.875",
+              "then": 12288,
+              "else": 16384
+            }
+          }
+        }
+      },
+      "write": {
+        "RET": "K:SPOILERS_SET=0",
+        "1/4": "K:SPOILERS_SET=4096",
+        "1/2": "K:SPOILERS_SET=8192",
+        "3/4": "K:SPOILERS_SET=12288",
+        "FULL": "K:SPOILERS_SET=16383"
+      },
+      "confidence": "medium",
+      "sources": [
+        "hubhop:A320",
+        "yourcontrols:4264",
+        "hubhop:A300",
+        "sdk:SPOILERS_SET"
+      ],
+      "note": "Shows the nearest mark when the lever stands between two."
+    },
+    {
+      "id": "fctl.spoilers_arm",
+      "section": "flight",
+      "panel": "SPEED BRAKE",
+      "label": "GND SPLRS ARM",
+      "type": "toggle",
+      "states": {
+        "DISARMED": 0,
+        "ARMED": 1
+      },
+      "read": "L:INI_SPOILERS_ARMED",
+      "write": "L:INI_SPOILERS_ARMED",
+      "confidence": "high",
+      "sources": [
+        "hubhop:A320",
+        "yourcontrols:4257"
+      ]
+    },
+    {
+      "id": "fctl.flaps",
+      "section": "flight",
+      "panel": "FLAPS",
+      "label": "FLAPS",
+      "type": "lever",
+      "states": {
+        "0": 0,
+        "1": 1,
+        "2": 2,
+        "3": 3,
+        "FULL": 4
+      },
+      "read": "A:FLAPS HANDLE INDEX,number",
+      "write": {
+        "0": "K:FLAPS_SET=0",
+        "1": "K:FLAPS_SET=4096",
+        "2": "K:FLAPS_SET=8192",
+        "3": "K:FLAPS_SET=12288",
+        "FULL": "K:FLAPS_SET=16383"
+      },
+      "confidence": "medium",
+      "sources": [
+        "yourcontrols:111",
+        "sdk:FLAPS HANDLE INDEX",
+        "sdk:FLAPS_SET"
+      ],
+      "note": "Check once that every position is reached."
+    },
+    {
+      "id": "fctl.flaps_angle",
+      "section": "flight",
+      "panel": "FLAPS",
+      "label": "FLAPS ANGLE",
+      "type": "display",
+      "value": {
+        "unit": "deg",
+        "decimals": 1
+      },
+      "read": "A:TRAILING EDGE FLAPS LEFT ANGLE,degrees",
+      "confidence": "medium",
+      "sources": [
+        "sdk:TRAILING EDGE FLAPS LEFT ANGLE"
+      ]
+    },
+    {
+      "id": "fctl.slats_angle",
+      "section": "flight",
+      "panel": "FLAPS",
+      "label": "SLATS",
+      "type": "display",
+      "value": {
+        "unit": "deg",
+        "decimals": 1
+      },
+      "read": "A:LEADING EDGE FLAPS LEFT ANGLE,degrees",
+      "confidence": "medium",
+      "sources": [
+        "sdk:LEADING EDGE FLAPS LEFT ANGLE"
+      ]
+    },
+    {
+      "id": "fcu.ap_disc",
+      "section": "flight",
+      "panel": "SIDESTICK",
+      "label": "AP DISC",
+      "type": "button",
+      "write": "K:AUTOPILOT_OFF",
+      "confidence": "high",
+      "sources": [
+        "hubhop:A320",
+        "sdk:AUTOPILOT_OFF",
+        "yourcontrols:142"
+      ]
+    },
+    {
       "id": "gear.lever",
       "section": "flight",
       "panel": "LDG GEAR",
@@ -12651,234 +12779,6 @@
       "note": "The unit is an assumption."
     },
     {
-      "id": "gear.tiller_disc",
-      "section": "flight",
-      "panel": "TILLER",
-      "label": "PEDALS DISC",
-      "type": "button",
-      "write": {
-        "press": [
-          "L:INI_TILLER_DISC=1",
-          "wait:200"
-        ],
-        "release": "L:INI_TILLER_DISC=0"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:3485",
-        "hubhop:A350-2020"
-      ],
-      "note": "Taken from the name of the value. Whether it works is not known."
-    },
-    {
-      "id": "fctl.speedbrake",
-      "section": "flight",
-      "panel": "SPEED BRAKE",
-      "label": "SPEED BRAKE",
-      "type": "lever",
-      "states": {
-        "RET": 0,
-        "1/4": 4096,
-        "1/2": 8192,
-        "3/4": 12288,
-        "FULL": 16384
-      },
-      "read": {
-        "if": "L:INI_SPOILERS_HANDLE_POSITION < 0.125",
-        "then": 0,
-        "else": {
-          "if": "L:INI_SPOILERS_HANDLE_POSITION < 0.375",
-          "then": 4096,
-          "else": {
-            "if": "L:INI_SPOILERS_HANDLE_POSITION < 0.625",
-            "then": 8192,
-            "else": {
-              "if": "L:INI_SPOILERS_HANDLE_POSITION < 0.875",
-              "then": 12288,
-              "else": 16384
-            }
-          }
-        }
-      },
-      "write": {
-        "RET": "K:SPOILERS_SET=0",
-        "1/4": "K:SPOILERS_SET=4096",
-        "1/2": "K:SPOILERS_SET=8192",
-        "3/4": "K:SPOILERS_SET=12288",
-        "FULL": "K:SPOILERS_SET=16383"
-      },
-      "confidence": "medium",
-      "sources": [
-        "hubhop:A320",
-        "yourcontrols:4264",
-        "hubhop:A300",
-        "sdk:SPOILERS_SET"
-      ],
-      "note": "Shows the nearest mark when the lever stands between two."
-    },
-    {
-      "id": "fctl.spoilers_arm",
-      "section": "flight",
-      "panel": "SPEED BRAKE",
-      "label": "GND SPLRS ARM",
-      "type": "toggle",
-      "states": {
-        "DISARMED": 0,
-        "ARMED": 1
-      },
-      "read": "L:INI_SPOILERS_ARMED",
-      "write": "L:INI_SPOILERS_ARMED",
-      "confidence": "high",
-      "sources": [
-        "hubhop:A320",
-        "yourcontrols:4257"
-      ]
-    },
-    {
-      "id": "fctl.flaps",
-      "section": "flight",
-      "panel": "FLAPS",
-      "label": "FLAPS",
-      "type": "lever",
-      "states": {
-        "0": 0,
-        "1": 1,
-        "2": 2,
-        "3": 3,
-        "FULL": 4
-      },
-      "read": "A:FLAPS HANDLE INDEX,number",
-      "write": {
-        "0": "K:FLAPS_SET=0",
-        "1": "K:FLAPS_SET=4096",
-        "2": "K:FLAPS_SET=8192",
-        "3": "K:FLAPS_SET=12288",
-        "FULL": "K:FLAPS_SET=16383"
-      },
-      "confidence": "medium",
-      "sources": [
-        "yourcontrols:111",
-        "sdk:FLAPS HANDLE INDEX",
-        "sdk:FLAPS_SET"
-      ],
-      "note": "Check once that every position is reached."
-    },
-    {
-      "id": "fctl.flaps_angle",
-      "section": "flight",
-      "panel": "FLAPS",
-      "label": "FLAPS ANGLE",
-      "type": "display",
-      "value": {
-        "unit": "deg",
-        "decimals": 1
-      },
-      "read": "A:TRAILING EDGE FLAPS LEFT ANGLE,degrees",
-      "confidence": "medium",
-      "sources": [
-        "sdk:TRAILING EDGE FLAPS LEFT ANGLE"
-      ]
-    },
-    {
-      "id": "fctl.slats_angle",
-      "section": "flight",
-      "panel": "FLAPS",
-      "label": "SLATS",
-      "type": "display",
-      "value": {
-        "unit": "deg",
-        "decimals": 1
-      },
-      "read": "A:LEADING EDGE FLAPS LEFT ANGLE,degrees",
-      "confidence": "medium",
-      "sources": [
-        "sdk:LEADING EDGE FLAPS LEFT ANGLE"
-      ]
-    },
-    {
-      "id": "eng.thr1",
-      "section": "flight",
-      "panel": "THRUST LEVERS",
-      "label": "THR LEVER 1",
-      "type": "lever",
-      "value": {
-        "min": 0,
-        "max": 100,
-        "step": 1,
-        "wrap": false,
-        "unit": "%",
-        "decimals": 0,
-        "scale": 0.0061038881767686015
-      },
-      "write": {
-        "set": "K:THROTTLE1_SET"
-      },
-      "confidence": "medium",
-      "sources": [
-        "sdk:THROTTLE1_SET",
-        "yourcontrols:12709"
-      ],
-      "note": "Moves the simulator's lever. Where the detents are depends on the throttle calibration in the aircraft's own tablet. Check once that the lever follows."
-    },
-    {
-      "id": "eng.thr2",
-      "section": "flight",
-      "panel": "THRUST LEVERS",
-      "label": "THR LEVER 2",
-      "type": "lever",
-      "value": {
-        "min": 0,
-        "max": 100,
-        "step": 1,
-        "wrap": false,
-        "unit": "%",
-        "decimals": 0,
-        "scale": 0.0061038881767686015
-      },
-      "write": {
-        "set": "K:THROTTLE2_SET"
-      },
-      "confidence": "medium",
-      "sources": [
-        "sdk:THROTTLE2_SET",
-        "yourcontrols:12717"
-      ],
-      "note": "Moves the simulator's lever. Where the detents are depends on the throttle calibration in the aircraft's own tablet. Check once that the lever follows."
-    },
-    {
-      "id": "eng.thr_detent",
-      "section": "flight",
-      "panel": "THRUST LEVERS",
-      "label": "DETENT",
-      "type": "display",
-      "lights": {
-        "CL": "L:INI_LEVER_IN_CL",
-        "FLX/MCT": "L:INI_LEVER_IN_FLEX_MCT",
-        "TO/GA": "L:INI_LEVER_IN_TOGA"
-      },
-      "confidence": "low",
-      "sources": [
-        "yourcontrols:9166",
-        "yourcontrols:9163",
-        "yourcontrols:9157"
-      ],
-      "note": "Taken from the name of the value. It may show something else."
-    },
-    {
-      "id": "fcu.athr_disc",
-      "section": "flight",
-      "panel": "THRUST LEVERS",
-      "label": "A/THR DISC",
-      "type": "button",
-      "write": "K:AUTO_THROTTLE_DISCONNECT",
-      "confidence": "low",
-      "sources": [
-        "sdk:AUTO_THROTTLE_DISCONNECT",
-        "hubhop:A300"
-      ],
-      "note": "The simulator's own command for this button. Whether this aircraft listens to it is not known."
-    },
-    {
       "id": "trim.pitch",
       "section": "flight",
       "panel": "TRIM",
@@ -12961,18 +12861,24 @@
       "note": "Taken from the name of the value. Whether it works is not known."
     },
     {
-      "id": "fcu.ap_disc",
+      "id": "gear.tiller_disc",
       "section": "flight",
-      "panel": "SIDESTICK",
-      "label": "AP DISC",
+      "panel": "TILLER",
+      "label": "PEDALS DISC",
       "type": "button",
-      "write": "K:AUTOPILOT_OFF",
-      "confidence": "high",
+      "write": {
+        "press": [
+          "L:INI_TILLER_DISC=1",
+          "wait:200"
+        ],
+        "release": "L:INI_TILLER_DISC=0"
+      },
+      "confidence": "low",
       "sources": [
-        "hubhop:A320",
-        "sdk:AUTOPILOT_OFF",
-        "yourcontrols:142"
-      ]
+        "yourcontrols:3485",
+        "hubhop:A350-2020"
+      ],
+      "note": "Taken from the name of the value. Whether it works is not known."
     }
   ],
   "mcdu": {

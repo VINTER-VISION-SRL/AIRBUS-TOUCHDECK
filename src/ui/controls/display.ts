@@ -5,17 +5,19 @@ import { lights } from './lights.ts'
 /** Shows a number, a position or lights. Nothing here can be operated. */
 export const display: MakeControl = (def) => {
   const { el, word, show } = frame(def, 'div')
-  const legends = lights(def.lights ?? [])
+  const legends = lights(def)
   const glass = def.value || !def.lights ? readout(def, ...(def.value ? [word] : [])) : undefined
+  // A lamp with its name on it needs no second name and no words.
+  const lamp = !glass && def.capability !== 'UNSUPPORTED' && def.lights?.join() === def.label
   el.append(
-    label(def),
+    ...(lamp ? [] : [label(def)]),
     h(
       'div',
       { class: 'body' },
       ...(glass ? [glass.el] : []),
       ...(def.lights ? [h('span', { class: 'cap' }, ...legends.fields)] : []),
     ),
-    ...(def.value ? [] : [word]),
+    ...(def.value || lamp ? [] : [word]),
   )
   return {
     el,

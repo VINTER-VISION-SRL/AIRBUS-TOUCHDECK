@@ -25,17 +25,22 @@ test('a switch stands where the simulator reports it, and a tap asks for the oth
   assert.deepEqual(await checked(tablet, 'toggle.two'), ['OFF'])
   assert.equal(await word(tablet, 'toggle.names'), 'TRK FPA')
   assert(await tablet.page.getByRole('radiogroup', { name: 'BEACON', exact: true }).isVisible())
-  const row = () => tablet.control('toggle.two').locator('.switch').getAttribute('style')
-  const before = await row()
+  /** The name beside the handle. */
+  const beside = () =>
+    tablet.control('toggle.two').evaluate((el) => {
+      const row = el.querySelector<HTMLElement>('.switch')?.style.getPropertyValue('--row')
+      return [...el.querySelectorAll('.name')].map((name) => name.textContent)[Number(row || Number.NaN)]
+    })
+  assert.equal(await beside(), 'OFF')
 
   await tablet.tap('[data-id="toggle.two"] .bat')
   assert.deepEqual(await sent(tablet, 1), [['set', 'ON']])
   assert.deepEqual(await checked(tablet, 'toggle.two'), ['OFF'], 'no change before the simulator reports it')
-  assert.equal(await row(), before)
+  assert.equal(await beside(), 'OFF')
   tablet.state({ 'toggle.two': 'ON' })
   await tablet.control('toggle.two').locator('.word', { hasText: 'ON' }).waitFor()
   assert.deepEqual(await checked(tablet, 'toggle.two'), ['ON'])
-  assert.notEqual(await row(), before)
+  assert.equal(await beside(), 'ON')
 
   await name(tablet, 'toggle.two', 'ON').tap()
   await name(tablet, 'toggle.names', 'HDG V/S').tap()
@@ -97,6 +102,28 @@ test('a selector names all positions, and each can be tapped', async () => {
   tablet.state({ 'selector.four': 'TEST' })
   await tablet.control('selector.four').locator('.word', { hasText: 'TEST' }).waitFor()
   assert.deepEqual(await checked(tablet, 'selector.four'), ['TEST'])
+
+  for (const state of ['OFF', 'NAV', 'ATT', 'TEST']) {
+    tablet.state({ 'selector.four': state })
+    await tablet.control('selector.four').locator('.word', { hasText: state }).waitFor()
+    // The mark on the knob points at the name of the reported position, give or take a few degrees.
+    const nearest = await tablet.control('selector.four').evaluate((el) => {
+      const dial = el.querySelector<HTMLElement>('.dial') ?? document.body
+      const angle = Number.parseFloat(dial.style.getPropertyValue('--angle'))
+      const middle = (of: Element) => {
+        const { left, top, width, height } = of.getBoundingClientRect()
+        return { x: left + width / 2, y: top + height / 2 }
+      }
+      const at = middle(dial)
+      const off = [...el.querySelectorAll('.name')].map((name) => {
+        const { x, y } = middle(name)
+        return { name: name.textContent, by: Math.abs((Math.atan2(x - at.x, at.y - y) * 180) / Math.PI - angle) }
+      })
+      return off.sort((a, b) => a.by - b.by)[0]
+    })
+    assert.equal(nearest?.name, state)
+    assert(nearest.by < 15, `${state} is ${nearest.by} degrees beside the mark`)
+  }
   await tablet.close()
 })
 
