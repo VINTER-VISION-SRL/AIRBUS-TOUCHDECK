@@ -3070,7 +3070,7 @@
       "read": "L:INI_GEN_EXT_A_ONLINE",
       "write": "L:INI_GEN_EXT_A_ONLINE",
       "lights": {
-        "AVAIL": "L:INI_GPU_AVAIL==1",
+        "AVAIL": "L:INI_GPU_AVAIL==1 && L:INI_GEN_EXT_A_ONLINE==0",
         "ON": "L:INI_GEN_EXT_A_ONLINE==1"
       },
       "confidence": "high",
@@ -3078,8 +3078,7 @@
         "hubhop:A350-2024",
         "hubhop:A350-2020",
         "inibuilds:key-lvars-2025-02:INI_GEN_EXT_A_ONLINE"
-      ],
-      "note": "In the cockpit AVAIL goes out while ON is lit. Here both stay lit."
+      ]
     },
     {
       "id": "elec.ext_pwr2",
@@ -3094,7 +3093,7 @@
       "read": "L:INI_GEN_EXT_B_ONLINE",
       "write": "L:INI_GEN_EXT_B_ONLINE",
       "lights": {
-        "AVAIL": "L:INI_GPU_AVAIL==1",
+        "AVAIL": "L:INI_GPU_AVAIL==1 && L:INI_GEN_EXT_B_ONLINE==0",
         "ON": "L:INI_GEN_EXT_B_ONLINE==1"
       },
       "confidence": "high",
@@ -3102,8 +3101,7 @@
         "hubhop:A350-2024",
         "hubhop:A350-2020",
         "inibuilds:key-lvars-2025-02:INI_GEN_EXT_B_ONLINE"
-      ],
-      "note": "In the cockpit AVAIL goes out while ON is lit. Here both stay lit."
+      ]
     },
     {
       "id": "elec.gen1a",
@@ -4551,7 +4549,7 @@
       "read": "L:INI_APU_START_BUTTON",
       "write": "L:INI_APU_START_BUTTON=1",
       "lights": {
-        "ON": "L:INI_APU_START_BUTTON==1",
+        "ON": "L:INI_APU_START_BUTTON==1 && L:INI_APU_AVAILABLE==0",
         "AVAIL": "L:INI_APU_AVAILABLE==1"
       },
       "confidence": "high",
@@ -4559,8 +4557,7 @@
         "hubhop:A350-2024",
         "hubhop:A350-2020",
         "inibuilds:key-lvars-2025-02:INI_APU_START_BUTTON"
-      ],
-      "note": "In the cockpit ON goes out when AVAIL comes on. Here both stay lit."
+      ]
     },
     {
       "id": "signs.seat_belts",
@@ -4927,17 +4924,12 @@
       "label": "SPD/MACH",
       "type": "rotary",
       "value": {
-        "min": 100,
-        "max": 399,
-        "step": 1,
-        "unit": "kt",
-        "decimals": 0
+        "step": 1
       },
       "read": "L:INI_AIRSPEED_DIAL",
       "write": {
         "inc": "L:INI_AIRSPEED_DIAL_UP_COMMAND=1",
         "dec": "L:INI_AIRSPEED_DIAL_DN_COMMAND=1",
-        "set": "L:INI_AIRSPEED_DIAL",
         "push": "L:INI_FCU_MANAGED_SPEED_BUTTON=1",
         "pull": "L:INI_FCU_SELECTED_SPEED_BUTTON=1"
       },
@@ -4950,7 +4942,7 @@
         "inibuilds:key-lvars-2025-02:INI_FCU_MANAGED_SPEED_BUTTON",
         "hubhop:A350-2024"
       ],
-      "note": "The range is an assumption. In Mach, turn the knob instead of typing a value. If a typed value is ignored, turn the knob instead."
+      "note": "Push = managed, pull = selected. How a Mach number is shown here is not known."
     },
     {
       "id": "fcu.loc",
@@ -5000,7 +4992,7 @@
         "inibuilds:key-lvars-2025-02:INI_FCU_MANAGED_HEADING_BUTTON",
         "hubhop:A350-2024"
       ],
-      "note": "If a typed value is ignored, turn the knob instead."
+      "note": "Push = managed, pull = selected."
     },
     {
       "id": "fcu.hdg_trk",
@@ -5112,7 +5104,7 @@
         "inibuilds:key-lvars-2025-02:INI_FCU_ALTITUDE_PUSH_COMMAND",
         "hubhop:A350-2024"
       ],
-      "note": "One step is 100 or 1000 ft, as the ring is set. If a typed value is ignored, turn the knob instead."
+      "note": "Push = managed climb or descent, pull = open. The tablet always moves it in steps of 100 ft."
     },
     {
       "id": "fcu.metric_alt",
@@ -5167,7 +5159,6 @@
       "write": {
         "inc": "L:INI_VVI_DIAL_UP_COMMAND=1",
         "dec": "L:INI_VVI_DIAL_DN_COMMAND=1",
-        "set": "L:INI_VVI_DIAL",
         "push": "L:INI_FCU_PUSH_COMMAND=1",
         "pull": "L:AP9_BUTTON=1"
       },
@@ -5180,7 +5171,7 @@
         "inibuilds:key-lvars-2025-02:INI_FCU_PUSH_COMMAND",
         "hubhop:A350-2024"
       ],
-      "note": "Push = level off, pull = select. If a typed value is ignored, turn the knob instead."
+      "note": "Push = level off, pull = V/S or FPA. In TRK FPA mode the knob turns the angle."
     },
     {
       "id": "fcu.appr",
@@ -9219,7 +9210,7 @@
       "type": "button",
       "write": "L:PUSH_ECAM_ENG=1",
       "lights": {
-        "ON": "L:INI_ECAM_ACTIVE_PAGE==1"
+        "ON": "L:ECAM_CURRENT_STATUS && L:INI_ECAM_ACTIVE_PAGE==1"
       },
       "confidence": "high",
       "sources": [
@@ -9236,7 +9227,7 @@
       "type": "button",
       "write": "L:PUSH_ECAM_DOOR=1",
       "lights": {
-        "ON": "L:INI_ECAM_ACTIVE_PAGE==11"
+        "ON": "L:ECAM_CURRENT_STATUS && L:INI_ECAM_ACTIVE_PAGE==11"
       },
       "confidence": "high",
       "sources": [
@@ -9253,7 +9244,7 @@
       "type": "button",
       "write": "L:PUSH_ECAM_WHEEL=1",
       "lights": {
-        "ON": "L:INI_ECAM_ACTIVE_PAGE==12"
+        "ON": "L:ECAM_CURRENT_STATUS && L:INI_ECAM_ACTIVE_PAGE==12"
       },
       "confidence": "high",
       "sources": [
@@ -9270,7 +9261,7 @@
       "type": "button",
       "write": "L:PUSH_ECAM_FUEL=1",
       "lights": {
-        "ON": "L:INI_ECAM_ACTIVE_PAGE==8"
+        "ON": "L:ECAM_CURRENT_STATUS && L:INI_ECAM_ACTIVE_PAGE==8"
       },
       "confidence": "high",
       "sources": [
@@ -9287,7 +9278,7 @@
       "type": "button",
       "write": "L:PUSH_ECAM_ELEC_AC=1",
       "lights": {
-        "ON": "L:INI_ECAM_ACTIVE_PAGE==4"
+        "ON": "L:ECAM_CURRENT_STATUS && L:INI_ECAM_ACTIVE_PAGE==4"
       },
       "confidence": "high",
       "sources": [
@@ -9304,7 +9295,7 @@
       "type": "button",
       "write": "L:PUSH_ECAM_ELEC_DC=1",
       "lights": {
-        "ON": "L:INI_ECAM_ACTIVE_PAGE==3"
+        "ON": "L:ECAM_CURRENT_STATUS && L:INI_ECAM_ACTIVE_PAGE==3"
       },
       "confidence": "high",
       "sources": [
@@ -9321,7 +9312,7 @@
       "type": "button",
       "write": "L:PUSH_ECAM_HYD=1",
       "lights": {
-        "ON": "L:INI_ECAM_ACTIVE_PAGE==2"
+        "ON": "L:ECAM_CURRENT_STATUS && L:INI_ECAM_ACTIVE_PAGE==2"
       },
       "confidence": "high",
       "sources": [
@@ -9338,7 +9329,7 @@
       "type": "button",
       "write": "L:PUSH_ECAM_FCTL=1",
       "lights": {
-        "ON": "L:INI_ECAM_ACTIVE_PAGE==10"
+        "ON": "L:ECAM_CURRENT_STATUS && L:INI_ECAM_ACTIVE_PAGE==10"
       },
       "confidence": "high",
       "sources": [
@@ -9356,7 +9347,7 @@
       "type": "button",
       "write": "L:INI_PUSH_ECAM_APU_RELEASE=1",
       "lights": {
-        "ON": "L:INI_ECAM_ACTIVE_PAGE==9"
+        "ON": "L:ECAM_CURRENT_STATUS && L:INI_ECAM_ACTIVE_PAGE==9"
       },
       "confidence": "high",
       "sources": [
@@ -9372,7 +9363,7 @@
       "type": "button",
       "write": "L:PUSH_ECAM_BLEED=1",
       "lights": {
-        "ON": "L:INI_ECAM_ACTIVE_PAGE==5"
+        "ON": "L:ECAM_CURRENT_STATUS && L:INI_ECAM_ACTIVE_PAGE==5"
       },
       "confidence": "high",
       "sources": [
@@ -9389,7 +9380,7 @@
       "type": "button",
       "write": "L:PUSH_ECAM_COND=1",
       "lights": {
-        "ON": "L:INI_ECAM_ACTIVE_PAGE==6"
+        "ON": "L:ECAM_CURRENT_STATUS && L:INI_ECAM_ACTIVE_PAGE==6"
       },
       "confidence": "high",
       "sources": [
@@ -9406,7 +9397,7 @@
       "type": "button",
       "write": "L:PUSH_ECAM_PRESS=1",
       "lights": {
-        "ON": "L:INI_ECAM_ACTIVE_PAGE==7"
+        "ON": "L:ECAM_CURRENT_STATUS && L:INI_ECAM_ACTIVE_PAGE==7"
       },
       "confidence": "high",
       "sources": [
@@ -9437,7 +9428,7 @@
       "type": "button",
       "write": "L:INI_ECAM_VIDEO=1",
       "lights": {
-        "ON": "L:INI_ECAM_ACTIVE_PAGE==16"
+        "ON": "L:ECAM_CURRENT_STATUS && L:INI_ECAM_ACTIVE_PAGE==16"
       },
       "confidence": "high",
       "sources": [
@@ -9648,7 +9639,7 @@
       "type": "button",
       "write": "L:PUSH_ECAM_STS=1",
       "lights": {
-        "ON": "L:INI_ECAM_ACTIVE_PAGE==14"
+        "ON": "L:ECAM_CURRENT_STATUS && L:INI_ECAM_ACTIVE_PAGE==14"
       },
       "confidence": "high",
       "sources": [
