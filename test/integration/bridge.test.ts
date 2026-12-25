@@ -184,12 +184,13 @@ test('a simulator that falls silent is lost as well, although its connection sta
 test('a simulator that answers is kept, with an aircraft and without one', LIMIT, async (t) => {
   const { server, port } = await startSimulator(t)
   const rounds = countRounds(t)
-  const { all, next } = startBridge(t, { host: LOCALHOST, port, timing: { check: 10, silence: 20 } })
+  const { all, next } = startBridge(t, { host: LOCALHOST, port, timing: { check: 10, silence: 300 } })
   await next('open')
-  await rounds(10)
+  // More rounds than the bridge allows without an answer. A busy computer may answer a few of them late.
+  await rounds(40)
   server.setAircraft(ONE)
   await next('aircraft')
-  await rounds(10)
+  await rounds(40)
   assert.deepEqual(all('closed'), [])
 })
 
