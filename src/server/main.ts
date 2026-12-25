@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { isSea } from 'node:sea'
+import { join } from 'node:path'
 import pkg from '../../package.json' with { type: 'json' }
 import { SimConnectBridge } from '../bridge/simconnect.ts'
 import { loadAircraft } from '../core/aircraft.ts'
@@ -11,24 +11,35 @@ import { startMockSimulator } from '../mock/simulator.ts'
 import { createGateway, type Gateway } from './gateway.ts'
 import { tabletUrls } from './network.ts'
 import { HELP, parseOptions } from './options.ts'
+import { runVerify } from './verify.ts'
 
-/** Runs TouchDeck until a signal stops it. Throws an Error whose message is a sentence for the user. */
+/**
+ * Runs TouchDeck until a signal stops it, or checks the controls once and sets the exit code.
+ * Throws an Error whose message is a sentence for the user.
+ */
 export async function run(argv: string[]): Promise<void> {
-  const root = isSea() ? dirname(process.execPath) : join(import.meta.dirname, '../..')
+  const root = join(import.meta.dirname, '../..')
   const settings = join(root, 'touchdeck.json')
   const options = parseOptions(argv, existsSync(settings) ? readFileSync(settings, 'utf8') : undefined)
   if (options.help) return console.log(`${HELP}\nThe file belongs in ${root}`)
   if (options.version) return console.log(pkg.version)
 
-  log.on('entry', (entry) => {
-    if (entry.level === 'debug' && !options.debug) return
-    // Some of the text comes from the network. It must not control the terminal.
-    console.log(formatEntry(entry).replace(/\p{Cc}/gu, '?'))
-  })
+  // Log lines would get in the way of the questions of a check.
+  const quiet = options.verify && !options.debug
+  if (!quiet)
+    log.on('entry', (entry) => {
+      if (entry.level === 'debug' && !options.debug) return
+      // Some of the text comes from the network. It must not control the terminal.
+      console.log(formatEntry(entry).replace(/\p{Cc}/gu, '?'))
+    })
 
   const adapters = join(root, 'config/aircraft')
   const { aircraft, problems } = existsSync(adapters) ? loadAircraft(adapters) : { aircraft: [], problems: [] }
-  for (const problem of problems) log.write('warn', 'aircraft', problem)
+  for (const problem of problems) {
+    log.write('warn', 'aircraft', problem)
+    // Without this line a check would call an aircraft unknown and not say that its files have a mistake.
+    if (quiet) console.error(problem)
+  }
   if (aircraft.length === 0) throw new Error(`There are no aircraft in ${adapters}. Download TouchDeck again.`)
 
   const simulated = options.mock === '' ? aircraft[0] : aircraft.find(({ key }) => key === options.mock)
@@ -43,15 +54,21 @@ export async function run(argv: string[]): Promise<void> {
 
   const { host, port: simPort } = mock ?? { host: options.simHost, port: options.simPort }
   const session = new Session(new SimConnectBridge({ host, port: simPort }), aircraft)
-  const gateway = createGateway({
-    session,
-    aircraft,
-    log,
-    mode: mock ? 'mock' : 'simulator',
-    version: pkg.version,
-    uiDir: join(root, isSea() ? 'ui' : 'dist/ui'),
-    mock,
-  })
+  const about = { mode: mock ? 'mock' : 'simulator', version: pkg.version } as const
+
+  const stop = new AbortController()
+  // Windows sends SIGHUP when the window is closed. Not `once`: a second Ctrl+C must not end a check before the control
+  // that is being moved is back in its place.
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => stop.abort())
+
+  if (options.verify) {
+    cleanup.defer(() => session.stop())
+    session.start()
+    process.exitCode = await runVerify(session, { ...about, reportsDir: join(root, 'reports'), signal: stop.signal })
+    return
+  }
+
+  const gateway = createGateway({ ...about, session, aircraft, log, uiDir: join(root, 'dist/ui'), mock })
   const port = await listen(gateway, options.port)
   cleanup.defer(() => session.stop())
   cleanup.defer(() => gateway.close())
@@ -71,10 +88,7 @@ To stop TouchDeck, close this window.
   session.start()
   if (options.open) openBrowser(`http://localhost:${port}/connect`)
 
-  await new Promise((resolve) => {
-    // Windows sends SIGHUP when the window is closed.
-    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, resolve)
-  })
+  if (!stop.signal.aborted) await once(stop.signal, 'abort')
 }
 
 async function listen(gateway: Gateway, port: number): Promise<number> {
@@ -102,13 +116,8 @@ function openBrowser(url: string) {
     .unref()
 }
 
-// Undefined in Node 24.0 and 24.1 and in the packaged program, where this file is always the one that was started.
-if (import.meta.main !== false)
+if (import.meta.main)
   run(process.argv.slice(2)).catch((error: Error) => {
     console.error(process.argv.includes('--debug') ? error : error.message)
     process.exitCode = 1
-    if (!isSea() || process.platform !== 'win32' || !process.stdin.isTTY) return
-    // After a double click the window would close before anyone can read the message.
-    console.error('Press Enter to close this window.')
-    process.stdin.once('data', () => process.exit())
   })

@@ -7,6 +7,8 @@ export interface Options {
   mock?: string
   simHost?: string
   simPort?: number
+  /** Check the controls instead of serving tablets. */
+  verify: boolean
   debug: boolean
   open: boolean
   help: boolean
@@ -19,6 +21,7 @@ export const HELP = `TouchDeck puts the cockpit panels of your airliner on a tab
   --mock [aircraft]      use the mock simulator
   --sim-host <address>   the simulator runs on another PC
   --sim-port <number>    SimConnect port of that PC
+  --verify               check the controls in the simulator and write a report
   --debug                write more details to the window
   --no-open              do not open the page with the QR code
   --version, --help
@@ -31,6 +34,7 @@ const FLAGS = {
   mock: { type: 'string' },
   'sim-host': { type: 'string' },
   'sim-port': { type: 'string' },
+  verify: { type: 'boolean' },
   debug: { type: 'boolean' },
   'no-open': { type: 'boolean' },
   help: { type: 'boolean' },
@@ -95,6 +99,7 @@ export function parseOptions(argv: string[], fileText?: string): Options {
     mock,
     simHost,
     simPort: simPort === undefined ? undefined : parsePort('sim-port', simPort, 1),
+    verify: values.verify ?? false,
     debug: values.debug ?? false,
     open: !values['no-open'],
     help: values.help ?? false,
