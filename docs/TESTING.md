@@ -4,7 +4,7 @@ Two different questions, two different answers:
 
 - **Does TouchDeck work?** Automated tests answer that on every change, without a simulator.
 - **Is a mapping right for the real aircraft?** Only a person who watches the cockpit in Microsoft Flight Simulator 2024
-  can answer that.
+  can answer that. [QA.md](QA.md) leads that person through it, step by step.
 
 The status of every control in [A320.md](A320.md), [A340.md](A340.md) and [A350.md](A350.md) says which of the two has
 been answered. The words are explained in [CONTROL_MODEL.md](CONTROL_MODEL.md#status-of-a-control).

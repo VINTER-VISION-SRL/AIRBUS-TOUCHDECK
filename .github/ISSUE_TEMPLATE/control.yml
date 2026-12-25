@@ -6,20 +6,24 @@ body:
     id: aircraft
     attributes:
       label: Aircraft
-      options: [A320neo (MSFS 2024), iniBuilds A340-300, iniBuilds A350-900, iniBuilds A350-1000]
+      options:
+        - A320neo (MSFS 2024)
+        - iniBuilds A340-300 (unfinished)
+        - iniBuilds A350-900 (unfinished)
+        - iniBuilds A350-1000 (unfinished)
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: Version of the aircraft
-      description: Important for the A350, because version 2 has a rebuilt cockpit
-      placeholder: 2.0.0
+      label: Versions of TouchDeck, the simulator and the aircraft
+      placeholder: TouchDeck 0.1.0, MSFS 2024 1.x, A320neo as it came with the simulator
   - type: input
     id: control
     attributes:
       label: Control
-      placeholder: Overhead, Elec, BAT 1
+      description: The part of the cockpit, the title of the panel and the name of the control
+      placeholder: "OVHD, ELEC: BAT 1"
     validations:
       required: true
   - type: dropdown
@@ -27,7 +31,7 @@ body:
     attributes:
       label: Problem
       options:
-        - The aircraft does not move when I touch the tablet
+        - The cockpit does not move when I touch the tablet
         - The tablet does not follow the aircraft
         - It moves the wrong thing
         - A light is wrong
@@ -37,4 +41,7 @@ body:
   - type: textarea
     id: more
     attributes:
-      label: Anything else, for example the variable you saw in developer mode
+      label: Anything else
+      description: >-
+        What you saw in the cockpit and on the tablet. If you ran the check of the controls, attach its report from the
+        folder app\reports.

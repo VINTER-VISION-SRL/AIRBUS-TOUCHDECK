@@ -18,7 +18,7 @@ body:
     id: versions
     attributes:
       label: Versions
-      placeholder: TouchDeck 0.1.0, MSFS 2024 1.x, iniBuilds A350 2.0.0, iPad Air
+      placeholder: TouchDeck 0.1.0, MSFS 2024 1.x, A320neo, iPad Air with iPadOS 18
     validations:
       required: true
   - type: textarea

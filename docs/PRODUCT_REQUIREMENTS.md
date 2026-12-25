@@ -9,16 +9,13 @@ follows. The simulator is always right: TouchDeck shows what the aircraft report
 A person flying MSFS 2024 on a Windows PC with a tablet beside the keyboard. They are not a developer. They should get
 from download to a working panel without editing a file or learning what a simulator variable is.
 
-## Aircraft in the first release
+## Aircraft
 
-| Aircraft                                 | Adapter                |
-| ---------------------------------------- | ---------------------- |
-| Airbus A320neo that ships with MSFS 2024 | `config/aircraft/a320` |
-| iniBuilds A340-300                       | `config/aircraft/a340` |
-| iniBuilds A350-900                       | `config/aircraft/a350` |
-| iniBuilds A350-1000                      | `config/aircraft/a350` |
+The first version is made for one aircraft: the Airbus A320neo that comes with MSFS 2024 (`config/aircraft/a320`).
 
-Other Airbus types can be added as data, without touching the core. They are not part of the first release.
+The app also contains the iniBuilds A340-300 (`config/aircraft/a340`), A350-900 and A350-1000 (`config/aircraft/a350`).
+They are unfinished and untested, and work on them is parked. Other Airbus types can be added as data, without touching
+the core.
 
 ## Must
 
