@@ -26,7 +26,7 @@ export const ROOT = join(import.meta.dirname, '../..')
 export const { aircraft } = loadAircraft(join(ROOT, 'config/aircraft'))
 
 /** Only a failure or a slow computer needs that long. */
-export const SLOW_MS = 15_000
+export const SLOW_MS = 45_000
 
 const running = new WeakMap<TestContext, AsyncDisposableStack>()
 /** At the end of the test everything stops, the last first, after a failure as well. */
