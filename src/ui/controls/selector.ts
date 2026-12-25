@@ -56,6 +56,7 @@ const knob: MakeControl = (def, send) => {
   }
   // Tap the right half for the next position, the left half for the one before, or drag up and down.
   claim(dial, (down) => {
+    const { left, width } = dial.getBoundingClientRect()
     const at = position.at
     let aim = at
     return {
@@ -68,7 +69,7 @@ const knob: MakeControl = (def, send) => {
         ghostAt(undefined)
         if (cancelled) return
         if (Math.abs(down.clientY - event.clientY) < DRAG_PX / 2)
-          position.step(down.offsetX < dial.offsetWidth / 2 ? -1 : 1)
+          position.step(down.clientX < left + width / 2 ? -1 : 1)
         else position.go(aim)
       },
     }

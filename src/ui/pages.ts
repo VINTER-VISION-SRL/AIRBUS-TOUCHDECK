@@ -36,7 +36,16 @@ export function createPager() {
   // Tablets load the app again after a long sleep, and an aircraft goes away and comes back. The user stays here.
   let last = memory.get('page') ?? ''
 
+  // From the first move of a swipe until the page stands still.
+  let turning = false
+
   const goTo = (index: number) => {
+    if (turning) {
+      // The rest of the swipe would take the pager back to its own page. Without a box there is nothing left to roll.
+      pager.hidden = true
+      pager.getBoundingClientRect()
+      pager.hidden = false
+    }
     // Instant, because a smooth jump would drag all pages in between across the screen.
     pager.scrollTo({ left: index * pager.clientWidth, behavior: 'instant' })
     showCurrent()
@@ -88,7 +97,17 @@ export function createPager() {
     if (current >= 0) pager.scrollTo({ left: current * clientWidth, behavior: 'instant' })
   }
 
-  pager.addEventListener('scroll', showCurrent, { passive: true })
+  pager.addEventListener(
+    'scroll',
+    () => {
+      turning = true
+      showCurrent()
+    },
+    { passive: true },
+  )
+  pager.addEventListener('scrollend', () => {
+    turning = false
+  })
   new ResizeObserver(fitAll).observe(pager)
   document.fonts.addEventListener('loadingdone', fitAll)
 

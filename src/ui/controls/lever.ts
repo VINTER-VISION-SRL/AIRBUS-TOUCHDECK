@@ -1,6 +1,6 @@
 import type { ControlState } from '../../shared/protocol.ts'
 import { h } from '../dom.ts'
-import { claim } from './claim.ts'
+import { claim, type Point } from './claim.ts'
 import { blank, format, frame, label, type MakeControl, readout } from './control.ts'
 import { numbers } from './number.ts'
 import { positions } from './positions.ts'
@@ -61,7 +61,7 @@ export const lever: MakeControl = (def, send) => {
     // Measured once, so that the place follows the finger alone, whatever else moves on the page.
     const { top, height } = slot.getBoundingClientRect()
     const row = height / rows
-    const aim = ({ clientY }: PointerEvent) => {
+    const aim = ({ clientY }: Point) => {
       const at = Math.round(((clientY - top - row / 2) / (height - row)) * last)
       aimed = Math.min(last, Math.max(0, at))
       draw()

@@ -6,6 +6,7 @@ import {
   PROTOCOL_VERSION,
   type ServerMessage,
 } from '../shared/protocol.ts'
+import { SLOP_PX, TOUCHES } from './controls/claim.ts'
 import type { Control, Send } from './controls/control.ts'
 import { makeControl } from './controls/index.ts'
 import { createDetails } from './details.ts'
@@ -248,42 +249,97 @@ export function createApp(root: HTMLElement, link: Link) {
   render()
 }
 
+/** A page that has scrolled so shortly before a touch is still rolling. */
+const ROLLING_MS = 100
+/** A busy tablet tells the next step later. Until the browser has told the end, a page gets this time. */
+const LATE_MS = 300
+
 /**
- * Browsers make a click only of a short tap with a single finger. On a panel both hands work at the same time, a thumb
- * rests on the edge, and Android takes a press of half a second for something else. Here all of these are clicks too.
+ * Browsers make a click only of a short tap with a single finger, and Chrome not even then while a swipe or a quick turn
+ * of a knob still rolls out. On a panel every tap counts, so buttons get their clicks from here and not from the browser.
  */
 function clickForEveryFinger() {
-  const down = new Set<number>()
-  let ours = false
+  /** Where each finger came down, as long as it may still be a tap. */
+  const down = new Map<number, { x: number; y: number }>()
+  /** When each page last scrolled, and for how long after that it may still be rolling. */
+  const scrolled = new WeakMap<EventTarget, { at: number; ms: number }>()
+  document.addEventListener(
+    'scroll',
+    ({ target, timeStamp }) => {
+      const { scrollTop, scrollHeight, clientHeight } = target as Element
+      // At its own end a page stands still, but Chrome tells that only later.
+      const goesOn = 'onscrollend' in window && scrollTop > 0 && scrollTop + clientHeight < scrollHeight - 1
+      scrolled.set(target as Element, { at: timeStamp, ms: goesOn ? LATE_MS : ROLLING_MS })
+    },
+    { capture: true, passive: true },
+  )
+  document.addEventListener(
+    'scrollend',
+    ({ target }) => {
+      const last = scrolled.get(target as Element)
+      if (last) last.ms = ROLLING_MS
+    },
+    { capture: true, passive: true },
+  )
   // Without such a listener Safari shows no `:active` while a finger is down.
   document.addEventListener(
     'touchstart',
-    ({ touches, changedTouches }) => {
-      ours = touches.length > 1
-      for (const { identifier } of changedTouches) down.add(identifier)
+    (event) => {
+      // Under another finger a page does not roll on.
+      const held = event.touches.length > event.changedTouches.length
+      const rolls = (on: EventTarget | null) => {
+        const page = (on as Element).closest('.page, .overlay, .details')
+        const last = page && scrolled.get(page)
+        return last && event.timeStamp - last.at < (held ? ROLLING_MS : last.ms)
+      }
+      // As everywhere on a tablet. Otherwise a finger that stops a long page would operate whatever has just come under it.
+      if (rolls(event.target)) event.stopPropagation()
+      for (const { identifier, target, clientX: x, clientY: y } of event.changedTouches)
+        if (rolls(target)) down.delete(identifier)
+        else down.set(identifier, { x, y })
+    },
+    { capture: true, passive: true },
+  )
+  // A finger that moves turns or scrolls the page. Chrome says so itself, but late, and then to every finger on the glass.
+  document.addEventListener(
+    'touchmove',
+    ({ changedTouches }) => {
+      for (const { identifier, clientX, clientY } of changedTouches) {
+        const from = down.get(identifier)
+        if (from && Math.hypot(clientX - from.x, clientY - from.y) >= SLOP_PX) down.delete(identifier)
+      }
     },
     { passive: true },
   )
-  // From now on these fingers turn or scroll the page.
-  document.addEventListener('pointercancel', () => down.clear())
+  // After half a second Android would take the finger away for a menu.
   document.addEventListener('contextmenu', (event) => {
-    if (event.pointerType !== 'touch') return
-    event.preventDefault()
-    ours = true
+    if (event.pointerType === 'touch') event.preventDefault()
   })
   document.addEventListener(
     'touchend',
     (event) => {
       for (const { identifier, target, clientX, clientY } of event.changedTouches) {
-        if (!down.delete(identifier) || !ours) continue
-        const pressed = (target as Element).closest('button:enabled:not(.claims), .bat')
-        if (!pressed?.contains(document.elementFromPoint(clientX, clientY))) continue
-        // Otherwise the browser could add a click of its own for the last finger. It never does after a swipe.
+        const button = down.delete(identifier) && (target as Element).closest('button:enabled:not(.claims), .bat')
+        if (!button) continue
         if (event.cancelable) event.preventDefault()
-        pressed.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX, clientY, detail: 1 }))
+        const on = (x: number, y: number) => button.contains(document.elementFromPoint(x, y))
+        const { left, top, width, height } = button.getBoundingClientRect()
+        // The finger means the button that it touched, also from just beside it or on a page that still turns. The button
+        // only has to be there still.
+        if (on(left + width / 2, top + height / 2) || on(clientX, clientY))
+          button.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX, clientY, detail: 1 }))
       }
     },
     { passive: false },
+  )
+  // The browser's own click would be a second one. While a page still turns, nothing above can prevent it.
+  document.addEventListener(
+    'click',
+    (event) => {
+      const button = (event.target as Element).closest('button, .bat')
+      if (TOUCHES && event.pointerType === 'touch' && button) event.stopPropagation()
+    },
+    { capture: true },
   )
 }
 

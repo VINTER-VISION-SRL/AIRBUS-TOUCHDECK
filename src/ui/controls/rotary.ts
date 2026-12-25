@@ -32,7 +32,8 @@ export const rotary: MakeControl = (def, send) => {
   }
   // A drag up or down turns the knob. A tap on the upper or lower half is one step, holding it repeats.
   claim(knob, (down) => {
-    const by = down.offsetY < knob.offsetHeight / 2 ? 1 : -1
+    const { top, height } = knob.getBoundingClientRect()
+    const by = down.clientY < top + height / 2 ? 1 : -1
     let y = down.clientY
     let notches = 0
     let turned = false
