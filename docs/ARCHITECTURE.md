@@ -41,7 +41,8 @@ reports for each, and the page layout.
 `config/aircraft/<family>/controls.json` holds the controls. The format is described in [CONTROL_MODEL.md](CONTROL_MODEL.md),
 and adding a family in [ADDING_AIRCRAFT.md](ADDING_AIRCRAFT.md).
 
-`src/core/mapping.ts` compiles the data once at start. A family with an error is reported and left out; the others load.
+`src/core/mapping.ts` compiles the data once at start. A control with a mistake is reported and left out.
+A family is left out only when one of its files cannot be understood; the others load.
 
 ## Session (`src/core/session.ts`)
 
@@ -52,18 +53,21 @@ and adding a family in [ADDING_AIRCRAFT.md](ADDING_AIRCRAFT.md).
 - An aircraft must match exactly one variant. No match, or more than one, gives `AIRCRAFT_UNSUPPORTED`; the user may then
   pick a layout by hand. A recognised aircraft cannot be overridden.
 - A lost link cancels everything that is waiting. The last layout stays on the tablets, disabled, while reconnecting. A
-  button that was held down is released when the same aircraft is ready again.
+  button that was held down, or that a sequence had pressed before a `wait:`, is let go when the same aircraft is ready
+  again. The same happens when TouchDeck stops.
+- With every aircraft the session also reads `A:SIM ON GROUND,Bool`. It belongs to no control and no tablet hears of it;
+  the check mode uses it, because it moves controls only on the ground.
 
-| State                   | Meaning                                                  |
-| ----------------------- | -------------------------------------------------------- |
-| `DISCONNECTED`          | the server is stopped                                    |
-| `CONNECTING`            | looking for the simulator                                |
-| `CONNECTED`             | simulator found, no aircraft loaded                      |
-| `RECONNECTING`          | the link dropped a moment ago                            |
-| `SIMULATOR_UNAVAILABLE` | the simulator is not running; retrying in the background |
-| `AIRCRAFT_UNSUPPORTED`  | an aircraft is loaded that no adapter recognises         |
-| `AIRCRAFT_LOADING`      | aircraft recognised, waiting for its first values        |
-| `AIRCRAFT_READY`        | controls are live                                        |
+| State                   | Meaning                                                                                         |
+| ----------------------- | ----------------------------------------------------------------------------------------------- |
+| `DISCONNECTED`          | the server is stopped                                                                           |
+| `CONNECTING`            | looking for the simulator                                                                       |
+| `CONNECTED`             | simulator found, no aircraft loaded                                                             |
+| `RECONNECTING`          | the link dropped a moment ago                                                                   |
+| `SIMULATOR_UNAVAILABLE` | the simulator is not running; retrying in the background                                        |
+| `AIRCRAFT_UNSUPPORTED`  | an aircraft is loaded that no adapter recognises                                                |
+| `AIRCRAFT_LOADING`      | aircraft recognised, waiting for its first values; after 30 seconds the message says what to do |
+| `AIRCRAFT_READY`        | controls are live                                                                               |
 
 The tablet adds one state of its own, "no link to the TouchDeck server", which the server cannot report.
 

@@ -75,8 +75,11 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
   #states: Record<string, ControlState> = {}
   #lanes = new Map<string, Job[]>()
   #pending = new Map<string, Pending>()
-  /** Buttons that are down in the simulator. They outlive a lost link, because nobody can let go of them then. */
-  #held = new Set<Control>()
+  /**
+   * Buttons that are down in the simulator, with what lets go of them: their release, or the rest of a sequence that is
+   * in a `wait:`. They outlive a lost link, because nobody can let go of them then.
+   */
+  #held = new Map<Control, SimAction[]>()
   /** What happens when the status stays as it is for too long. */
   #timer: NodeJS.Timeout | undefined
 
@@ -102,6 +105,7 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
   }
 
   stop() {
+    this.#letGo()
     this.#setStatus('DISCONNECTED', 'TouchDeck is not connected to the simulator.')
     this.#cancel(new CommandError('NOT_READY', 'TouchDeck is closing'))
     this.#bridge.stop()
@@ -167,14 +171,7 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
     if (known) throw new CommandError('UNSUPPORTED', `The simulator reports ${known.name}, so it cannot be changed`)
     const chosen = key === null ? null : this.aircraft.find((a) => a.key === key)
     if (chosen === undefined) throw new CommandError('BAD_VALUE', `Unknown aircraft "${key}"`)
-    // At once: what waits in a lane, be it for its turn or in a `wait:`, ends with the old layout.
-    for (const control of this.#held)
-      try {
-        for (const action of control.plan('release', undefined, null)) if ('ref' in action) this.#bridge.execute(action)
-      } catch (error) {
-        log.write('warn', 'control', `${control.def.id} was not released: ${(error as Error).message}`)
-      }
-    this.#held.clear()
+    this.#letGo()
     if (chosen) this.#load(chosen, true)
     else this.#unsupported(this.#detected)
   }
@@ -223,7 +220,7 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
   }
 
   #load(aircraft: Aircraft, manual: boolean) {
-    for (const held of this.#held) if (aircraft.controls.get(held.def.id) !== held) this.#held.delete(held)
+    for (const held of this.#held.keys()) if (aircraft.controls.get(held.def.id) !== held) this.#held.delete(held)
     this.#reset(aircraft, manual)
     const loading = (message: string) =>
       this.#setStatus('AIRCRAFT_LOADING', message, { aircraft: aircraft.key, manual })
@@ -288,11 +285,7 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
 
   #ready() {
     this.#setStatus('AIRCRAFT_READY', `${this.#active?.name} is ready.`)
-    // The release of a button that was down when the link broke could not be sent before.
-    for (const { def } of this.#held)
-      this.command({ epoch: this.#epoch, id: def.id, op: 'release' }).catch((error: Error) =>
-        log.write('warn', 'control', `${def.id} was not released: ${error.message}`),
-      )
+    this.#letGo() // of what was down when the link broke
   }
 
   #onProblem({ ref, message }: { ref?: string; message: string }) {
@@ -338,19 +331,34 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
     }
   }
 
+  /** At once and without the pauses: what waits in a lane ends with the old layout or the old link. */
+  #letGo() {
+    for (const [{ def }, actions] of this.#held)
+      try {
+        for (const action of actions) if ('ref' in action) this.#bridge.execute(action)
+      } catch (error) {
+        log.write('warn', 'control', `${def.id} was not released: ${(error as Error).message}`)
+      }
+    this.#held.clear()
+  }
+
   async #perform(control: Control, { op, value, count }: Job, epoch: number): Promise<SimAction[]> {
     const { id, ops } = control.def
     if (op === 'release' && !this.#held.has(control)) return [] // it is up already, and a second release may do harm
-    if (op === 'press' && ops.includes('release')) this.#held.add(control)
+    const holds = ops.includes('release')
+    if (op === 'press' && holds) this.#held.set(control, control.plan('release', undefined, null))
     let actions: SimAction[] = []
     for (let i = 0; i < count; i++) {
       if (i) await delay(STEP_MS)
       actions = control.plan(op, value, this.#expected(control))
-      for (const action of actions) {
+      for (const [at, action] of actions.entries()) {
         this.#check(epoch)
-        if ('wait' in action) await delay(action.wait)
-        else this.#execute(action)
+        if ('wait' in action) {
+          if (!holds) this.#held.set(control, actions.slice(at + 1))
+          await delay(action.wait)
+        } else this.#execute(action)
       }
+      if (!holds) this.#held.delete(control)
     }
     this.#check(epoch)
     if (op === 'release') this.#held.delete(control)

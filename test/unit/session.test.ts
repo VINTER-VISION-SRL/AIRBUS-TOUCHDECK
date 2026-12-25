@@ -343,12 +343,53 @@ test('a release that was cut off by a lost link is sent again', async (t) => {
   ready()
   send('a.valve', 'press')
   await pass(60)
-  for (const rest of [60, 300]) {
-    bridge.emit('closed', lost)
-    ready()
-    await pass(rest)
-  }
+  const release = send('a.valve', 'release')
+  await pass(60)
+  bridge.emit('closed', lost)
+  await pass(300)
+  assert.deepEqual([release.result, bridge.sent], ['NOT_READY', ['L:VALVE=1']])
+  ready()
+  await pass(300)
   assert.deepEqual(bridge.sent, ['L:VALVE=1', 'L:VALVE=0'])
+})
+
+test('no sequence that is broken off in a pause leaves its button down', async (t) => {
+  const { bridge, session, send, pass, ready } = setup(t)
+  const halfway = async () => {
+    bridge.sent = []
+    send('a.test', 'press')
+    await pass(60)
+    assert.deepEqual(bridge.sent, ['L:TEST=1'])
+  }
+  const up = async (when: string) => {
+    assert.deepEqual(bridge.sent, ['L:TEST=1', 'L:TEST=0'], when)
+    await pass(300)
+    assert.equal(bridge.sent.length, 2, `${when}, only once`)
+  }
+  ready()
+  await halfway()
+  bridge.emit('closed', lost)
+  await pass(300)
+  ready()
+  await up('when the same aircraft is back')
+
+  await halfway()
+  await pass(300)
+  bridge.emit('closed', lost)
+  ready()
+  await up('when the sequence had come to its end')
+
+  ready(OTHER)
+  session.select('a320')
+  bridge.emit('values', { 'L:BAT': 0 })
+  await halfway()
+  session.select('a350')
+  await up('before another choice is made by hand')
+
+  bridge.emit('values', { 'L:BAT': 0 })
+  await halfway()
+  session.stop()
+  await up('when TouchDeck is closed')
 })
 
 test('a held button is forgotten when another aircraft is loaded', async (t) => {
