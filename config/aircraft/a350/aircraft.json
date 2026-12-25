@@ -1,0 +1,154 @@
+{
+  "family": "A350",
+  "variants": [
+    {
+      "key": "a350-900",
+      "name": "A350-900",
+      "match": [
+        {
+          "path": "(?:^|/)presets/inibuilds/[^/]*(?:a350[-_ ]?900|a359)[^/]*(?:/|$)"
+        },
+        {
+          "path": "(?:^|/)airplanes/[^/]*inibuilds[^/]*(?:a350[-_ ]?900|a359)[^/]*(?:/|$)"
+        }
+      ],
+      "example": {
+        "title": "A350-900",
+        "path": "SimObjects\\Airplanes\\A350\\presets\\iniBuilds\\A350-900\\config\\aircraft.cfg"
+      }
+    },
+    {
+      "key": "a350-1000",
+      "name": "A350-1000",
+      "match": [
+        {
+          "path": "(?:^|/)presets/inibuilds/[^/]*(?:a350[-_ ]?1000|a35k)[^/]*(?:/|$)"
+        },
+        {
+          "path": "(?:^|/)airplanes/[^/]*inibuilds[^/]*(?:a350[-_ ]?1000|a35k)[^/]*(?:/|$)"
+        }
+      ],
+      "example": {
+        "title": "A350-1000",
+        "path": "SimObjects\\Airplanes\\A350\\presets\\iniBuilds\\A350-1000\\config\\aircraft.cfg"
+      }
+    }
+  ],
+  "pages": [
+    {
+      "section": "overhead",
+      "title": "ADIRS",
+      "panels": ["ADIRS", "FLT CTL", "ELT", "EMER ELEC", "RCDR", "OXYGEN", "EVAC"]
+    },
+    {
+      "section": "overhead",
+      "title": "Fire, Fuel",
+      "panels": ["FIRE", "HYD", "FUEL"]
+    },
+    {
+      "section": "overhead",
+      "title": "Elec",
+      "panels": ["ELEC BAT", "ELEC"]
+    },
+    {
+      "section": "overhead",
+      "title": "Air",
+      "panels": ["AIR", "ANTI ICE", "CABIN PRESS"]
+    },
+    {
+      "section": "overhead",
+      "title": "Lights, APU",
+      "panels": ["EXT LT", "INT LT", "SIGNS", "APU"]
+    },
+    {
+      "section": "overhead",
+      "title": "Cargo",
+      "panels": ["SURV", "OIS", "CARGO", "CARGO SMOKE", "VENT", "CABIN SMOKE", "ENG"]
+    },
+    {
+      "section": "overhead",
+      "title": "Calls",
+      "panels": ["CALLS", "WIPER", "CABIN", "GND HYD", "MAINTENANCE"]
+    },
+    {
+      "section": "overhead",
+      "title": "RMP 3",
+      "panels": ["RMP 3"]
+    },
+    {
+      "section": "overhead",
+      "title": "Audio 3",
+      "panels": ["RMP 3 TRANSMIT", "RMP 3 RECEIVE", "RMP 3 VOLUME"]
+    },
+    {
+      "section": "fcu",
+      "title": "FCU",
+      "panels": ["FCU", "SIDESTICK"]
+    },
+    {
+      "section": "efis",
+      "title": "EFIS",
+      "panels": ["EFIS CAPT", "EFIS F/O"]
+    },
+    {
+      "section": "pedestal",
+      "title": "Engines, Trim",
+      "panels": ["ENG", "TRIM", "PARK BRK", "SWITCHING", "CKPT DOOR", "INT LT", "PRINTER"]
+    },
+    {
+      "section": "pedestal",
+      "title": "Radio, WXR, TCAS",
+      "panels": ["RADIO", "WX RADAR", "ATC/TCAS", "GPWS"]
+    },
+    {
+      "section": "pedestal",
+      "title": "RMP 1",
+      "panels": ["RMP 1"]
+    },
+    {
+      "section": "pedestal",
+      "title": "Audio 1",
+      "panels": ["RMP 1 TRANSMIT", "RMP 1 RECEIVE", "RMP 1 VOLUME"]
+    },
+    {
+      "section": "pedestal",
+      "title": "RMP 2",
+      "panels": ["RMP 2"]
+    },
+    {
+      "section": "pedestal",
+      "title": "Audio 2",
+      "panels": ["RMP 2 TRANSMIT", "RMP 2 RECEIVE", "RMP 2 VOLUME"]
+    },
+    {
+      "section": "mcdu",
+      "title": "KCCU captain",
+      "panels": ["MCDU 1"]
+    },
+    {
+      "section": "mcdu",
+      "title": "KCCU first officer",
+      "panels": ["MCDU 2"]
+    },
+    {
+      "section": "ecam",
+      "title": "ECAM",
+      "panels": ["ECAM CP", "ECAM CP CHECKLIST"]
+    },
+    {
+      "section": "displays",
+      "title": "Warnings, Brakes",
+      "panels": ["WARNING CAPT", "WARNING", "WARNING F/O", "AUTO BRK", "LDG GEAR", "EMER DESCENT", "STEERING"]
+    },
+    {
+      "section": "displays",
+      "title": "ISIS, OIS, HUD",
+      "panels": ["ISIS", "OIS", "HUD", "LOUDSPEAKER"]
+    },
+    {
+      "section": "flight",
+      "title": "Flight controls",
+      "panels": ["THRUST LEVERS", "SPEED BRAKE", "FLAPS", "LDG GEAR", "L/G GRVTY"]
+    }
+  ]
+}
