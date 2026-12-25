@@ -63,7 +63,7 @@ describe('what can go wrong', { concurrency: 2 }, () => {
     await work(simulator, tablet)
   })
 
-  test('a control that the aircraft holds in its place stays there on the tablet too, which says so', async (t) => {
+  test('a control that stays in its place, like in a pause, does so on the tablet, which goes on after it', async (t) => {
     let holdBack = () => {}
     const { simulator, server } = await fly(t, { onWrite: () => holdBack() })
     const tablet = await openTablet(t, server)
@@ -81,6 +81,9 @@ describe('what can go wrong', { concurrency: 2 }, () => {
       await until(async () => !(await wish.count()), 'the end of the wish')
       assert.equal(await el.getAttribute('aria-label'), shown)
     }
+    holdBack = () => {}
+    await tablet.says('READY')
+    await work(simulator, tablet)
   })
 
   test('the simulator closes and starts again', async (t) => {
@@ -155,6 +158,24 @@ describe('what can go wrong', { concurrency: 2 }, () => {
     await startServer(t, simulator, server)
     await tablet.says('READY')
     await work(simulator, tablet)
+  })
+
+  // The page only hears that it was out of sight. Chrome does not really sleep here.
+  test('a tablet that wakes up connects again at once, because it may have missed something', async (t) => {
+    const { simulator, server } = await fly(t)
+    const { page, ...tablet } = await openTablet(t, server)
+    await tablet.says('READY')
+    const sight = (hidden: boolean) =>
+      page.evaluate((value) => {
+        Object.defineProperty(document, 'hidden', { value, configurable: true })
+        document.dispatchEvent(new Event('visibilitychange'))
+      }, hidden)
+    await sight(true)
+    const again = page.waitForEvent('websocket')
+    await sight(false)
+    await again
+    await tablet.says('READY')
+    await work(simulator, { page, ...tablet })
   })
 
   test('two tablets show the same, whichever of them is touched', async (t) => {
