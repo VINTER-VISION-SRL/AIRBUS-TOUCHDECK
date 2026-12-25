@@ -171,6 +171,28 @@ test('a connection that ends without a word is lost as well', LIMIT, async (t) =
   assert.deepEqual(await next('closed'), { wasOpen: true, reason: 'The connection to the simulator was lost.' })
 })
 
+test('a simulator that falls silent is lost as well, although its connection stays open', LIMIT, async (t) => {
+  const { sockets, port } = await startRawServer(t, packet(RecvID.ID_OPEN, 'SunRise', ...VERSIONS))
+  const { next } = startBridge(t, { host: LOCALHOST, port, timing: { check: 10, silence: 100 } })
+  await next('open')
+  const isLeft = once(sockets[0] as Socket, 'close')
+  assert.deepEqual(await next('closed'), { wasOpen: true, reason: 'The connection to the simulator was lost.' })
+  await isLeft
+  await next('open')
+})
+
+test('a simulator that answers is kept, with an aircraft and without one', LIMIT, async (t) => {
+  const { server, port } = await startSimulator(t)
+  const rounds = countRounds(t)
+  const { all, next } = startBridge(t, { host: LOCALHOST, port, timing: { check: 10, silence: 20 } })
+  await next('open')
+  await rounds(10)
+  server.setAircraft(ONE)
+  await next('aircraft')
+  await rounds(10)
+  assert.deepEqual(all('closed'), [])
+})
+
 test('an attempt that gets no answer is given up and repeated', LIMIT, async (t) => {
   const { sockets, server, port } = await startRawServer(t)
   const { next } = startBridge(t, { host: LOCALHOST, port, timing: { attempt: 50 } })

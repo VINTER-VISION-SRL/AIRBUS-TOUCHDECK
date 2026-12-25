@@ -15,7 +15,6 @@ import { EventEmitter, once } from 'node:events'
 import { type AddressInfo, createServer, type Socket } from 'node:net'
 import {
   DataRequestFlag,
-  DataSetFlag,
   SimConnectException as Fault,
   FlowEvent,
   SimConnectPeriod as Period,
@@ -84,7 +83,6 @@ interface Request {
   definitionId: number
   definition: Datum[]
   flags: number
-  periodMs: number
   sent: Map<Datum, Buffer>
   timer?: NodeJS.Timeout | undefined
 }
@@ -116,7 +114,6 @@ const text = (value: string, size: number) => field(size, (buffer) => buffer.wri
 const textAt = (packet: Buffer, at: number) => packet.toString('latin1', at, at + 256).split('\0')[0] ?? ''
 
 const FORMATS = new Map<number, Format>([
-  [Type.INT32, { size: 4, pack: (value) => u32(Number(value)), read: (data, at) => data.readInt32LE(at) }],
   [Type.FLOAT64, { size: 8, pack: (value) => f64(Number(value)), read: (data, at) => data.readDoubleLE(at) }],
   [Type.STRING256, { size: 256, pack: (value) => text(String(value), 256) }],
 ])
@@ -163,20 +160,18 @@ export class SimConnectServer extends EventEmitter<{ write: [write: SimWrite, nu
   readonly #calls = new Map<number, Call>([
     [OPEN, { size: 296, run: (client) => this.#open(client) }],
     [0x04, { size: 276, run: (client, packet) => this.#mapEvent(client, packet) }],
-    [0x05, { size: 36, run: (client, packet) => this.#transmitEvent(client, packet, [24]) }],
     [0x0c, { size: 544, run: (client, packet) => this.#addToDefinition(client, packet) }],
     [0x0d, { size: 20, run: (client, packet) => this.#clearDefinition(client, packet) }],
     [0x0e, { size: 48, run: (client, packet) => this.#requestData(client, packet) }],
     [0x10, { size: 36, hasData: true, run: (client, packet) => this.#setData(client, packet) }],
     [0x17, { size: 276, run: (client, packet) => this.#subscribeSystemEvent(client, packet) }],
     [0x35, { size: 276, run: (client, packet) => this.#requestSystemState(client, packet) }],
-    [0x44, { size: 52, run: (client, packet) => this.#transmitEvent(client, packet, [32, 36, 40, 44, 48]) }],
+    [0x44, { size: 52, run: (client, packet) => this.#transmitEvent(client, packet) }],
     [0x4f, { size: 20, run: (client, packet) => this.#listInputEvents(client, packet) }],
     [0x50, { size: 28, run: (client, packet) => this.#getInputEvent(client, packet) }],
     [0x51, { size: 28, hasData: true, run: (client, packet) => this.#setInputEvent(client, packet) }],
     [0x52, { size: 24, run: (client, packet) => this.#subscribeInputEvent(client, packet) }],
     [0x53, { size: 24, run: (client, packet) => this.#unsubscribeInputEvent(client, packet) }],
-    [0x54, { size: 24, run: (client, packet) => this.#describeInputEvent(client, packet) }],
     [0x5c, { size: 16, run: (client) => this.#subscribeFlowEvents(client) }],
   ])
 
@@ -353,7 +348,7 @@ export class SimConnectServer extends EventEmitter<{ write: [write: SimWrite, nu
     const period = packet.readUInt32LE(28)
     if (!definition) return [Fault.UNRECOGNIZED_ID, 2]
     if (packet.readUInt32LE(24) !== USER_AIRCRAFT) return [Fault.UNRECOGNIZED_ID, 3]
-    if (period > Period.SECOND) return [Fault.ERROR, 4]
+    if (period > Period.SIM_FRAME) return [Fault.ERROR, 4]
     // Answers that begin later, leave periods out or end by themselves.
     if (packet.subarray(36).some((byte) => byte !== 0)) return [Fault.ERROR, 6]
     const request: Request = {
@@ -361,7 +356,6 @@ export class SimConnectServer extends EventEmitter<{ write: [write: SimWrite, nu
       definitionId,
       definition,
       flags: packet.readUInt32LE(32),
-      periodMs: period === Period.SECOND ? 1000 : FRAME_MS,
       sent: new Map(),
     }
     if (period === Period.ONCE) {
@@ -384,7 +378,7 @@ export class SimConnectServer extends EventEmitter<{ write: [write: SimWrite, nu
     request.timer ??= setTimeout(() => {
       request.timer = undefined
       this.#answer(client, request)
-    }, request.periodMs)
+    }, FRAME_MS)
   }
 
   #answer(client: Client, request: Request): void {
@@ -408,32 +402,25 @@ export class SimConnectServer extends EventEmitter<{ write: [write: SimWrite, nu
 
   #setData(client: Client, packet: Buffer): Problem | undefined {
     const definition = client.definitions.get(packet.readUInt32LE(16))
-    const isTagged = (packet.readUInt32LE(24) & DataSetFlag.TAGGED) !== 0
-    const count = Math.max(1, packet.readUInt32LE(28))
     const data = packet.subarray(36)
     if (!definition) return [Fault.UNRECOGNIZED_ID, 1]
     if (packet.readUInt32LE(20) !== USER_AIRCRAFT) return [Fault.UNRECOGNIZED_ID, 2]
-    if (count * packet.readUInt32LE(32) !== data.length) return [Fault.SIZE_MISMATCH, 5]
+    // Values that come with their datum ids, or as a list of structures.
+    if (packet.readUInt32LE(24) !== 0) return [Fault.ERROR, 3]
+    if (packet.readUInt32LE(28) > 1) return [Fault.ERROR, 4]
+    if (packet.readUInt32LE(32) !== data.length) return [Fault.SIZE_MISMATCH, 5]
     // Everything is read before anything is written, so that a bad packet changes nothing.
     const writes: [ref: string, value: number][] = []
-    for (let at = 0; at < data.length; ) {
-      let datum = definition[writes.length % definition.length]
-      if (isTagged) {
-        if (at + 4 > data.length) return [Fault.SIZE_MISMATCH, 5]
-        const id = data.readUInt32LE(at)
-        datum = definition.find((entry) => entry.id === id)
-        at += 4
-      }
-      if (!datum) return [Fault.DATUM_ID, 6]
-      const { size, read } = datum.format
-      if (!read) return [Fault.DATA_ERROR, 6]
-      if (at + size > data.length) return [Fault.SIZE_MISMATCH, 5]
-      const value = read(data, at)
+    let at = 0
+    for (const { ref, format } of definition) {
+      if (!format.read) return [Fault.DATA_ERROR, 6]
+      if (at + format.size > data.length) return [Fault.SIZE_MISMATCH, 5]
+      const value = format.read(data, at)
       if (!Number.isFinite(value)) return [Fault.DATA_ERROR, 6]
-      writes.push([datum.ref, value])
-      at += size
+      writes.push([ref, value])
+      at += format.size
     }
-    if (!isTagged && writes.length !== definition.length * count) return [Fault.SIZE_MISMATCH, 5]
+    if (at !== data.length) return [Fault.SIZE_MISMATCH, 5]
     for (const [ref, value] of writes) this.#write(ref, value)
   }
 
@@ -456,11 +443,11 @@ export class SimConnectServer extends EventEmitter<{ write: [write: SimWrite, nu
     client.events.set(id, `K:${name}`)
   }
 
-  #transmitEvent(client: Client, packet: Buffer, numbersAt: number[]): Problem | undefined {
+  #transmitEvent(client: Client, packet: Buffer): Problem | undefined {
     const ref = client.events.get(packet.readUInt32LE(20))
     if (packet.readUInt32LE(16) !== USER_AIRCRAFT) return [Fault.UNRECOGNIZED_ID, 1]
     if (!ref?.startsWith('K:')) return [Fault.UNRECOGNIZED_ID, 2]
-    const numbers = numbersAt.map((at) => packet.readInt32LE(at))
+    const numbers = [32, 36, 40, 44, 48].map((at) => packet.readInt32LE(at))
     this.emit('write', { ref, value: numbers[0] ?? 0 }, numbers)
   }
 
@@ -559,11 +546,5 @@ export class SimConnectServer extends EventEmitter<{ write: [write: SimWrite, nu
       client.inputEvents.set(hash, value)
       send(client, RecvID.ID_SUBSCRIBE_INPUT_EVENT, u64(hash), INPUT_EVENT_DOUBLE, f64(value))
     }
-  }
-
-  #describeInputEvent(client: Client, packet: Buffer): Problem | undefined {
-    const hash = packet.readBigUInt64LE(16)
-    if (!this.#inputEvents.has(hash)) return [Fault.GET_INPUT_EVENT_FAILED, 1]
-    send(client, RecvID.ID_ENUMERATE_INPUT_EVENT_PARAMS, u64(hash), text(';FLOAT64', MAX_PATH))
   }
 }

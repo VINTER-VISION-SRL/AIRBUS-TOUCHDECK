@@ -27,6 +27,8 @@ const TIMING = {
   settle: 300,
   /** The next round when nothing seems to change, in case the simulator did not tell. */
   check: 5_000,
+  /** Rounds without any answer for this long end the connection. A flight that loads may take a while to answer. */
+  silence: 30_000,
   /** Between two requests for the list of input events, which may be complete only some time after a load. */
   list: 2_000,
   /** From writing an input event to the question what became of it. */
@@ -228,6 +230,8 @@ const notListed = (ref: string) => `The simulator does not list ${ref} for this 
  */
 // @ts-expect-error The types call _handleMessage private.
 class Connection extends SimConnectConnection {
+  /** Rounds of questions since the last message of any kind. */
+  unanswered = 0
   readonly #onFault: (error: unknown) => void
 
   constructor(onFault: (error: unknown) => void) {
@@ -249,6 +253,7 @@ class Connection extends SimConnectConnection {
   }
 
   override _handleMessage(message: unknown): void {
+    this.unanswered = 0
     try {
       // @ts-expect-error The same.
       super._handleMessage(message)
@@ -494,6 +499,12 @@ class Link {
   }
 
   #look(): void {
+    // A simulator that hangs, or a network that swallows everything, leaves the connection open. Rounds are counted and
+    // not the time, because a computer that was asleep has asked nothing.
+    if (this.#connection.unanswered++ * this.#timing.check >= this.#timing.silence) {
+      this.#connection.emit('close')
+      return
+    }
     this.#round = (this.#round + 2) % ROUND_IDS
     this.#answers = {}
     this.#note(this.#rounds, this.#connection.requestDataOnSimObject(this.#round, TITLE, USER_AIRCRAFT, Period.ONCE))

@@ -13,7 +13,6 @@ import {
   type RecvEnumerateInputEvents,
   type RecvSimObjectData,
   type SimConnectConnection,
-  type SimConnectPacketBuilder,
   SimConnectDataType as Type,
 } from 'node-simconnect'
 import { type LoadedAircraft, SimConnectServer, type SimWrite } from '../../src/mock/simconnect-server.ts'
@@ -74,9 +73,6 @@ async function connect(port: number, read = readNumbers) {
   })
   handle.on('getInputEvent', ({ requestID, value }) => log.push(`value ${requestID}: ${value}`))
   handle.on('subscribeInputEvent', ({ inputEventIdHash, value }) => log.push(`changed ${inputEventIdHash}: ${value}`))
-  handle.on('enumerateInputEventParams', ({ inputEventIdHash, value }) =>
-    log.push(`type ${inputEventIdHash}: ${value}`),
-  )
   const closed = new Promise<void>((resolve) => {
     handle.on('close', () => {
       log.push('closed')
@@ -101,14 +97,11 @@ function define(handle: SimConnectConnection, definition: number, ...names: stri
     handle.addToDataDefinition(definition, name, 'number', Type.FLOAT64, 0, i + 1)
 }
 
-/** FLOAT64 values for setDataOnSimObject, tagged when they come as [datum id, value]. */
-function numbers(...values: (number | [id: number, value: number])[]) {
+/** FLOAT64 values for setDataOnSimObject. */
+function numbers(...values: number[]) {
   const buffer = new RawBuffer(0)
-  for (const value of values) {
-    if (typeof value !== 'number') buffer.writeInt32(value[0])
-    buffer.writeFloat64(typeof value === 'number' ? value : value[1])
-  }
-  return { buffer, arrayCount: 0, tagged: values.some((value) => typeof value !== 'number') }
+  for (const value of values) buffer.writeFloat64(value)
+  return { buffer, arrayCount: 0, tagged: false }
 }
 
 /** A packet as the client library builds it. */
@@ -157,14 +150,14 @@ test('every data type is sent the way the client library reads it', LIMIT, async
   const { server, port } = await setup(t, { ...DEMO, title: 'x'.repeat(300) })
   const { handle } = await connect(port, () => '')
   server.set('L:ONE', -7.5)
-  for (const type of [Type.FLOAT64, Type.INT32]) handle.addToDataDefinition(1, 'L:ONE', 'number', type)
+  define(handle, 1, 'L:ONE')
   handle.addToDataDefinition(1, 'Title', null, Type.STRING256)
   const answer = once(handle, 'simObjectData')
   handle.requestDataOnSimObject(5, 1, USER, Period.ONCE)
   const [{ data, ...header }] = (await answer) as [RecvSimObjectData]
-  const expected = { requestID: 5, objectID: USER, defineID: 1, flags: 0, entryNumber: 1, outOf: 1, defineCount: 3 }
+  const expected = { requestID: 5, objectID: USER, defineID: 1, flags: 0, entryNumber: 1, outOf: 1, defineCount: 2 }
   assert.deepEqual(header, expected)
-  assert.deepEqual([data.readFloat64(), data.readInt32(), data.readString256()], [-7.5, -7, 'x'.repeat(255)])
+  assert.deepEqual([data.readFloat64(), data.readString256()], [-7.5, 'x'.repeat(255)])
   assert.equal(data.remaining(), 0)
 })
 
@@ -217,17 +210,15 @@ test('the period decides when the answers come', LIMIT, async (t) => {
     [Period.VISUAL_FRAME, [0, 1, 2, 3]],
     // The exception: ONCE leaves a running request alone.
     [Period.ONCE, [0, 1, 2, 3]],
-    [Period.SECOND, [0, 1, 2, 3]],
     [Period.SIM_FRAME, [0, 1, 2, 3]],
     [Period.NEVER, []],
   ]
   for (const [period, expected] of cases) {
     handle.requestDataOnSimObject(5, 1, USER, period)
-    const periodMs = period === Period.SECOND ? 1000 : FRAME_MS
     const answers: number[] = []
     for (let i = 0; i < 4; i++) {
       if (i > 0) {
-        t.mock.timers.tick(periodMs - 1)
+        t.mock.timers.tick(FRAME_MS - 1)
         assert.deepEqual(await received(), [], 'too early')
         t.mock.timers.tick(1)
       }
@@ -268,7 +259,7 @@ test('what one client writes is stored, announced and seen by the others', LIMIT
   await watcher.received()
 
   define(writer.handle, 7, 'L:ONE', 'LIGHT BEACON')
-  writer.handle.setDataOnSimObject(7, USER, numbers([2, 1], [1, -4.5]))
+  writer.handle.setDataOnSimObject(7, USER, numbers(-4.5, 1))
   assert.deepEqual(await writer.received(), [])
   t.mock.timers.tick(FRAME_MS)
   assert.deepEqual(await watcher.received(), ['data 5: 1=-4.5 2=1'])
@@ -279,29 +270,12 @@ test('what one client writes is stored, announced and seen by the others', LIMIT
   assert.deepEqual(await watcher.received(), ['data 5: 1=6 2=0'])
 
   assert.deepEqual(writes, [
-    { ref: 'A:LIGHT BEACON,number', value: 1 },
     { ref: 'L:ONE', value: -4.5 },
+    { ref: 'A:LIGHT BEACON,number', value: 1 },
     { ref: 'L:ONE', value: 6 },
     { ref: 'A:LIGHT BEACON,number', value: 0 },
   ])
-  assert.deepEqual(stored, [1, -4.5, 6, 0])
-})
-
-test('every number type can be written, also as a list of structures', LIMIT, async (t) => {
-  const { port, writes } = await setup(t)
-  const { handle, received } = await connect(port)
-  handle.addToDataDefinition(1, 'L:DOUBLE', 'number', Type.FLOAT64)
-  handle.addToDataDefinition(1, 'L:SHORT', 'number', Type.INT32)
-  const structures = [1, -1].map((sign) => ({
-    readFrom() {},
-    writeTo: (builder: SimConnectPacketBuilder) => builder.putFloat64(1.1 * sign).putInt32(3 * sign),
-  }))
-  handle.setDataOnSimObject(1, USER, structures)
-  assert.deepEqual(await received(), [])
-  assert.deepEqual(
-    writes.map(({ ref, value }) => `${ref} ${value}`),
-    ['L:DOUBLE 1.1', 'L:SHORT 3', 'L:DOUBLE -1.1', 'L:SHORT -3'],
-  )
+  assert.deepEqual(stored, [-4.5, 1, 6, 0])
 })
 
 test('variables: names ignore case, units are not converted, A: must be known, L: starts at 0', LIMIT, async (t) => {
@@ -323,14 +297,12 @@ test('a key event reaches the mock with its first parameter as a signed number',
   const { handle, received } = await connect(port)
   handle.mapClientEventToSimEvent(1, 'TOGGLE_BEACON_LIGHTS')
   handle.mapClientEventToSimEvent(2, 'AXIS_SPOILER_SET')
-  handle.transmitClientEvent(USER, 1, 0, 1, 16)
-  handle.transmitClientEvent(USER, 2, -16383 >>> 0, 1, 16)
-  handle.transmitClientEventEx(USER, 2, 1, 16, -5 >>> 0, 77)
+  handle.transmitClientEventEx(USER, 1, 1, 16)
+  handle.transmitClientEventEx(USER, 2, 1, 16, -16383 >>> 0, 77)
   assert.deepEqual(await received(), [])
   assert.deepEqual(writes, [
     { ref: 'K:TOGGLE_BEACON_LIGHTS', value: 0 },
     { ref: 'K:AXIS_SPOILER_SET', value: -16383 },
-    { ref: 'K:AXIS_SPOILER_SET', value: -5 },
   ])
 })
 
@@ -424,10 +396,9 @@ test('input events can be read, written and watched', LIMIT, async (t) => {
   const [writer, watcher] = [await connect(port), await connect(port)]
   t.mock.timers.enable({ apis: ['setTimeout'] })
   server.set('B:AIRLINER_LS', 1)
-  writer.handle.enumerateInputEventParams(AIRLINER_LS)
   writer.handle.getInputEvent(8, AIRLINER_LS)
   writer.handle.subscribeInputEvent(0n)
-  assert.deepEqual(await writer.received(), [`type ${AIRLINER_LS}: ;FLOAT64`, 'value 8: 1'])
+  assert.deepEqual(await writer.received(), ['value 8: 1'])
   watcher.handle.subscribeInputEvent(PARKING_BRAKE)
   assert.deepEqual(await watcher.received(), [])
   const changes = async () => {
@@ -470,14 +441,12 @@ test('a wrong call is answered with the code, the packet and the parameter', LIM
   const { handle, received } = await connect(port)
   define(handle, 1, 'L:ONE')
   handle.addToDataDefinition(2, 'TITLE', null, Type.STRING256)
+  define(handle, 3, 'L:ONE', 'L:TWO')
   handle.mapClientEventToSimEvent(1, 'GEAR_TOGGLE')
   handle.subscribeToSystemEvent(2, 'AircraftLoaded')
   assert.deepEqual(await received(), [])
-  const zeros = (size: number, tagged: boolean) => {
-    const buffer = new RawBuffer(0)
-    buffer.write(Buffer.alloc(size))
-    return { buffer, arrayCount: 0, tagged }
-  }
+  const half = new RawBuffer(0)
+  half.write(Buffer.alloc(4))
   const cases: [call: () => number, code: Fault, parameter: number][] = [
     [() => handle.addToDataDefinition(1, 'NO SUCH NAME', 'number'), Fault.NAME_UNRECOGNIZED, 2],
     [() => handle.addToDataDefinition(1, 'L:TWO', null, Type.STRING256), Fault.INVALID_DATA_TYPE, 4],
@@ -487,26 +456,24 @@ test('a wrong call is answered with the code, the packet and the parameter', LIM
     [() => handle.clearDataDefinition(9), Fault.UNRECOGNIZED_ID, 1],
     [() => handle.requestDataOnSimObject(5, 9, USER, Period.ONCE), Fault.UNRECOGNIZED_ID, 2],
     [() => handle.requestDataOnSimObject(5, 1, 77, Period.ONCE), Fault.UNRECOGNIZED_ID, 3],
-    [() => handle.requestDataOnSimObject(5, 1, USER, 5 as Period), Fault.ERROR, 4],
-    [() => handle.requestDataOnSimObject(5, 1, USER, Period.SECOND, 0, 1), Fault.ERROR, 6],
-    [() => handle.requestDataOnSimObject(5, 1, USER, Period.SECOND, 0, 0, 1), Fault.ERROR, 6],
-    [() => handle.requestDataOnSimObject(5, 1, USER, Period.SECOND, 0, 0, 0, 1), Fault.ERROR, 6],
+    [() => handle.requestDataOnSimObject(5, 1, USER, Period.SECOND), Fault.ERROR, 4],
+    [() => handle.requestDataOnSimObject(5, 1, USER, Period.SIM_FRAME, 0, 1), Fault.ERROR, 6],
+    [() => handle.requestDataOnSimObject(5, 1, USER, Period.SIM_FRAME, 0, 0, 1), Fault.ERROR, 6],
+    [() => handle.requestDataOnSimObject(5, 1, USER, Period.SIM_FRAME, 0, 0, 0, 1), Fault.ERROR, 6],
     [() => handle.setDataOnSimObject(9, USER, numbers(1)), Fault.UNRECOGNIZED_ID, 1],
     [() => handle.setDataOnSimObject(1, 77, numbers(1)), Fault.UNRECOGNIZED_ID, 2],
-    [() => handle.setDataOnSimObject(1, USER, zeros(0, false)), Fault.SIZE_MISMATCH, 5],
-    [() => handle.setDataOnSimObject(1, USER, zeros(4, false)), Fault.SIZE_MISMATCH, 5],
-    [() => handle.setDataOnSimObject(1, USER, zeros(2, true)), Fault.SIZE_MISMATCH, 5],
+    [() => handle.setDataOnSimObject(1, USER, { ...numbers(1), tagged: true }), Fault.ERROR, 3],
+    [() => handle.setDataOnSimObject(1, USER, { ...numbers(1), arrayCount: 2 }), Fault.ERROR, 4],
+    [() => handle.setDataOnSimObject(1, USER, numbers()), Fault.SIZE_MISMATCH, 5],
+    [() => handle.setDataOnSimObject(1, USER, { ...numbers(), buffer: half }), Fault.SIZE_MISMATCH, 5],
     [() => handle.setDataOnSimObject(1, USER, numbers(1, 2)), Fault.SIZE_MISMATCH, 5],
-    // The library announces twice as many bytes as it sends here.
-    [() => handle.setDataOnSimObject(1, USER, { ...numbers(1, 2), arrayCount: 2 }), Fault.SIZE_MISMATCH, 5],
-    [() => handle.setDataOnSimObject(1, USER, numbers([1, 1], [9, 1])), Fault.DATUM_ID, 6],
-    [() => handle.setDataOnSimObject(1, USER, numbers([1, 1], [1, Number.NaN])), Fault.DATA_ERROR, 6],
+    [() => handle.setDataOnSimObject(3, USER, numbers(1, Number.NaN)), Fault.DATA_ERROR, 6],
     [() => handle.setDataOnSimObject(2, USER, numbers(1)), Fault.DATA_ERROR, 6],
     [() => handle.mapClientEventToSimEvent(1, 'GEAR_UP'), Fault.EVENT_ID_DUPLICATE, 1],
     [() => handle.mapClientEventToSimEvent(3, ''), Fault.ERROR, 2],
-    [() => handle.transmitClientEvent(USER, 9, 0, 1, 16), Fault.UNRECOGNIZED_ID, 2],
-    [() => handle.transmitClientEvent(USER, 2, 0, 1, 16), Fault.UNRECOGNIZED_ID, 2],
-    [() => handle.transmitClientEvent(77, 1, 0, 1, 16), Fault.UNRECOGNIZED_ID, 1],
+    [() => handle.transmitClientEventEx(USER, 9, 1, 16), Fault.UNRECOGNIZED_ID, 2],
+    [() => handle.transmitClientEventEx(USER, 2, 1, 16), Fault.UNRECOGNIZED_ID, 2],
+    [() => handle.transmitClientEventEx(77, 1, 1, 16), Fault.UNRECOGNIZED_ID, 1],
     [() => handle.subscribeToSystemEvent(1, 'Sim'), Fault.EVENT_ID_DUPLICATE, 1],
     [() => handle.subscribeToSystemEvent(3, 'NoSuchEvent'), Fault.NAME_UNRECOGNIZED, 2],
     [() => handle.requestSystemState(5, 'NoSuchState'), Fault.NAME_UNRECOGNIZED, 2],
@@ -515,7 +482,6 @@ test('a wrong call is answered with the code, the packet and the parameter', LIM
     [() => handle.setInputEvent(AIRLINER_LS, 'text'), Fault.SIZE_MISMATCH, 2],
     [() => handle.setInputEvent(AIRLINER_LS, Number.NaN), Fault.DATA_ERROR, 3],
     [() => handle.subscribeInputEvent(1n), Fault.GET_INPUT_EVENT_FAILED, 1],
-    [() => handle.enumerateInputEventParams(1n), Fault.GET_INPUT_EVENT_FAILED, 1],
     // This mock has no notification groups.
     [() => handle.addClientEventToNotificationGroup(1, 1, false), Fault.ERROR, UNUSED],
   ]
@@ -659,7 +625,7 @@ test('close says goodbye to every client, stops every timer and frees the port',
   const { handle, received, closed, log } = await connect(port)
   const raw = await connectRaw(port)
   define(handle, 1, 'L:ONE')
-  handle.requestDataOnSimObject(5, 1, USER, Period.SECOND)
+  handle.requestDataOnSimObject(5, 1, USER, Period.SIM_FRAME, CHANGED)
   handle.subscribeInputEvent(0n)
   await received()
   for (const value of [1, 2]) server.set('B:AIRLINER_LS', value)
