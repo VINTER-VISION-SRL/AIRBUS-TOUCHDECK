@@ -5,7 +5,7 @@ import { type AddressInfo, createServer, type Socket } from 'node:net'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type TestContext, test } from 'node:test'
-import { setImmediate } from 'node:timers/promises'
+import { setImmediate, setTimeout } from 'node:timers/promises'
 import {
   DataRequestFlag,
   EventFlag,
@@ -1006,29 +1006,25 @@ test('an action looks for its input event at once', LIMIT, async (t) => {
   assert.deepEqual(all('problem'), [])
 })
 
-test(
-  'an input event that holds no number is never asked for, because the answer could end the program',
-  LIMIT,
-  async (t) => {
-    const { server, port } = await startSimulator(t)
-    server.setAircraft(LISTED)
-    const ask = t.mock.method(SimConnectConnection.prototype, 'getInputEvent')
-    const subscribe = t.mock.method(SimConnectConnection.prototype, 'subscribeInputEvent')
-    const connection = captureConnection(t)
-    const { bridge, next } = startBridge(t, { host: LOCALHOST, port })
-    bridge.watch(['B:TEXT', 'B:NEWS'])
-    const [{ requestID }] = await once(connection(), 'inputEventsList')
-    const inputEventDescriptors = [
-      { name: 'TEXT', inputEventIdHash: 1n, type: 1 },
-      { name: 'NEWS', inputEventIdHash: 2n, type: 2 },
-    ]
-    connection().emit('inputEventsList', { requestID, inputEventDescriptors } as never)
-    for (const ref of ['B:TEXT', 'B:NEWS'])
-      assert.deepEqual(await next('problem'), { ref, message: `The simulator does not list ${ref} for this aircraft.` })
-    assert.equal(subscribe.mock.callCount() + ask.mock.callCount(), 0)
-    assert.throws(() => bridge.execute({ ref: 'B:TEXT' }), /does not list B:TEXT/)
-  },
-)
+test('an input event that holds no number is never asked for', LIMIT, async (t) => {
+  const { server, port } = await startSimulator(t)
+  server.setAircraft(LISTED)
+  const ask = t.mock.method(SimConnectConnection.prototype, 'getInputEvent')
+  const subscribe = t.mock.method(SimConnectConnection.prototype, 'subscribeInputEvent')
+  const connection = captureConnection(t)
+  const { bridge, next } = startBridge(t, { host: LOCALHOST, port })
+  bridge.watch(['B:TEXT', 'B:NEWS'])
+  const [{ requestID }] = await once(connection(), 'inputEventsList')
+  const inputEventDescriptors = [
+    { name: 'TEXT', inputEventIdHash: 1n, type: 1 },
+    { name: 'NEWS', inputEventIdHash: 2n, type: 2 },
+  ]
+  connection().emit('inputEventsList', { requestID, inputEventDescriptors } as never)
+  for (const ref of ['B:TEXT', 'B:NEWS'])
+    assert.deepEqual(await next('problem'), { ref, message: `The simulator does not list ${ref} for this aircraft.` })
+  assert.equal(subscribe.mock.callCount() + ask.mock.callCount(), 0)
+  assert.throws(() => bridge.execute({ ref: 'B:TEXT' }), /does not list B:TEXT/)
+})
 
 test('without an aircraft or without input events there is nothing to list', LIMIT, async (t) => {
   const { server, port } = await startSimulator(t)
@@ -1091,6 +1087,196 @@ test('what the simulator sent before it noticed the stop is ignored', LIMIT, asy
   }
   assert.equal(log.length, reports)
   assert.equal(timersAndSockets(), active)
+})
+
+/** A value of an input event. The library throws at every type but 0 and 1. */
+const ofType = (type: number) => packet(RecvID.ID_GET_INPUT_EVENT, 1, type, 0, 0)
+
+const unreadable = (reason: string) => ({
+  message: `TouchDeck could not read a message from the simulator (${reason}).`,
+})
+const mistake = (event: Event, reason = 'a mistake') => ({
+  message: `TouchDeck made a mistake when it handled "${event}" (${reason}).`,
+})
+
+/** A listener with a mistake. Listeners that are added after it are not called, so next() cannot be used with it. */
+const fail = () => {
+  throw new Error('a mistake')
+}
+
+/** A simulator that sends what it is told, all in one piece. `knob` is a packet with the value 1 for L:KNOB. */
+async function startSender(t: TestContext) {
+  const request = t.mock.method(SimConnectConnection.prototype, 'requestDataOnSimObject')
+  const { sockets, port } = await startRawServer(t, packet(RecvID.ID_OPEN, 'SunRise', ...VERSIONS))
+  const started = startBridge(t, { host: LOCALHOST, port })
+  started.bridge.watch(['L:KNOB'])
+  await started.next('open')
+  const id = request.mock.calls.find(({ arguments: [, , , , flags] }) => flags)?.arguments[0] ?? 0
+  const knob = packet(RecvID.ID_SIMOBJECT_DATA, id, 0, id, 0, 1, 1, 1, 0, 0, 0x3ff00000)
+  const send = (...packets: Buffer[]) => sockets.at(-1)?.write(Buffer.concat(packets))
+  return { ...started, sockets, send, knob }
+}
+
+test('an error in a listener is one problem for each connection, and everything goes on', LIMIT, async (t) => {
+  const { server, port } = await startSimulator(t)
+  server.setAircraft(LISTED)
+  const { bridge, all } = startBridge(t, { host: LOCALHOST, port })
+  bridge.stop()
+  for (const event of EVENTS) bridge.on(event, fail)
+  bridge.watch(['L:KNOB', 'B:GONE'])
+  bridge.start()
+  // One mistake for every event, and what a timer reports.
+  const messages = [
+    'The simulator does not list B:GONE for this aircraft.',
+    ...EVENTS.map((event) => mistake(event).message),
+  ].sort()
+  const reported = (from: number) =>
+    all('problem')
+      .slice(from, from + messages.length)
+      .map(({ message }) => message)
+  for (const [index, end] of [() => server.dropClients(), () => server.close()].entries()) {
+    const start = index * messages.length
+    await until(() => reported(start).length === messages.length - 1)
+    server.set('L:KNOB', index + 1)
+    await until(() => all('values').at(-1)?.['L:KNOB'] === index + 1)
+    await end()
+    await until(() => reported(start).length === messages.length)
+    assert.deepEqual(reported(start).sort(), messages)
+  }
+  // From now on every attempt is refused, and the mistakes are not reported again.
+  await until(() => all('closed').length >= 5)
+  assert.deepEqual(reported(2 * messages.length), [mistake('connecting').message])
+})
+
+test('an error in a listener does no harm either when an attempt fails', LIMIT, async (t) => {
+  const silent = await startRawServer(t)
+  const other = await startRawServer(t, Buffer.alloc(12))
+  // No answer in time, an answer that is no packet, and a port that does not exist.
+  for (const port of [silent.port, other.port, 65536]) {
+    const { bridge, all } = startBridge(t, { host: LOCALHOST, port, timing: { attempt: 50 } })
+    bridge.on('closed', fail)
+    await until(() => all('closed').length >= 4)
+    bridge.stop()
+    const isMistake = ({ message }: { message: string }) => message === mistake('closed').message
+    assert.equal(all('problem').filter(isMistake).length, 1)
+  }
+})
+
+test('whatever a listener throws is reported', LIMIT, async (t) => {
+  const { bridge, all, send, knob } = await startSender(t)
+  // The report of a mistake can fail as well. That is not reported, because it would never end.
+  bridge.on('problem', ({ message }) => {
+    throw new Error(message)
+  })
+  for (const [index, thrown] of [undefined, null, 'a text'].entries()) {
+    bridge.once('values', () => {
+      throw thrown
+    })
+    send(knob)
+    await until(() => all('problem').length > index)
+  }
+  assert.deepEqual(
+    all('problem'),
+    ['undefined', 'null', 'a text'].map((reason) => mistake('values', reason)),
+  )
+})
+
+test('a message that cannot be read is one problem, and the next one is read', LIMIT, async (t) => {
+  const { all, next, send, knob } = await startSender(t)
+  // Two reasons, twice each.
+  const messages = [
+    ofType(2),
+    packet(RecvID.ID_SUBSCRIBE_INPUT_EVENT, 1, 0, 3, 0, 0),
+    // A text of 32 bytes, the most that Microsoft allows. The library expects 256.
+    packet(RecvID.ID_GET_INPUT_EVENT, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0),
+    packet(RecvID.ID_EVENT, 1),
+  ]
+  for (const [index, message] of messages.entries()) {
+    send(message, knob)
+    assert.deepEqual(await next('values'), { 'L:KNOB': 1 })
+    assert.equal(all('problem').length, index < 2 ? 1 : 2)
+  }
+  assert.deepEqual(all('problem')[0], unreadable('Unknown input event type: 2'))
+  assert.match(all('problem')[1]?.message ?? '', /^TouchDeck could not read a message from the simulator \(Illegal/)
+  assert.deepEqual(all('closed'), [])
+})
+
+test('a message that arrives in pieces is read as well', LIMIT, async (t) => {
+  const { all, next, send, knob } = await startSender(t)
+  // The first cut is inside the length.
+  for (const cut of [2, 6, 30]) {
+    send(ofType(0), knob.subarray(0, cut))
+    await setTimeout(20)
+    send(knob.subarray(cut))
+    assert.deepEqual(await next('values'), { 'L:KNOB': 1 })
+  }
+  // A list of 10,000 input events, each with 76 bytes. No aircraft has as many.
+  const list = Buffer.concat([packet(RecvID.ID_ENUMERATE_INPUT_EVENTS, 0, 10_000, 0, 1), Buffer.alloc(760_000)])
+  list.writeUInt32LE(list.length)
+  send(list.subarray(0, 100))
+  await setTimeout(20)
+  send(list.subarray(100), knob)
+  assert.deepEqual(await next('values'), { 'L:KNOB': 1 })
+  assert.deepEqual([...all('problem'), ...all('closed')], [])
+})
+
+test('the same fault again and again is reported once for each connection, whatever its numbers', LIMIT, async (t) => {
+  const { sockets, all, next, send, knob } = await startSender(t)
+  const faults = Array.from({ length: 1000 }, (_, index) => ofType(2 + (index % 100)))
+  for (const connections of [1, 2]) {
+    send(...faults, knob)
+    await next('values')
+    assert.deepEqual(all('problem'), Array(connections).fill(unreadable('Unknown input event type: 2')))
+    sockets.at(-1)?.end()
+    await next('open')
+  }
+})
+
+test('what cannot be read after the end of a connection or after stop() is not reported', LIMIT, async (t) => {
+  const { bridge, log, sockets, next, send, knob } = await startSender(t)
+  send(packet(RecvID.ID_QUIT), ofType(2))
+  await next('open')
+  assert.deepEqual(
+    log.map(([event]) => event),
+    ['connecting', 'open', 'closed', 'connecting', 'open'],
+  )
+  bridge.once('values', () => {
+    bridge.stop()
+    fail()
+  })
+  send(knob, ofType(2))
+  await once(sockets[1] as Socket, 'close')
+  assert.deepEqual(log.at(-1), ['values', { 'L:KNOB': 1 }])
+})
+
+test('a length that cannot be right ends the connection, because nothing after it can be read', LIMIT, async (t) => {
+  const { all, next, send, knob } = await startSender(t)
+  // Zero, less than the header, negative, and so long that the rest would never arrive.
+  for (const [index, length] of [0, 8, -8, 2 ** 20 + 1].entries()) {
+    const wrong = Buffer.from(knob)
+    wrong.writeInt32LE(length)
+    send(wrong)
+    assert.deepEqual(await next('closed'), { wasOpen: true, reason: 'The connection to the simulator was lost.' })
+    assert.equal(all('problem').length, index + 1)
+    await next('open')
+  }
+  send(knob)
+  assert.deepEqual(await next('values'), { 'L:KNOB': 1 })
+})
+
+test('another program at the address ends the attempt, whatever it sends', LIMIT, async (t) => {
+  // Read as the length of a packet: zero, less than its header, and negative as in the greeting of a Telnet server.
+  for (const answer of ['000000000000000000000000', '080000000600000002000000', 'fffd18fffd20fffd23fffd27']) {
+    const { sockets, port } = await startRawServer(t, Buffer.from(answer, 'hex'))
+    const { bridge, all, next } = startBridge(t, { host: LOCALHOST, port })
+    const { wasOpen, reason } = await next('closed')
+    assert.equal(wasOpen, false)
+    assert.match(reason, /^No simulator answers at /)
+    await next('closed')
+    assert.ok(sockets.length >= 2)
+    assert.equal(all('problem').length, 1)
+    bridge.stop()
+  }
 })
 
 test('nothing above ended in an unhandled error or a warning', () => {

@@ -11,7 +11,7 @@ export interface BridgeEvents {
   aircraft: [detected: Detected | null]
   /** Changed variables only, keyed by reference. */
   values: [values: Record<string, number>]
-  /** The simulator refused something. `ref` names the variable or event when it is known. */
+  /** The simulator refused something, or TouchDeck made a mistake. `ref` names the variable or event when it is known. */
   problem: [info: { ref?: string; message: string }]
 }
 

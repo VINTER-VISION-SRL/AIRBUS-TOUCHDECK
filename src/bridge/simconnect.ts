@@ -48,6 +48,8 @@ const [TITLE, SIM, AIRCRAFT_LOADED, FLIGHT_LOADED] = [32, 33, 34, 35]
 const BLOCK = 500
 /** Packets that are remembered for a late refusal. The longest watch has to fit in. */
 const HISTORY = 5_000
+/** Bytes, more than any packet has. Even a list of 10,000 input events is shorter. */
+const TOO_LONG = 2 ** 20
 /** Only what has changed, each value with its number in the definition. */
 const CHANGES = DataRequestFlag.DATA_REQUEST_FLAG_CHANGED | DataRequestFlag.DATA_REQUEST_FLAG_TAGGED
 
@@ -90,6 +92,8 @@ export class SimConnectBridge extends EventEmitter<BridgeEvents> implements Brid
   /** Ends the running attempt or the open connection. */
   #end: ((reason?: string) => void) | undefined
   #retry: NodeJS.Timeout | undefined
+  /** The faults that were reported since the last `closed` of an open connection, without their numbers. */
+  readonly #faults = new Set<string>()
 
   constructor(options: SimConnectOptions = {}) {
     super()
@@ -117,8 +121,34 @@ export class SimConnectBridge extends EventEmitter<BridgeEvents> implements Brid
     this.#link.execute(action)
   }
 
+  /** A message, the socket or a timer calls the listeners, and an error in one would end the program. It is reported. */
+  override emit<E extends keyof BridgeEvents>(event: E, ...payload: BridgeEvents[E]): boolean {
+    try {
+      return super.emit<keyof BridgeEvents>(event, ...payload)
+    } catch (error) {
+      this.#onFault(`TouchDeck made a mistake when it handled "${event}"`, error)
+      return true
+    }
+  }
+
+  /** Reports the same fault only once, whatever its numbers are, and nothing after stop(). */
+  #onFault(what: string, error: unknown): void {
+    if (!this.#end && !this.#retry) return
+    try {
+      const message = `${what} (${error instanceof Error ? error.message : String(error)}).`
+      const fault = message.replace(/\d+/g, '')
+      if (this.#faults.has(fault)) return
+      this.#faults.add(fault)
+      super.emit('problem', { message })
+    } catch {
+      // The report failed as well, so there is nobody left to tell.
+    }
+  }
+
   #connect(): void {
-    const connection = new SimConnectConnection('TouchDeck', Protocol.SunRise)
+    const connection = new Connection((error) => {
+      if (this.#end === end) this.#onFault('TouchDeck could not read a message from the simulator', error)
+    })
     let noAnswer = 'Microsoft Flight Simulator is not running on this PC, or it is still starting.'
     /** Without a reason it is stop() that ends the connection, and there is nothing to report. */
     const end = (reason?: string) => {
@@ -130,6 +160,7 @@ export class SimConnectBridge extends EventEmitter<BridgeEvents> implements Brid
       this.#end = undefined
       connection.close()
       if (reason === undefined) return
+      if (wasOpen) this.#faults.clear()
       this.#retry = setTimeout(() => this.#connect(), this.#timing.retry)
       this.emit('closed', { wasOpen, reason })
     }
@@ -190,9 +221,45 @@ function configuredAddress(): { host: string; port: number } | undefined {
 const notKnown = (ref: string) => `The simulator does not know ${ref}.`
 const notListed = (ref: string) => `The simulator does not list ${ref} for this aircraft.`
 
+/**
+ * The library reads a message and calls the listeners in one go. An error there would end the program, and the message
+ * would stay the next one for good. So the error stops here, and the next message is read.
+ */
+// @ts-expect-error The types call _handleMessage private.
+class Connection extends SimConnectConnection {
+  readonly #onFault: (error: unknown) => void
+
+  constructor(onFault: (error: unknown) => void) {
+    super('TouchDeck', Protocol.SunRise)
+    this.#onFault = onFault
+    const socket = this._clientSocket as unknown as { _socket: EventEmitter; _onReadable(): void; _dataBuffer: Buffer }
+    socket._socket.removeAllListeners('readable').on('readable', () => {
+      try {
+        socket._onReadable()
+        // The library waits for the rest of this packet, however long that takes.
+        const next = socket._dataBuffer
+        if (next.length >= 4 && next.readUInt32LE() > TOO_LONG) throw new Error('its length cannot be right')
+      } catch (error) {
+        // Nothing after a wrong length can be read. It may also come from another program at the address.
+        onFault(error)
+        this.emit('error', error as Error)
+      }
+    })
+  }
+
+  override _handleMessage(message: unknown): void {
+    try {
+      // @ts-expect-error The same.
+      super._handleMessage(message)
+    } catch (error) {
+      this.#onFault(error)
+    }
+  }
+}
+
 /** Everything that belongs to one open connection. It is thrown away when the connection ends. */
 class Link {
-  readonly #connection: SimConnectConnection
+  readonly #connection: Connection
   readonly #bridge: SimConnectBridge
   readonly #timing: typeof TIMING
   readonly #timers = new Map<string, NodeJS.Timeout>()
@@ -225,7 +292,7 @@ class Link {
   /** By the id of the questions for their value. */
   readonly #inputs = new Map<number, Input>()
 
-  constructor(connection: SimConnectConnection, bridge: SimConnectBridge, timing: typeof TIMING) {
+  constructor(connection: Connection, bridge: SimConnectBridge, timing: typeof TIMING) {
     this.#connection = connection
     this.#bridge = bridge
     this.#timing = timing
