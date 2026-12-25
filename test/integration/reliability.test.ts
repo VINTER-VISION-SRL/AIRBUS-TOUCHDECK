@@ -175,8 +175,8 @@ test('nothing that was meant for the last aircraft reaches the next one', LIMIT,
     },
   })
   simulator.load('demo-1')
-  // Long enough to see what happens before TouchDeck is sure about the new aircraft.
-  const { tablet, command } = startTouchDeck(t, simulator.port, { settle: 200 })
+  // Long enough to see every refusal before TouchDeck is sure about the new aircraft, on a busy computer as well.
+  const { tablet, command } = startTouchDeck(t, simulator.port, { settle: 1_000 })
   await untilInStep(tablet, one, simulator)
   const turning = command('fcu.hdg', 'inc', { count: 100 })
   const waiting = assert.rejects(command('fcu.hdg', 'push'))
