@@ -86,12 +86,14 @@ const untilInStep = (tablet: TouchDeck['tablet'], { key, controls }: Aircraft, s
 
 /** Every operation of every control of the first aircraft. */
 async function refusesEverything(command: TouchDeck['command'], reason: RegExp | { code: string }) {
-  for (const { def } of one.controls.values())
-    for (const op of def.ops)
-      await assert.rejects(
-        command(def.id, op, op === 'set' ? { value: def.states?.[1] ?? def.value?.max } : {}),
-        reason,
-      )
+  // At the same time, because the state that refuses them does not last long.
+  await Promise.all(
+    [...one.controls.values()].flatMap(({ def }) =>
+      def.ops.map((op) =>
+        assert.rejects(command(def.id, op, op === 'set' ? { value: def.states?.[1] ?? def.value?.max } : {}), reason),
+      ),
+    ),
+  )
 }
 
 const refs = (writes: SimWrite[]) => writes.map(({ ref }) => ref)
