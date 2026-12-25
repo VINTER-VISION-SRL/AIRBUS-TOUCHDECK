@@ -78,6 +78,10 @@ export function useBrowser() {
     await once(server, 'listening')
     origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
     browser = await chromium.launch({ channel: 'chrome' })
+    // On a cold Windows PC its very first picture takes seconds, even of an empty page. No test should wait for that.
+    const page = await browser.newPage()
+    await page.screenshot()
+    await page.close()
   })
   after(async () => {
     await browser?.close()
