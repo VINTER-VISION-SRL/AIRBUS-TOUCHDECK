@@ -1,0 +1,148 @@
+{
+  "family": "A340",
+  "variants": [
+    {
+      "key": "a340-300",
+      "name": "A340-300",
+      "match": [
+        {
+          "path": "(?:^|/)inibuilds-a340(?:-?300[^/]*)?/(?!.*a34(?:0[-_ ]?)?[256])"
+        },
+        {
+          "path": "(?:^|/)(?:fs24-)?inibuilds-aircraft-a340(?:-?300[^/]*)?/(?!.*a34(?:0[-_ ]?)?[256])"
+        }
+      ],
+      "example": {
+        "title": "A340-300",
+        "path": "SimObjects\\Airplanes\\inibuilds-a340\\presets\\inibuilds\\a340-300_eis2\\config\\aircraft.cfg"
+      }
+    }
+  ],
+  "pages": [
+    {
+      "section": "overhead",
+      "title": "ADIRS",
+      "panels": ["ADIRS", "FLT CTL", "GPWS"]
+    },
+    {
+      "section": "overhead",
+      "title": "Fire, Fuel",
+      "panels": ["FIRE", "HYD", "FUEL"]
+    },
+    {
+      "section": "overhead",
+      "title": "Elec, APU",
+      "panels": ["ELEC", "EMER ELEC", "APU"]
+    },
+    {
+      "section": "overhead",
+      "title": "Air",
+      "panels": ["AIR COND", "CABIN PRESS", "VENT"]
+    },
+    {
+      "section": "overhead",
+      "title": "Ice, Cargo",
+      "panels": ["ANTI ICE", "WIPER", "CARGO", "ENG"]
+    },
+    {
+      "section": "overhead",
+      "title": "Lights",
+      "panels": ["EXT LT", "SIGNS", "INT LT"]
+    },
+    {
+      "section": "overhead",
+      "title": "Calls, Oxygen",
+      "panels": ["CALLS", "EVAC", "RCDR", "OXYGEN", "ELT"]
+    },
+    {
+      "section": "overhead",
+      "title": "RMP 3, ACP 3",
+      "panels": ["RMP 3", "ACP 3"]
+    },
+    {
+      "section": "fcu",
+      "title": "FCU",
+      "panels": ["FCU"]
+    },
+    {
+      "section": "efis",
+      "title": "EFIS captain",
+      "panels": ["EFIS CAPT"]
+    },
+    {
+      "section": "efis",
+      "title": "EFIS first officer",
+      "panels": ["EFIS F/O"]
+    },
+    {
+      "section": "pedestal",
+      "title": "Engines, Trim",
+      "panels": ["ENG", "TRIM", "PARK BRK"]
+    },
+    {
+      "section": "pedestal",
+      "title": "WXR, TCAS",
+      "panels": ["WX RADAR", "ATC/TCAS"]
+    },
+    {
+      "section": "pedestal",
+      "title": "RMP 1",
+      "panels": ["RMP 1"]
+    },
+    {
+      "section": "pedestal",
+      "title": "ACP 1",
+      "panels": ["ACP 1"]
+    },
+    {
+      "section": "pedestal",
+      "title": "RMP 2",
+      "panels": ["RMP 2"]
+    },
+    {
+      "section": "pedestal",
+      "title": "ACP 2",
+      "panels": ["ACP 2"]
+    },
+    {
+      "section": "pedestal",
+      "title": "Switching, Lights",
+      "panels": ["SWITCHING", "INT LT", "COCKPIT DOOR"]
+    },
+    {
+      "section": "mcdu",
+      "title": "MCDU captain",
+      "panels": ["MCDU 1"]
+    },
+    {
+      "section": "mcdu",
+      "title": "MCDU first officer",
+      "panels": ["MCDU 2"]
+    },
+    {
+      "section": "ecam",
+      "title": "ECAM",
+      "panels": ["ECAM CP"]
+    },
+    {
+      "section": "displays",
+      "title": "Warnings, ISIS",
+      "panels": ["WARNING", "ISIS", "DISPLAY BRT"]
+    },
+    {
+      "section": "displays",
+      "title": "Gear, Brakes",
+      "panels": ["LDG GEAR", "AUTO BRK", "CLOCK"]
+    },
+    {
+      "section": "displays",
+      "title": "Fuel, Status",
+      "panels": ["FUEL", "STATUS", "LOUDSPEAKER"]
+    },
+    {
+      "section": "flight",
+      "title": "Flight controls",
+      "panels": ["SIDESTICK", "THRUST LEVERS", "SPEED BRAKE", "FLAPS", "TRIM"]
+    }
+  ]
+}
