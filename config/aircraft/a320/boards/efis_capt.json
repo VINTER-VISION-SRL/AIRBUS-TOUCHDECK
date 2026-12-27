@@ -159,6 +159,7 @@
       "size": [33.5, 33.5],
       "look": "fcu",
       "ring": "efis.capt.baro_unit",
+      "push": "efis.capt.baro_mode",
       "names": false,
       "touch": [51.5, 35.8]
     },

@@ -371,8 +371,9 @@
       "size": [19.1, 19.1],
       "look": "fcu",
       "ring": "efis.capt.baro_unit",
+      "push": "efis.capt.baro_mode",
       "names": false,
-      "touch": [29.3, 20.4]
+      "touch": [42.6, 20.4]
     },
     {
       "id": "efis.capt.fd",
@@ -490,8 +491,9 @@
       "size": [19.1, 19.1],
       "look": "fcu",
       "ring": "efis.fo.baro_unit",
+      "push": "efis.fo.baro_mode",
       "names": false,
-      "touch": [29.3, 20.4]
+      "touch": [42.6, 20.4]
     },
     {
       "id": "efis.fo.fd",
