@@ -10,6 +10,7 @@ import { formatEntry, log, printable } from '../core/log.ts'
 import { Session } from '../core/session.ts'
 import { startMockSimulator } from '../mock/simulator.ts'
 import { createGateway, type Gateway } from './gateway.ts'
+import { createMcduWindows } from './mcdu.ts'
 import { tabletUrls } from './network.ts'
 import { HELP, parseOptions } from './options.ts'
 import { runVerify } from './verify.ts'
@@ -68,7 +69,10 @@ export async function run(argv: string[]): Promise<void> {
     return
   }
 
-  const gateway = createGateway({ ...about, session, aircraft, log, uiDir: join(root, 'dist/ui'), mock })
+  // Windows gives only pictures of the windows on the same PC.
+  const here = process.platform === 'win32' && !mock && !options.simHost
+  const screens = here ? createMcduWindows(log) : undefined
+  const gateway = createGateway({ ...about, session, aircraft, log, uiDir: join(root, 'dist/ui'), mock, screens })
   const port = await listen(gateway, options.port)
   cleanup.defer(() => session.stop())
   cleanup.defer(() => gateway.close())

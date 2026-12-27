@@ -180,6 +180,54 @@ test('tells the page the version, the mode and the addresses for a tablet', asyn
   for (const url of urls) assert.match(url, new RegExp(`^http://[\\w.-]+:${port}$`))
 })
 
+test('shows the page the screens of the MCDU', async (t) => {
+  let picture: Buffer | string = Buffer.from('picture 1')
+  const asked: string[] = []
+  const screens = {
+    list: async () => ({ windows: [{ id: '17', title: 'MCDU' }] }),
+    picture: async (id: string) => {
+      asked.push(id)
+      return picture
+    },
+    close: () => void asked.push('close'),
+  }
+  const { port, gateway } = await startReady(t, { screens })
+  const list = await http(port, '/api/mcdu')
+  assert.deepEqual([list.status, list.headers['content-type']], [200, 'application/json'])
+  assert.deepEqual(JSON.parse(list.body), { windows: [{ id: '17', title: 'MCDU' }] })
+
+  const first = await http(port, '/api/mcdu/17')
+  assert.deepEqual([first.status, first.headers['content-type'], first.body], [200, 'image/png', 'picture 1'])
+  assert.equal(first.headers['cross-origin-resource-policy'], 'same-origin')
+  const headers = { 'if-none-match': first.headers.etag, origin: `http://127.0.0.1:${port}` }
+  const same = await http(port, '/api/mcdu/17', { headers })
+  assert.deepEqual([same.status, same.body], [304, ''])
+  picture = Buffer.from('picture 2')
+  const next = await http(port, '/api/mcdu/17', { headers })
+  assert.deepEqual([next.status, next.body], [200, 'picture 2'])
+  // Not an error status: the browser would report one for each try.
+  picture = 'It is closed.'
+  const none = await http(port, '/api/mcdu/17')
+  assert.deepEqual([none.status, JSON.parse(none.body)], [200, { problem: 'It is closed.' }])
+
+  asked.length = 0
+  for (const path of ['/api/mcdu', '/api/mcdu/17'])
+    assert.equal((await http(port, path, { headers: { origin: 'http://evil.example' } })).status, 403)
+  for (const path of ['/api/mcdu/', '/api/mcdu/x', '/api/mcdu/17/1', '/api/mcdu/-1'])
+    assert.equal((await http(port, path)).status, 404, path)
+  assert.deepEqual(asked, [])
+  await gateway.close()
+  assert.deepEqual(asked, ['close'])
+})
+
+test('tells the page when there can be no screens of the MCDU', async (t) => {
+  const mock = await startReady(t, { mode: 'mock' })
+  assert.deepEqual(JSON.parse((await http(mock.port, '/api/mcdu')).body), { mock: true })
+  const elsewhere = await startReady(t)
+  assert.match(JSON.parse((await http(elsewhere.port, '/api/mcdu')).body).problem, /PC with the simulator/)
+  for (const { port } of [mock, elsewhere]) assert.equal((await http(port, '/api/mcdu/17')).status, 404)
+})
+
 test('answers only with files of the page', async (t) => {
   const { port } = await startReady(t)
   const paths = [
@@ -212,7 +260,7 @@ test('answers only with files of the page', async (t) => {
 test('refuses a page address that is not this computer', async (t) => {
   const { port } = await startReady(t)
   for (const host of ['evil.example', `evil.example:${port}`, 'localhost.evil.example']) {
-    for (const path of ['/', '/api/info']) {
+    for (const path of ['/', '/api/info', '/api/mcdu', '/api/mcdu/17']) {
       const { status, headers, body } = await http(port, path, { headers: { host } })
       assert.equal(status, 403)
       assert.doesNotMatch(JSON.stringify(headers) + body, /evil|cockpit<|urls/)
