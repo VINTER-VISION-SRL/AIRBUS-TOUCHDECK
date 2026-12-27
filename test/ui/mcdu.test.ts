@@ -235,7 +235,7 @@ test('without a window the screen says how to get one, or what the PC says about
   assert.equal(await shown(tablet), null)
   api.mcdu = { problem: 'The pictures do not work.' }
   await glass(tablet).getByText('The pictures do not work.', { exact: true }).waitFor()
-  api.mcdu = { windows: [{ id: '7', title: 'WASMINSTRUMENT' }] }
+  api.mcdu = { windows: [{ id: '7', title: 'MCDU' }] }
   await glass(tablet).getByText('The window was closed.', { exact: true }).waitFor()
   api.pictures = { 7: display(0) }
   await glass(tablet).getByText('The screen is dark.').waitFor()
@@ -246,7 +246,7 @@ test('without a window the screen says how to get one, or what the PC says about
 })
 
 test('the screen shows the display without the border of its window, also while hardly anything on it is lit', async () => {
-  const tablet = await open({ windows: [{ id: '7', title: 'WASMINSTRUMENT' }] }, { 7: display(30) })
+  const tablet = await open({ windows: [{ id: '7', title: 'MCDU' }] }, { 7: display(30) })
   await shows(tablet, '50 × 40: 30 30')
   const { width, height } = (await glass(tablet).locator('canvas').boundingBox()) ?? { width: 0, height: 0 }
   const around = await glass(tablet).boundingBox()
@@ -261,13 +261,13 @@ test('the screen shows the display without the border of its window, also while 
   await shows(tablet, '50 × 40: 0 0')
   await tablet.close()
 
-  const second = await open({ windows: [{ id: '7', title: 'WASMINSTRUMENT' }] }, { 7: word })
+  const second = await open({ windows: [{ id: '7', title: 'MCDU' }] }, { 7: word })
   await shows(second, '60 × 50: 0 200')
   await second.close()
 })
 
 test('after a key the next picture comes at once, and nothing is asked for a page out of sight', async () => {
-  const tablet = await open({ windows: [{ id: '7', title: 'WASMINSTRUMENT' }] }, { 7: display(30) })
+  const tablet = await open({ windows: [{ id: '7', title: 'MCDU' }] }, { 7: display(30) })
   await shows(tablet, '50 × 40: 30 30')
   await tablet.freeze()
   await tablet.pass(500)
@@ -290,7 +290,7 @@ test('after a key the next picture comes at once, and nothing is asked for a pag
 
   await tablet.page.getByRole('button', { name: 'MCDU 2', exact: true }).tap()
   await tablet.pass(2_000)
-  await glass(tablet, 2).getByText('pop it out').waitFor()
+  await glass(tablet, 2).getByText('choose the window that shows').waitFor()
   await settled()
   api.asked = []
   for (let i = 0; i < 5; i++) {
@@ -304,7 +304,7 @@ test('after a key the next picture comes at once, and nothing is asked for a pag
 
 test('of several windows each unit shows one, which the user can change and the tablet remembers', async () => {
   const windows = [
-    { id: '7', title: 'WASMINSTRUMENT' },
+    { id: '7', title: 'MCDU F/O' },
     { id: '8', title: 'Checklist' },
     { id: '9', title: 'MCDU Cpt' },
   ]
@@ -316,6 +316,7 @@ test('of several windows each unit shows one, which the user can change and the 
   const choose = async (unit: number, name: string) => {
     await glass(tablet, unit).getByRole('button', { name: 'Choose the window' }).tap()
     await glass(tablet, unit).getByRole('button', { name, exact: true }).tap()
+    if (name !== 'None of these') await tablet.page.getByRole('button', { name: 'Use all of it' }).tap()
   }
   await both(90, 70)
   await choose(2, 'MCDU Cpt')
@@ -334,7 +335,56 @@ test('of several windows each unit shows one, which the user can change and the 
 
   await choose(1, 'None of these')
   await both(null, 90)
-  await glass(tablet).getByText('Tap here to choose').waitFor()
+  await glass(tablet).getByText('Tap here and choose').waitFor()
+  await tablet.close()
+})
+
+test('of a window with all displays each unit shows the part that the user has framed, also in the next flight', async () => {
+  const displays = (one: number, two: number) =>
+    png(200, 100, (x, y) => (y < 20 || y >= 60 || x % 100 < 20 || x % 100 >= 70 ? 0 : x < 100 ? one : two))
+  const tablet = await open({ windows: [{ id: '7', title: '' }] }, { 7: displays(70, 90) }, mcdus(true))
+  const { page } = tablet
+  const both = async (one: number, two: number) => {
+    await shows(tablet, `50 × 40: ${one} ${one}`, 1)
+    await shows(tablet, `50 × 40: ${two} ${two}`, 2)
+  }
+  const chooseWindow = async (unit: number) => {
+    await glass(tablet, unit).getByRole('button', { name: 'Choose the window' }).tap()
+    await glass(tablet, unit).getByRole('button', { name: 'Window without a name' }).tap()
+  }
+  const frame = async (unit: number, [left, top, right, bottom]: [number, number, number, number]) => {
+    await chooseWindow(unit)
+    const use = page.getByRole('button', { name: 'Use this part' })
+    assert(await use.isDisabled(), 'there is no frame yet')
+    const picture = page.getByRole('img', { name: 'The window on the PC' })
+    await page.locator('.sheet[style*="--shape"]').waitFor()
+    const box = await picture.boundingBox()
+    assert(box && Math.abs(box.width / box.height - 2) < 0.05, 'and not distorted')
+    await page.mouse.move(box.x + left * box.width, box.y + top * box.height)
+    await page.mouse.down()
+    await page.mouse.move(box.x + right * box.width, box.y + bottom * box.height, { steps: 3 })
+    await page.mouse.up()
+    await use.tap()
+  }
+
+  await glass(tablet).getByText('Tap here and choose').waitFor()
+  await chooseWindow(1)
+  await page.keyboard.press('a')
+  await page.getByRole('button', { name: 'Cancel' }).tap()
+  await glass(tablet).getByText('Tap here and choose').waitFor()
+  assert.deepEqual(ids(tablet), [], 'what is typed there does not go to the MCDU')
+
+  await frame(1, [0.05, 0.1, 0.45, 0.7])
+  await shows(tablet, '50 × 40: 70 70')
+  assert.equal(await shown(tablet, 2), null, 'the other unit does not take the window by itself')
+  await frame(2, [0.95, 0.7, 0.55, 0.1])
+  await both(70, 90)
+  await page.reload()
+  await tablet.ready(mcdus(true))
+  await both(70, 90)
+  api.pictures = { 17: displays(75, 95) }
+  api.mcdu = { windows: [{ id: '17', title: '' }] }
+  await both(75, 95)
   await tablet.close()
 })
 

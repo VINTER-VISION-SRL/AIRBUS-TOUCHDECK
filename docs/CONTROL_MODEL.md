@@ -240,6 +240,36 @@ panel `MCDU 1`. `confidence`, `sources` and `note` count for all of them.
 If the keyboards of the aircraft are no MCDUs, say what they are called: with `"name": "KCCU"` the panels are `KCCU 1`
 and `KCCU 2`. Use these titles in `aircraft.json` too. The ids stay the same, `mcdu1.dir`.
 
+## Drawn panels
+
+A page in `aircraft.json` has a `section`, a `title` and one of these two:
+
+- `panels`: the names of panels. The page lists their controls.
+- `board`: the name of a drawing. The page looks like that piece of the real cockpit. The drawing is the file
+  `boards/<name>.json` next to `controls.json`.
+
+```json
+{
+  "size": [220, 120],
+  "plates": [{ "at": [0, 0, 220, 120] }],
+  "texts": [{ "at": [40, 12], "text": "SPD", "size": 4 }],
+  "controls": [
+    { "id": "fcu.spd", "at": [40, 40], "size": [28, 28], "look": "fcu" },
+    { "id": "fcu.ap1", "at": [90, 40], "size": [18, 18], "look": "key", "text": "AP 1", "bars": "green" }
+  ],
+  "dummies": [{ "at": [180, 40], "size": [18, 18], "look": "korry" }]
+}
+```
+
+- All lengths are in mm of the real panel. `at` is the middle of a part, measured from the top left corner of the board.
+- `look` says what the part looks like: `korry`, `key`, `light`, `fire`, `toggle`, `knob`, `dial`, `fcu`, `wheel`,
+  `lever` or `window`. All fields stand in [`src/shared/board.ts`](../src/shared/board.ts).
+- A board never says what a control does. That comes from `controls.json` through the `id`.
+- `dummies` are parts that the real panel has and TouchDeck cannot operate.
+- A control may be on several boards, but it has to be on at least one page.
+- TouchDeck checks a board when it starts: no unknown `id`, no part outside, no two parts that a finger cannot tell
+  apart, and no text or touch area that gets too small on a tablet with 1024 x 768 px.
+
 ## Mistakes
 
 TouchDeck checks the files when it starts. It never guesses what a mistake was meant to be:

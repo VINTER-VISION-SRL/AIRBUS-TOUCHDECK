@@ -83,7 +83,7 @@ export function mcdu(defs: ControlDef[], make: MakeElement): HTMLElement {
       ...pad('letters', LETTERS),
     ),
   )
-  if (others.size) unit.append(h('div', { class: 'controls' }, ...[...others].map(make)))
+  if (others.size) unit.append(h('div', { class: 'controls' }, ...[...others].map((def) => make(def))))
   unit.addEventListener('click', () => {
     last = unit
     screen?.wake()

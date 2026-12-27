@@ -8,6 +8,7 @@ import { checkReport, renderMatrix, replaceBetweenMarkers } from '../../scripts/
 import { buildFamily } from '../../src/core/aircraft.ts'
 import type { RawControl } from '../../src/core/mapping.ts'
 import { type Check, fingerprint, type VerifyReport } from '../../src/core/verify.ts'
+import type { Board } from '../../src/shared/board.ts'
 
 const root = join(import.meta.dirname, '../..')
 
@@ -146,6 +147,19 @@ test('every status follows from the configuration and the report', () => {
     const table = render(single, [control('elec.x', extra)], reports)
     assert.deepEqual(row(table, 'elec.x').slice(-2), expected, JSON.stringify([extra, check]))
   }
+})
+
+test('the panels of the controls on a board come under the title of its page', () => {
+  const controls = [
+    control('elec.bat', { label: 'BAT', ...LEVER }),
+    control('apu.start', { panel: 'APU', label: 'START', ...BUTTON }),
+    control('apu.bleed', { panel: 'APU', label: 'BLEED', ...BUTTON }),
+  ]
+  const board: Board = { size: [100, 100], controls: [{ id: 'apu.start', at: [50, 50], size: [20, 20], look: 'key' }] }
+  const pages = [{ section: 'overhead' as const, title: 'Real APU', board: 'apu' }, ...single.pages]
+  const aircraft = buildFamily({ ...single, pages }, { controls }, undefined, () => board)
+  const titles = renderMatrix(aircraft, [], new Map()).match(/^###.*/gm)
+  assert.deepEqual(titles, ['### Real APU', '#### APU', '### Electrics', '#### ELEC'])
 })
 
 test('one table per panel, with the differences between the variants', () => {

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { loadAircraft } from '../../src/core/aircraft.ts'
@@ -13,7 +13,9 @@ const matching = (title: string, path: string) => aircraft.filter((a) => a.match
 
 const families = readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory())
 const texts = families.flatMap(({ name }) =>
-  ['aircraft.json', 'controls.json'].map((file) => readFileSync(join(dir, name, file), 'utf8')),
+  readdirSync(join(dir, name), { recursive: true, encoding: 'utf8' })
+    .filter((file) => file.endsWith('.json'))
+    .map((file) => readFileSync(join(dir, name, file), 'utf8')),
 )
 const found = (pattern: RegExp) => texts.flatMap((text) => [...text.matchAll(pattern)].map((m) => m[0]))
 
@@ -28,6 +30,17 @@ const ids = (list: RawControl[]) => list.map((c) => c.id)
 test('every aircraft loads', () => {
   assert.deepEqual(problems, [])
   assert.ok(families.length > 0)
+})
+
+test('every drawn panel has a page', () => {
+  for (const { name } of families) {
+    const { pages } = JSON.parse(readFileSync(join(dir, name, 'aircraft.json'), 'utf8')) as {
+      pages: { board?: string }[]
+    }
+    const boards = join(dir, name, 'boards')
+    const files = existsSync(boards) ? readdirSync(boards) : []
+    assert.deepEqual(pages.flatMap(({ board }) => (board ? [`${board}.json`] : [])).sort(), files.sort(), name)
+  }
 })
 
 test('an aircraft is recognised by its path alone, wherever it is installed', () => {

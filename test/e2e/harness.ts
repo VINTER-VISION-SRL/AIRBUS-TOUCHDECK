@@ -141,35 +141,47 @@ function faceOf({ def, state }: Control, get: MockSimulator['get']) {
 export const nameOf = (control: Control, get: MockSimulator['get']) => faceOf(control, get).name
 
 /** The same, read in the page. No control has all the parts, and those it does not have are left as they were wanted. */
-function look(all: Element[], wanted: Record<string, object>) {
-  return Object.fromEntries(
-    all.map((el) => {
-      const id = el.getAttribute('data-id') ?? ''
-      const texts = (part: string) => [...el.querySelectorAll(part)].map((each) => each.ariaLabel ?? each.textContent)
-      const moved = (part: string, by: string) =>
-        Number.parseFloat(el.querySelector<HTMLElement>(part)?.style.getPropertyValue(by) ?? '')
-      // The name that stands at the bat, the pointer or the handle, or the one that is chosen in a list.
-      const names = texts('.name')
-      const marks = texts('.slot:not(.scale) .mark')
-      const place = el.hasAttribute('data-blank')
-        ? '---'
-        : (names[moved('.switch', '--row')] ??
-          names[Math.round(moved('.dial', '--angle') / 45 + (names.length - 1) / 2)] ??
-          marks[Math.round(moved('.handle', '--at') * (marks.length - 1))] ??
-          texts('select option:checked')[0])
-      const [window] = texts('.digits')
-      const face = {
-        name: el.ariaLabel,
-        // The line stays empty when another part has said it already.
-        words: texts('.word')[0] || place || window,
-        lamps: el.querySelector('.light') ? texts('.light[data-lit]') : undefined,
-        window,
-        place,
-      }
-      const found = Object.entries(face).filter(([, part]) => part !== undefined)
-      return [id, { ...wanted[id], ...Object.fromEntries(found) }]
-    }),
-  )
+function look(all: Element[], wanted: Record<string, { name: string; lamps: (string | number)[] }>) {
+  const faces: Record<string, object> = {}
+  for (const el of all) {
+    const id = el.getAttribute('data-id') ?? ''
+    const texts = (part: string) => [...el.querySelectorAll(part)].map((each) => each.ariaLabel ?? each.textContent)
+    const moved = (part: string, by: string) =>
+      Number.parseFloat(el.querySelector<HTMLElement>(part)?.style.getPropertyValue(by) ?? '')
+    // The name that stands at the bat, the pointer or the handle, or the one that is chosen in a list.
+    const names = texts('.name')
+    const marks = texts('.slot:not(.scale) .mark')
+    const place = el.hasAttribute('data-blank')
+      ? '---'
+      : (names[moved('.switch', '--row')] ??
+        names[Math.round(moved('.dial', '--angle') / 45 + (names.length - 1) / 2)] ??
+        marks[Math.round(moved('.handle', '--at') * (marks.length - 1))] ??
+        texts('select option:checked')[0])
+    const [window] = texts('.digits')
+    // A drawn key has only the legends of the real one. What it does not have cannot be lit.
+    const legends = (part: string) => [...el.querySelectorAll(part)].map((each) => each.getAttribute('data-word') ?? '')
+    const [drawn, lit, lamps = []] = [legends('.legend'), legends('.legend[data-lit]'), wanted[id]?.lamps]
+    const dark = drawn.filter((lamp) => !lit.includes(lamp))
+    // A key for one position of a selector has that position in its name, and is pressed while the selector is there.
+    const released = el.ariaPressed === 'false'
+    const face = {
+      name: !released ? el.ariaLabel : el.ariaLabel === wanted[id]?.name ? 'not pressed' : undefined,
+      // The line stays empty when another part has said it already. A drawn part has a mark, and the words in its name.
+      words: texts('.word')[0] || (el.closest('.board') ? undefined : place || window),
+      lamps: el.querySelector('.light')
+        ? texts('.light[data-lit]')
+        : drawn.length
+          ? [...lamps.filter((lamp) => !dark.includes(String(lamp))), ...lit.filter((lamp) => !lamps.includes(lamp))]
+          : undefined,
+      window,
+      place,
+    }
+    const found = Object.entries(face).filter(([, part]) => part !== undefined)
+    // A control may stand in several places. One that is wrong is enough.
+    if (JSON.stringify(faces[id] ?? wanted[id]) === JSON.stringify(wanted[id]))
+      faces[id] = { ...wanted[id], ...Object.fromEntries(found) }
+  }
+  return faces
 }
 
 /** A tablet with the page of the server open. */
@@ -228,11 +240,14 @@ export async function openTablet(
       tablet.agrees(page.locator('[data-id]'), [...controls.values()], simulator),
     follows: (control: Control, simulator: Pick<MockSimulator, 'get'>, ms?: number) =>
       tablet.agrees(tablet.control(control.def.id), [control], simulator, ms),
-    /** Turns to the page with this control. */
-    async find({ def }: Control) {
-      const control = tablet.control(def.id)
-      await page.locator('nav.rail button').nth(SECTIONS.indexOf(def.section)).tap()
+    /** Turns to the first page where a finger can operate this control. */
+    async find(wanted: Control) {
+      const { id } = wanted.def
+      const control = page.locator(`[data-id="${id}"]:not([data-look="window"], [data-look="light"])`).first()
       const title = await control.locator('xpath=ancestor::section').getAttribute('aria-label')
+      const pages = aircraft.find(({ controls }) => controls.get(id) === wanted)?.pages ?? []
+      const section = pages.find((each) => each.title === title)?.section ?? wanted.def.section
+      await page.locator('nav.rail button').nth(SECTIONS.indexOf(section)).tap()
       const tab = page.locator('nav.tabs').getByRole('button', { name: title ?? '', exact: true })
       if (await tab.count()) await tab.tap()
       await control.evaluate(async (el) => {
@@ -251,6 +266,13 @@ export async function openTablet(
       const { left, top, ...position } = await at(target, x, y)
       await target.tap({ position })
     },
+    isDrawn: (el: Locator) => el.evaluate((el) => !!el.closest('.board')),
+    /** One click up, on the upper half of a knob in a list, or on the right side of a drawn one. */
+    turnUp: async (el: Locator) =>
+      tablet.tap(
+        el.locator('[role="slider"]'),
+        ...((await tablet.isDrawn(el)) ? ([0.9] as const) : ([0.5, 0.25] as const)),
+      ),
     /** Puts a finger down and keeps it there. Returns how to lift it. */
     async press(target: Locator) {
       const { x, y, left, top } = await at(target, 0.5, 0.5)

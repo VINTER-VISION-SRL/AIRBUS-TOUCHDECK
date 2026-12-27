@@ -5,6 +5,8 @@
  * cross this boundary, except as text in the debug log and in error messages.
  */
 
+import type { Board } from './board.ts'
+
 export const PROTOCOL_VERSION = 1
 
 export const CONNECTION_STATES = [
@@ -82,10 +84,12 @@ export interface ControlState {
   lit?: string[]
 }
 
+/** A page shows either panels, each with its controls in a row, or a piece of the real cockpit. */
 export interface Page {
   section: Section
   title: string
-  panels: string[]
+  panels?: string[]
+  board?: Board
 }
 
 /** A panel that is a keyboard: unit number `unit` of the kind `name`, for example `MCDU`. Its keys are its controls. */

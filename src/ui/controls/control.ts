@@ -67,9 +67,9 @@ export const blank = () => h('span', { class: 'blank' }, '---')
 
 /**
  * What every control has: its id, a line of words under it, its accessible name and the mark for missing data.
- * The caller puts the parts into `el`.
+ * The caller puts the parts into `el`. With a `look` it is a part of a drawn panel.
  */
-export function frame(def: ControlDef, tag: 'div' | 'button') {
+export function frame(def: ControlDef, tag: 'div' | 'button', look?: string) {
   const { capability, states = [], lights = [], value } = def
   const { unit = '', stepFrom } = value ?? {}
   const sizes = Object.values(stepFrom?.at ?? {})
@@ -79,7 +79,8 @@ export function frame(def: ControlDef, tag: 'div' | 'button') {
   const texts = [...none, ...states, ...sizes.map(perClick), value ? unit : lights.join(' ')]
   const word = h('span', { class: 'word', 'data-texts': texts.join('\n') })
   const el: HTMLElement = h(tag, {
-    class: `control ${def.type}`,
+    class: look ? 'part' : `control ${def.type}`,
+    'data-look': look ?? false,
     'data-id': def.id,
     'data-capability': capability,
     'aria-disabled': def.ops.length || def.type === 'display' ? false : 'true',
@@ -94,6 +95,7 @@ export function frame(def: ControlDef, tag: 'div' | 'button') {
       // A number stands in a window. The line under it names the unit.
       word.textContent = value ? mark(def, state) || click || unit : text
       el.toggleAttribute('data-blank', state.value === null && hasPosition(def))
+      el.toggleAttribute('data-click', click !== '')
       const lit = state.lit?.length ? `, lit: ${state.lit.join(', ')}` : ''
       el.setAttribute(
         'aria-label',
