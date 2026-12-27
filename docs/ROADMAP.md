@@ -31,7 +31,7 @@ What comes next. No dates, no promises. What does not work today is in [KNOWN_LI
 
 ## Not planned
 
-- Pictures of the cockpit displays. The simulator has no interface for them, and they are the work of others.
+- Pictures of the PFD, ND and ECAM. The simulator has no interface for them, and they are the work of others.
 - A cloud service.
 - Accounts.
 - Tracking of any kind.

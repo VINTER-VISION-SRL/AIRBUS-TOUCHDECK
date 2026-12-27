@@ -196,8 +196,17 @@ simulator must first be opened by hand: an entry with IPv4, address and port in 
 ## Cockpit displays
 
 There is no function that gives a picture of a cockpit display [D1]. A question from November 2026, how to get the
-picture of the weather radar out of the simulator, had no answer when we read it [C24]. Others capture windows from the
-screen [C21] or hook into the simulator [C5] [C22]. TouchDeck does neither and shows no pictures.
+picture of the weather radar out of the simulator, had no answer when we read it [C24]. Others hook into the simulator
+[C5] [C22]. TouchDeck does not.
+
+For the MCDU it does what [C21] does for the A330: the user pops out the display with right Alt and a click, the
+simulator opens a window for it, and Windows gives TouchDeck a picture of that window (`PrintWindow` with the flags 1 and
+2). The window has the title `WASMINSTRUMENT` and the class `AceApp`. Other windows may cover it; while it is minimised
+the simulator does not draw it [C21].
+
+Whether the MCDU of the A320neo can be popped out is open. In April 2025 a user reported that the click does nothing
+[C27]. In December 2026 a free program came out that shows this MCDU on a tablet together with a tool for popped-out
+windows [C28]. Several users had to hold right Alt before the pointer was on the display [C29].
 
 Of the four aircraft only the A340-300 publishes the text of its MCDU. It is in two SimConnect data areas, `A340MCDU`
 for the captain and `iniAirbusMCDU_2` for the first officer: 14 rows of 24 characters, with colour and size. The user
@@ -484,6 +493,9 @@ Read up to 23 December 2026. Names and numbers are facts; no text or code was co
 | [C24] | Developer forum 18730                           | A question about exporting the picture of the weather radar, without an answer                              |
 | [C25] | Developer forum 6149, posts 3 and 4 (MSFS 2020) | Another range for the thrust levers                                                                         |
 | [C26] | Developer forum 11564, post 1                   | On the Cessna CJ4 `SetInputEvent` switched the battery on; calculator code only moved the switch            |
+| [C27] | iniBuilds forum 28632                           | The displays of the A320neo do not pop out (April 2025)                                                     |
+| [C28] | SugarMCDU                                       | The MCDU of the A320neo on a tablet, with a tool for popped-out windows                                     |
+| [C29] | User forum 674946                               | Popping out works when right Alt is held first                                                              |
 | [C27] | Developer forum 15386, post 1                   | The path leads to the small file of the variant                                                             |
 | [C28] | Developer forum 8501, post 11                   | Some aircraft list input events but ignore them                                                             |
 | [C29] | Developer forum 16689, post 3                   | Camera state 32 in the menu and after a pause                                                               |
@@ -564,6 +576,9 @@ Read up to 23 December 2026. Names and numbers are facts; no text or code was co
 [C24]: https://devsupport.flightsimulator.com/t/18730
 [C25]: https://devsupport.flightsimulator.com/t/6149/3
 [C26]: https://devsupport.flightsimulator.com/t/11564/1
+[C27]: https://forum.inibuilds.com/topic/28632-pfd-and-nd-display-pop-out/
+[C28]: https://flightsim.to/addon/121164/sugarmcdu-touch-mcdu-for-inibuilds-a320neo-a321lr-a330-a340
+[C29]: https://forums.flightsimulator.com/t/inibuilds-a330-series-screens-dont-pop-out/674946
 [C27]: https://devsupport.flightsimulator.com/t/15386/1
 [C28]: https://devsupport.flightsimulator.com/t/8501/11
 [C29]: https://devsupport.flightsimulator.com/t/16689/3

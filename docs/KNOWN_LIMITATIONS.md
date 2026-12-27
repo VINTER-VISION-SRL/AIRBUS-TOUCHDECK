@@ -62,11 +62,18 @@ what the real simulator does.
 
 ## No pictures of the displays
 
-The tablet does not show the PFD, ND, ECAM or MCDU screens. The simulator has no interface that gives them to other
-programs, and TouchDeck does not imitate them. Only the A340-300 sends out the text of its MCDU; TouchDeck does not use
-it yet.
+The tablet does not show the PFD, ND or ECAM. The simulator has no interface that gives them to other programs, and
+TouchDeck does not imitate them.
 
-**What you can do:** keep the displays in view in the simulator.
+The screens of the MCDU are an exception: if you pop one out in the simulator, it gets a window of its own on the PC, and
+the tablet shows a picture of that window. Nobody has tried this with TouchDeck in the real simulator yet. Reports of
+other users disagree whether the MCDU of the A320neo can be popped out at all. If it cannot, the tablet has only the
+keys. The picture stays dark while the window is minimised, and every extra window can cost some frames per second.
+
+Only the A340-300 sends out the text of its MCDU. TouchDeck does not use it yet.
+
+**What you can do:** keep the PFD, ND and ECAM in view in the simulator. The [user guide](USER_GUIDE.md) says how to pop
+out the MCDU. Please tell us whether it works for you.
 
 ## Some buttons give no feedback
 

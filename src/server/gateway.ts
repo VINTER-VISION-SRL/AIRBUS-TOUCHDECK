@@ -1,6 +1,7 @@
+import { createHash } from 'node:crypto'
 import { once } from 'node:events'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { createServer, type IncomingMessage } from 'node:http'
+import { createServer, type IncomingHttpHeaders, type IncomingMessage } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, join, relative, sep } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -10,6 +11,7 @@ import type { log as sharedLog } from '../core/log.ts'
 import { CommandError } from '../core/mapping.ts'
 import type { Session } from '../core/session.ts'
 import type { MockSimulator } from '../mock/simulator.ts'
+import type { Screens } from '../shared/mcdu.ts'
 import {
   type ClientMessage,
   type ErrorCode,
@@ -17,6 +19,7 @@ import {
   PROTOCOL_VERSION,
   type ServerMessage,
 } from '../shared/protocol.ts'
+import type { McduWindows } from './mcdu.ts'
 import { parseClientMessage, readKnown } from './messages.ts'
 import { isAllowedHost, tabletUrls } from './network.ts'
 
@@ -31,6 +34,7 @@ const LOG_BATCH_MS = 100
 const MAX_RELEASE_MS = 1000
 
 const TEXT = 'text/plain; charset=utf-8'
+const JSON_TYPE = 'application/json'
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -51,6 +55,8 @@ export interface GatewayOptions {
   /** Folder with the built tablet page. */
   uiDir: string
   mock?: Pick<MockSimulator, 'load'>
+  /** Only on the PC where the simulator runs. */
+  screens?: McduWindows
 }
 
 export interface Gateway {
@@ -92,8 +98,11 @@ function explain(error: unknown): { error: ErrorCode; message: string } {
   return { error: 'SIMULATOR_ERROR', message: 'The command did not reach the simulator. Try it again.' }
 }
 
+const isOwnPage = ({ host, origin = '' }: IncomingHttpHeaders) => URL.parse(origin)?.host === host?.toLowerCase()
+
 /** Serves the tablet page and connects the tablets to the session. Throws when the page has not been built. */
-export function createGateway({ session, aircraft, log, mode, version, uiDir, mock }: GatewayOptions): Gateway {
+export function createGateway(options: GatewayOptions): Gateway {
+  const { session, aircraft, log, mode, version, uiDir, mock, screens } = options
   const files = readPage(uiDir)
   const clients = new Set<Client>()
   const debugClients = new Set<Client>()
@@ -132,12 +141,30 @@ export function createGateway({ session, aircraft, log, mode, version, uiDir, mo
     const [path = ''] = (req.url ?? '').split('?', 1)
     if (path === '/api/info') {
       const urls = tabletUrls(req.socket.localPort ?? 0)
-      return reply(200, 'application/json', JSON.stringify({ version, mode, urls }))
+      return reply(200, JSON_TYPE, JSON.stringify({ version, mode, urls }))
     }
+    if (path.startsWith('/api/mcdu') && req.headers.origin && !isOwnPage(req.headers))
+      return reply(403, TEXT, 'Only the TouchDeck page gets the screens of the MCDU.')
+    if (path === '/api/mcdu') return void listScreens().then((found) => reply(200, JSON_TYPE, JSON.stringify(found)))
+    const [, id] = /^\/api\/mcdu\/(\d+)$/.exec(path) ?? []
+    if (id && screens)
+      return void screens.picture(id).then((picture) => {
+        // With an error status, the browser would report an error for each try.
+        if (typeof picture === 'string') return reply(200, JSON_TYPE, JSON.stringify({ problem: picture }))
+        const etag = `"${createHash('sha1').update(picture).digest('hex')}"`
+        if (req.headers['if-none-match'] === etag) return res.writeHead(304, { etag }).end()
+        reply(200, 'image/png', picture, { etag, 'cross-origin-resource-policy': 'same-origin' })
+      })
     const file = files.get(path)
     if (!file) return reply(404, TEXT, 'There is no such page. Open / for the cockpit or /connect for the QR code.')
     reply(200, file.type, file.body)
   })
+
+  const listScreens = async (): Promise<Screens> => {
+    if (mode === 'mock') return { mock: true }
+    if (screens) return screens.list()
+    return { problem: 'TouchDeck can show this screen only when it runs on the Windows PC with the simulator.' }
+  }
 
   const wss = new WebSocketServer({
     noServer: true,
@@ -149,7 +176,7 @@ export function createGateway({ session, aircraft, log, mode, version, uiDir, mo
   server.on('upgrade', (req, socket, head) => {
     const { host, origin } = req.headers
     // Browsers let any web page open a WebSocket to any address, and always say in Origin which page it was.
-    const own = isAllowedHost(host) && origin && URL.parse(origin)?.host === host?.toLowerCase()
+    const own = isAllowedHost(host) && isOwnPage(req.headers)
     if (own && req.url === '/ws') return wss.handleUpgrade(req, socket, head, (ws) => connect(ws, req))
     // One line is enough: any web page can try it thousands of times and push everything else out of the log.
     if (!own && ++refused === 1)
@@ -345,6 +372,7 @@ export function createGateway({ session, aircraft, log, mode, version, uiDir, mo
       clearTimeout(logTimer)
       session.off('message', broadcast)
       log.off('entry', collectLog)
+      screens?.close()
       const closed = new Promise((resolve) => server.close(resolve))
       server.closeAllConnections()
       for (const { ws } of clients) ws.terminate()

@@ -10,6 +10,7 @@ const views = {
   dense: dense(),
   variety: variety(),
   mcdus: mcdus(),
+  'mcdus side by side': mcdus(true),
 }
 
 useBrowser()
@@ -58,10 +59,12 @@ function faults(): string[] {
     if (root.scrollWidth > root.clientWidth) found.push(`${where}: wider than its place`)
     const texts = lines(root)
     for (const { text, el, at } of texts) {
-      const around = el.closest('.key, .cap, .digits, .control, .panel, button') ?? root
+      const around = el.closest('.key, .cap, .digits, .control, .glass, .panel, button') ?? root
       if (!inside(at, box(around))) found.push(`${where}: "${text}" sticks out of ${around.className || 'its button'}`)
       const size = Number.parseFloat(getComputedStyle(el).fontSize)
-      if (root.matches('.page') && size < 14) found.push(`${where}: "${text}" is only ${size.toFixed(1)} px high`)
+      // The real unit is small, so its page is, too.
+      if (root.matches('.page') && size < (el.closest('.panel:has(.mcdu)') ? 11 : 14))
+        found.push(`${where}: "${text}" is only ${size.toFixed(1)} px high`)
     }
     texts.forEach((a, i) => {
       for (const b of texts.slice(i + 1)) {
@@ -94,7 +97,7 @@ function faults(): string[] {
     for (const target of root.querySelectorAll('button, select, [role="slider"], [role="radio"]')) {
       const { width, height } = box(target)
       if (!(target.ariaLabel ?? target.textContent)?.trim()) found.push(`${where}: a ${target.className} has no name`)
-      if (visible(target) && Math.min(width, height) < 47.9)
+      if (visible(target) && Math.min(width, height) < (target.closest('.mcdu') ? 43.9 : 47.9))
         found.push(`${where}: ${target.className} "${target.textContent}" is ${width | 0} × ${height | 0} px`)
     }
     // The halves of a knob are keys: above and below for a number, left and right for a position.

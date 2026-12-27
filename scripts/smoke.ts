@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { WebSocket } from 'ws'
+import type { Screens } from '../src/shared/mcdu.ts'
 import type { AircraftView, ConnectionState, ControlState, ServerMessage } from '../src/shared/protocol.ts'
 
 type Mode = 'mock' | 'simulator'
@@ -86,6 +87,11 @@ async function connect(address: string, mode: Mode): Promise<string> {
     // A simulator that runs on this PC is the real one, and a test must not touch it.
     if (mode === 'simulator') {
       if (state === 'DISCONNECTED' || state === 'CONNECTING') continue
+      if (windows) {
+        // The PC compiles the program that takes the pictures of the MCDU, so only a try shows whether it works.
+        const { windows: found, problem } = (await (await fetch(`${address}/api/mcdu`)).json()) as Screens
+        if (!found) throw new Error(problem)
+      }
       return `Without the mock simulator: ${state}`
     }
     if (state !== 'AIRCRAFT_READY' || !aircraft) continue

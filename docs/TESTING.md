@@ -48,6 +48,7 @@ soon as it is in the mapping:
 | Does a touch move the aircraft, and does the page wait for its answer?      | `test/e2e/variants.test.ts`            |
 | Refusals, tablet lost or asleep, restarts, two tablets, unknown aircraft    | `test/e2e/reliability.test.ts`         |
 | Does the program itself start, end, name its problems and run verify mode?  | `test/e2e/program.test.ts`             |
+| Can TouchDeck take a picture of a covered window? (only on Windows)         | `test/integration/mcdu.test.ts`        |
 
 ## Verify mode: test against the real aircraft
 

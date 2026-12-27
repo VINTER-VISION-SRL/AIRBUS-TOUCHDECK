@@ -1,0 +1,127 @@
+{
+  "size": [250, 175.2],
+  "plates": [{ "at": [0, 71.2, 100, 104] }, { "at": [104, 0, 146, 175.2] }],
+  "lines": [
+    { "path": [[5.1, 94.1], [68.5, 94.1], [68.5, 144.4], [5.1, 144.4], [5.1, 94.1]] },
+    {
+      "path": [
+        [26.2, 116.6],
+        [28, 114.8],
+        [30.1, 113.4],
+        [32.4, 112.3],
+        [34.9, 111.6],
+        [37.4, 111.4],
+        [39.9, 111.6],
+        [42.4, 112.3],
+        [44.7, 113.4],
+        [46.8, 114.8],
+        [48.6, 116.6]
+      ]
+    },
+    { "path": [[26.2, 116.6], [24.5, 115.2]] },
+    { "path": [[37.4, 111.4], [37.4, 109.2]] },
+    { "path": [[48.6, 116.6], [50.3, 115.2]] },
+    { "path": [[114.5, 42.8], [243, 42.8]] },
+    { "path": [[146, 48.2], [146, 79.9]] },
+    { "path": [[178, 48.2], [178, 79.9]] },
+    { "path": [[114.5, 85.7], [243, 85.7]] },
+    { "path": [[114.5, 130.3], [243, 130.3]] },
+    { "path": [[178.4, 135.2], [178.4, 166.8]] }
+  ],
+  "texts": [
+    { "at": [37, 98.2], "text": "AUDIO SWITCHING", "size": 3.2 },
+    { "at": [37.4, 105.7], "text": "NORM", "size": 3.2 },
+    { "at": [18, 110], "text": "CAPT", "size": 3.2 },
+    { "at": [19.6, 114.8], "text": "3", "size": 3.2 },
+    { "at": [56.5, 110], "text": "F/O", "size": 3.2 },
+    { "at": [55.2, 114.8], "text": "3", "size": 3.2 },
+    { "at": [129.8, 12.5], "text": "CVR", "size": 3.2 },
+    { "at": [130.5, 18.9], "text": "HEAD SET", "size": 3.2 },
+    { "at": [130, 49.2], "text": "OXYGEN", "size": 4.4 },
+    { "at": [129.4, 56.4], "text": "TMR RESET", "size": 3.2 },
+    { "at": [161.5, 50.4], "text": "SVCE INT", "size": 3.2 },
+    { "at": [162.2, 56.6], "text": "OVRD", "size": 3.2 },
+    { "at": [225, 49.6], "text": "AVIONICS", "size": 3.2 },
+    { "at": [225, 55.9], "text": "COMP LT", "size": 3.2 },
+    { "at": [241.3, 70.7], "text": "A\nU\nT\nO" },
+    { "at": [130.4, 89.5], "text": "BLUE PUMP", "size": 3.2 },
+    { "at": [131, 95.7], "text": "OVRD", "size": 3.2 },
+    { "at": [179.2, 89.3], "text": "HYD", "size": 4.4 },
+    { "at": [203.8, 94.3], "text": "LEAK MEASUREMENT VALVES", "size": 3.2 },
+    { "at": [169.6, 98.5], "text": "G" },
+    { "at": [197, 98.5], "text": "B" },
+    { "at": [224.1, 98.5], "text": "Y" },
+    { "at": [148.9, 135.2], "text": "APU", "size": 4.4 },
+    { "at": [149.1, 140], "text": "AUTO EXTING", "size": 3.2 },
+    { "at": [130, 144.8], "text": "TEST", "size": 3.2 },
+    { "at": [162.4, 144.8], "text": "RESET", "size": 3.2 },
+    { "at": [210.4, 133.6], "text": "ENG", "size": 4.4 },
+    { "at": [209.7, 138], "text": "FADEC GND PWR", "size": 3.2 },
+    { "at": [197.4, 142], "text": "1" },
+    { "at": [224.3, 142], "text": "2" }
+  ],
+  "controls": [
+    {
+      "id": "switch.audio",
+      "at": [37.4, 126],
+      "size": [27, 27],
+      "look": "knob",
+      "angles": { "CAPT 3": -50, "NORM": 0, "F/O 3": 50 },
+      "names": false,
+      "touch": [27, 27]
+    },
+    {
+      "id": "hyd.blue_ovrd",
+      "at": [130.4, 113.4],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["-", "white"], ["ON", "white"]],
+      "guard": "black"
+    },
+    { "id": "apu.exting_reset", "at": [162.2, 157.8], "size": [18, 18], "look": "key", "round": true },
+    {
+      "id": "eng.fadec_gnd1",
+      "at": [197.4, 156.8],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["-", "white"], ["ON", "white"]],
+      "guard": "black"
+    },
+    {
+      "id": "eng.fadec_gnd2",
+      "at": [224.3, 156.8],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["-", "white"], ["ON", "white"]],
+      "guard": "black"
+    }
+  ],
+  "dummies": [
+    { "at": [129.8, 30.7], "size": [16, 16], "look": "key", "round": true },
+    { "at": [129.8, 71.7], "size": [21, 21], "look": "korry", "legends": [["FAULT", "white"], ["ON", "white"]] },
+    { "at": [162.6, 71.7], "size": [21, 21], "look": "korry", "legends": [["-", "white"], ["ON", "white"]] },
+    { "at": [224.9, 71.7], "size": [21, 21], "look": "korry", "legends": [["-", "white"], ["ON", "white"]] },
+    {
+      "at": [169.6, 113.4],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["-", "white"], ["OFF", "white"]],
+      "guard": "black"
+    },
+    {
+      "at": [197, 113.4],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["-", "white"], ["OFF", "white"]],
+      "guard": "black"
+    },
+    {
+      "at": [224.1, 113.4],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["-", "white"], ["OFF", "white"]],
+      "guard": "black"
+    },
+    { "at": [130, 158], "size": [21, 21], "look": "korry", "legends": [["", "white"], ["OK", "white"]] }
+  ]
+}

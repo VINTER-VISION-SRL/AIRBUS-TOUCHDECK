@@ -9849,10 +9849,10 @@
       "id": "mcdu1.lt_mcdu",
       "section": "mcdu",
       "panel": "MCDU 1",
-      "label": "MENU LT",
+      "label": "MCDU MENU",
       "type": "display",
       "lights": {
-        "MENU LT": "L:INI_FMC1_MCDU"
+        "MCDU MENU": "L:INI_FMC1_MCDU"
       },
       "confidence": "low",
       "sources": [
@@ -10007,10 +10007,10 @@
       "id": "mcdu2.lt_mcdu",
       "section": "mcdu",
       "panel": "MCDU 2",
-      "label": "MENU LT",
+      "label": "MCDU MENU",
       "type": "display",
       "lights": {
-        "MENU LT": "L:INI_FMC2_MCDU"
+        "MCDU MENU": "L:INI_FMC2_MCDU"
       },
       "confidence": "low",
       "sources": [

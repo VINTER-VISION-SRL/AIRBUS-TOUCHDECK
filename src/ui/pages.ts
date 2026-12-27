@@ -97,9 +97,11 @@ export function createPager() {
     )
   }
 
+  let width = 0
   const fitAll = () => {
     const { clientWidth, clientHeight } = pager
     if (!clientWidth || !clientHeight) return
+    width = clientWidth
     for (const { el } of pages) {
       for (const key of el.querySelectorAll('[data-lifted]')) key.removeAttribute('data-lifted')
       fit(el)
@@ -113,7 +115,8 @@ export function createPager() {
     'scroll',
     () => {
       turning = true
-      showCurrent()
+      // With a new width the old place means another page, until fitAll has gone back to the right one.
+      if (pager.clientWidth === width) showCurrent()
     },
     { passive: true },
   )

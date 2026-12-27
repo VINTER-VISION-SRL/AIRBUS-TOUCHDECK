@@ -15,6 +15,7 @@ contains an aircraft name in logic, and never a simulator variable.
 | `pages.ts`                   | scroll-snap pager, section rail, page tabs                                                               |
 | `controls/*.ts`              | one file per control type, all with the same shape: `(def, send) => { el, update(state) }`               |
 | `mcdu.ts`                    | places MCDU keys by key name                                                                             |
+| `mcdu-screen.ts`             | the screen of an MCDU: asks for pictures of its window, or says how to open one                          |
 | `details.ts`                 | details panel (developer mode)                                                                           |
 | `connect.html`, `connect.ts` | page shown on the PC: QR codes and addresses                                                             |
 
@@ -143,8 +144,12 @@ real unit; keys it does not know follow at the end. A physical keyboard on a des
 unit: Backspace and Delete press `BACKSPACE`, or `CLR` if the unit has no such key, Enter presses `ENT` and Escape
 `ESC`.
 
-The simulator offers no interface for the picture on the MCDU screen, so the screen area says so instead of imitating
-it. A unit without line keys has no screen area.
+The simulator offers no interface for the picture on the MCDU screen, and TouchDeck does not imitate it. Instead
+`mcdu-screen.ts` shows a picture of the window that the simulator opens when the user pops out the display. It asks for
+one twice a second, ten times a second for a short time after a key, and only while the screen can be seen. It cuts off
+the dark border, so that each line stands beside its key. Without a window the screen says what to do on the PC. A tap on
+the screen lets the user choose between several windows; the tablet remembers the choice for each unit. The mock
+simulator has a screen of its own, marked MOCK. A unit without line keys has no screen area.
 
 ## Status bar and messages
 

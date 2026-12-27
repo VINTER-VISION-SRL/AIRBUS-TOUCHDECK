@@ -88,6 +88,7 @@ right although nothing has moved.
 | 12  | PED, WX RADAR: `PWS` **AUTO**, then **OFF**       | the switch follows                                    | names that may belong to another aircraft              |
 | 13  | DISP, SD APU: read `EGT`                          | the APU page of the ECAM shows the same number        | values taken over from other aircraft                  |
 | 14  | F/CTL, FLAPS: look at `FLAPS`, touch nothing      | the lever stands where the tablet shows it            | positions of levers                                    |
+| 15  | MCDU: pop out its screen as the page says         | a new window; the tablet shows the same screen        | the picture of the MCDU; its keys work without it      |
 
 Line 1 fails: do not go on, most of the rest will not work either. Another line fails: note it and go on.
 
@@ -250,7 +251,7 @@ Start with a parked, cold and dark aircraft and the parking brake set.
 | 6   | DISP, SD FUEL: read `FOB`                                                        | the same number as on the ECAM                      | mind the unit, kg or lb                   |
 | 7   | OVHD, SIGNS: `SEAT BELTS` to **ON**, `NO SMOKING` to **AUTO**                    | both switches follow                                | **ON** and **AUTO**                       |
 | 8   | OVHD, SIGNS: `EMER EXIT LT` to **ARM**                                           | the switch follows, its OFF light goes out          | **ARM**                                   |
-| 9   | MCDU, MCDU 1: `INIT`, then letters and numbers of your route                     | the page opens, each key writes one character       | no picture of the screen, this is normal  |
+| 9   | MCDU, MCDU 1: `INIT`, then letters and numbers of your route                     | the page opens, each key writes one character       | the same, if its window is open           |
 | 10  | MCDU, MCDU 1: `CLR`, `FPLN`, `PERF`, `L1`                                        | each key does what it does in the cockpit           |                                           |
 | 11  | EFIS, EFIS CAPT: `BARO`, turn to the pressure of the airport                     | the PFD shows the same number                       | the number, always in hPa                 |
 | 12  | EFIS, EFIS CAPT: `FD` off and on                                                 | its light and the bars on the PFD follow            | **OFF**, then **ON**                      |

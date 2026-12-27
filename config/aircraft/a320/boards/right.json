@@ -1,0 +1,180 @@
+{
+  "size": [300, 167.3],
+  "plates": [
+    { "at": [0, 0, 146, 44] },
+    { "at": [0, 45.5, 146, 119.3] },
+    { "points": [[154, 0], [300, 0], [300, 102.8], [163, 167.3], [154, 167.3]] }
+  ],
+  "lines": [
+    { "path": [[72.9, 54.9], [72.9, 118.9]] },
+    { "path": [[0.5, 121.6], [144, 121.6]] },
+    { "path": [[0.5, 162.5], [144, 162.5]] },
+    { "path": [[261.8, 11.3], [261.8, 37.1]] },
+    { "path": [[154.5, 38.7], [298, 38.7]] },
+    { "path": [[167.1, 54.3], [167.1, 51.4], [178.2, 51.4]] },
+    { "path": [[209.2, 51.4], [220.3, 51.4], [220.3, 54.3]] },
+    { "path": [[226.9, 47.2], [226.9, 85.1]] },
+    { "path": [[154.5, 87], [288, 87]] },
+    {
+      "path": [
+        [196.4, 104.3],
+        [198.9, 104.5],
+        [201.4, 105.2],
+        [203.7, 106.3],
+        [205.8, 107.7],
+        [207.6, 109.5],
+        [209, 111.6],
+        [210.1, 113.9],
+        [210.8, 116.4],
+        [211, 118.9],
+        [210.8, 121.4],
+        [210.1, 123.9],
+        [209, 126.2]
+      ]
+    },
+    { "path": [[196.4, 104.3], [196.4, 102.1]] },
+    { "path": [[209, 111.6], [210.9, 110.5]] },
+    { "path": [[209, 126.2], [210.9, 127.3]] }
+  ],
+  "texts": [
+    { "at": [72.3, 6], "text": "FLT CTL", "size": 4.6 },
+    { "at": [31, 12.8], "text": "ELAC 2", "size": 3.2 },
+    { "at": [59.1, 12.8], "text": "SEC 2", "size": 3.2 },
+    { "at": [87.4, 12.8], "text": "SEC 3", "size": 3.2 },
+    { "at": [116.7, 12.8], "text": "FAC 2", "size": 3.2 },
+    { "at": [73.2, 50.1], "text": "CARGO VENT", "size": 4.6 },
+    { "at": [118.9, 55.1], "text": "AFT ISOL VALVE", "size": 3.2 },
+    { "at": [73.9, 125.5], "text": "CARGO SMOKE", "size": 4.6 },
+    { "at": [25.1, 125.9], "text": "DISCH", "size": 3.2 },
+    { "at": [47, 136.6], "text": "FWD", "size": 3.2 },
+    { "at": [122.9, 125.9], "text": "DISCH", "size": 3.2 },
+    { "at": [101, 136.6], "text": "AFT", "size": 3.2 },
+    { "at": [73.9, 136.6], "text": "TEST", "size": 3.2 },
+    { "at": [228.1, 6.2], "text": "VENTILATION", "size": 4.6 },
+    { "at": [179, 13.3], "text": "BLOWER", "size": 3.2 },
+    { "at": [192.7, 26.8], "text": "A\nU\nT\nO" },
+    { "at": [209.7, 13.3], "text": "EXTRACT", "size": 3.2 },
+    { "at": [223.7, 26.8], "text": "A\nU\nT\nO" },
+    { "at": [277.3, 13.4], "text": "CAB FANS", "size": 3.2 },
+    { "at": [194.3, 43.2], "text": "ENG", "size": 4.6 },
+    { "at": [194.2, 51.4], "text": "MAN START", "size": 3.2 },
+    { "at": [178.6, 56.5], "text": "1", "size": 3.2 },
+    { "at": [209.6, 56.5], "text": "2", "size": 3.2 },
+    { "at": [196.2, 91.8], "text": "WIPER", "size": 4.6 },
+    { "at": [196.3, 99.2], "text": "OFF", "size": 3.2 },
+    { "at": [218.9, 110.7], "text": "SLOW", "size": 3.2 },
+    { "at": [218.8, 127.3], "text": "FAST", "size": 3.2 },
+    { "at": [245, 91.6], "text": "RAIN RPLNT", "size": 4.4 }
+  ],
+  "controls": [
+    {
+      "id": "fctl.elac2",
+      "at": [31, 27.5],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["FAULT", "amber"], ["OFF", "white"]]
+    },
+    {
+      "id": "fctl.sec2",
+      "at": [59.1, 27.5],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["FAULT", "amber"], ["OFF", "white"]]
+    },
+    {
+      "id": "fctl.sec3",
+      "at": [87.4, 27.5],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["FAULT", "amber"], ["OFF", "white"]]
+    },
+    {
+      "id": "fctl.fac2",
+      "at": [116.7, 27.5],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["FAULT", "amber"], ["OFF", "white"]]
+    },
+    {
+      "id": "cargo.fwd_agent",
+      "at": [25.4, 144.5],
+      "size": [21.4, 29.1],
+      "look": "key",
+      "colour": "red",
+      "guard": "red"
+    },
+    {
+      "id": "cargo.fwd_agent",
+      "at": [48, 150.3],
+      "size": [21, 21],
+      "look": "light",
+      "legends": [["SMOKE", "red"], ["DISCH", "amber"]]
+    },
+    {
+      "id": "cargo.aft_agent",
+      "at": [123.5, 144.5],
+      "size": [21.4, 29.1],
+      "look": "key",
+      "colour": "red",
+      "guard": "red"
+    },
+    {
+      "id": "cargo.aft_agent",
+      "at": [100.2, 150.3],
+      "size": [21, 21],
+      "look": "light",
+      "legends": [["SMOKE", "red"], ["DISCH", "amber"]]
+    },
+    { "id": "cargo.smoke_test", "at": [73.6, 149.4], "size": [19.7, 19.7], "look": "key", "round": true },
+    {
+      "id": "vent.blower",
+      "at": [178.7, 26.7],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["FAULT", "amber"], ["OVRD", "white"]]
+    },
+    {
+      "id": "vent.extract",
+      "at": [209.3, 26.7],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["FAULT", "amber"], ["OVRD", "white"]]
+    },
+    {
+      "id": "air.cab_fans",
+      "at": [276.6, 26.7],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["-", "white"], ["OFF", "white"]]
+    },
+    {
+      "id": "eng.man_start1",
+      "at": [178.6, 72.8],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["-", "white"], ["ON", "blue"]],
+      "guard": "black"
+    },
+    {
+      "id": "eng.man_start2",
+      "at": [209.6, 72.8],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["-", "white"], ["ON", "blue"]],
+      "guard": "black"
+    },
+    {
+      "id": "wiper.fo",
+      "at": [196.4, 118.9],
+      "size": [27, 27],
+      "look": "knob",
+      "angles": { "OFF": 0, "SLOW": 60, "FAST": 120 },
+      "names": false,
+      "touch": [28.6, 27]
+    }
+  ],
+  "dummies": [
+    { "at": [122.9, 68.7], "size": [21, 21], "look": "korry", "legends": [["FAULT", "amber"], ["OFF", "white"]] },
+    { "at": [245.5, 109.8], "size": [19.7, 19.7], "look": "key", "round": true }
+  ]
+}
