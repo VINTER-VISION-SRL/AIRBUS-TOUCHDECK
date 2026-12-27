@@ -330,7 +330,7 @@ function clickForEveryFinger() {
       // Under another finger a page does not roll on.
       const most = event.touches.length > event.changedTouches.length ? ROLLING_MS : LATE_MS
       const rolls = (on: EventTarget | null) => {
-        const page = (on as Element).closest('.page, .overlay, .details, .tabs')
+        const page = (on as Element).closest('.pan, .page, .overlay, .details, .tabs')
         const last = page && scrolled.get(page)
         return last && event.timeStamp - last.at <= Math.min(last.ms, most)
       }
