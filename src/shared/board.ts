@@ -163,6 +163,15 @@ export function drawnOf({ at, size, handle: [w, h] = size, stops = {} }: Part): 
 /** Windows and lights only show. */
 export const takesFinger = ({ id, look }: Part) => id !== undefined && look !== 'window' && look !== 'light'
 
+/** Has a control its place on one of these boards? What can be operated needs a place for a finger, not only a window. */
+export function placeOn(boards: Board[]) {
+  const shown = new Set(boards.flatMap(idsOf))
+  const operated = new Set(
+    boards.flatMap((board) => idsOf({ ...board, controls: board.controls?.filter(takesFinger) ?? [] })),
+  )
+  return (id: string, operable: boolean) => (operable ? operated : shown).has(id)
+}
+
 /**
  * Where a part takes a finger, and where its second control does if that one has a place of its own. `least` is TOUCH in
  * mm, `positions` how many the control has. What turns left and right gets a place for both, unless the file says how

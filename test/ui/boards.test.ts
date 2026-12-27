@@ -28,11 +28,17 @@ const board: Board = {
     { id: 'master', at: [175, 82], size: [10, 16], look: 'toggle', states: ['ON', 'OFF'] },
     { id: 'nav', at: [30, 115], size: [16, 10], look: 'toggle', across: true, states: ['1', 'OFF', '2'] },
     { id: 'wiper', at: [55, 115], size: [10, 16], look: 'toggle', states: ['OFF', 'SLOW', 'FAST'] },
-    { id: 'spd_mach', at: [80, 115], size: [12, 12], look: 'key', round: true },
+    { id: 'spd_mach', at: [80, 115], size: [12, 12], look: 'key', round: true, state: 'MACH', led: true },
     { id: 'side', at: [105, 115], size: [12, 12], look: 'key', text: 'L', state: 'LEFT', led: true },
     { id: 'side', at: [125, 115], size: [12, 12], look: 'key', text: 'R', state: 'RIGHT', led: true },
     { id: 'vol', at: [150, 115], size: [16, 16], look: 'dial', push: 'vol_on' },
     { id: 'lost', at: [180, 115], size: [12, 12], look: 'key', text: 'LOST' },
+    { id: 'khz', at: [60, 92], size: [20, 20], look: 'dial', ring: 'mhz' },
+    { id: 'pitch', at: [85, 85], size: [10, 24], look: 'wheel' },
+    { id: 'flaps', at: [105, 85], size: [6, 24], look: 'lever', handle: [12, 6], stops: { 0: -10, 1: -4, FULL: 10 } },
+    { id: 'thrust', at: [125, 85], size: [6, 24], look: 'lever', handle: [12, 6], stops: { 0: 10, 100: -10 } },
+    { id: 'fuel', at: [145, 85], size: [6, 20], look: 'lever', handle: [12, 10], stops: { ON: -6, OFF: 6 } },
+    { id: 'up', at: [161, 85], size: [10, 10], look: 'toggle', pair: 'down' },
   ],
 }
 const feet = { unit: 'ft', min: 0, max: 49_000, step: 100, stepFrom: { id: 'step', at: { 100: 100, 1000: 1000 } } }
@@ -52,6 +58,14 @@ const controls: ControlDef[] = [
   control('side', { type: 'selector', states: ['LEFT', 'RIGHT'] }),
   control('vol', { type: 'rotary', value: { unit: '%', min: 0, max: 100, step: 5 } }),
   control('vol_on', { ops: ['press'], states: ['OFF', 'ON'] }),
+  control('khz', { type: 'rotary', ops: ['inc', 'dec'], capability: 'WRITE' }),
+  control('mhz', { type: 'rotary', ops: ['inc', 'dec'], capability: 'WRITE' }),
+  control('pitch', { type: 'rotary', value: { min: -100, max: 100 } }),
+  control('flaps', { type: 'lever', states: ['0', '1', 'FULL'] }),
+  control('thrust', { type: 'lever', value: { unit: '%', min: 0, max: 100 } }),
+  control('fuel', { type: 'toggle', states: ['OFF', 'ON'], guard: true }),
+  control('up', { type: 'button', ops: ['press', 'release'], capability: 'WRITE' }),
+  control('down', { type: 'button', ops: ['press', 'release'], capability: 'WRITE' }),
 ]
 const view = aircraftOf(controls, [{ section: 'fcu', title: 'Board', board }])
 
@@ -242,6 +256,17 @@ test('two keys of one selector: each asks for its own position and lights when i
   await tablet.close()
 })
 
+test('the light of a key can belong to one of two positions, and a tap still goes back and forth', async () => {
+  const tablet = await open({ spd_mach: { value: 'SPD' } })
+  const key = part('spd_mach', 'key')
+  assert.equal(await tablet.page.locator(`${key}[data-on]`).count(), 0)
+  assert.deepEqual(await next(tablet, () => tablet.tap(key)), ['spd_mach', 'press', undefined])
+  tablet.state({ spd_mach: { value: 'MACH' } })
+  await tablet.page.locator(`${key}[data-on]`).waitFor()
+  assert.deepEqual(await next(tablet, () => tablet.tap(key)), ['spd_mach', 'press', undefined])
+  await tablet.close()
+})
+
 test('a small knob operates the control in its middle with a tap, and turns with a drag', async () => {
   const tablet = await open({ vol: { value: 50 } })
   assert.deepEqual(await next(tablet, () => tablet.tap(part('vol', 'dial'))), ['vol_on', 'press', undefined])
@@ -252,11 +277,76 @@ test('a small knob operates the control in its middle with a tap, and turns with
   await tablet.close()
 })
 
+test('a lever goes where the finger lets go, and passing a detent sends nothing', async () => {
+  const tablet = await open({ flaps: { value: '0' }, thrust: { value: 25 } })
+  const head = (id: string) =>
+    tablet.page.locator(part(id, 'lever')).evaluate((el) => Number((el as HTMLElement).style.getPropertyValue('--at')))
+  // The stops of the panel count, also when they are not evenly spaced.
+  assert.deepEqual([await head('flaps'), await head('thrust')], [-10, 5])
+  const flaps = part('flaps', 'lever', ' [role="slider"]')
+  const { height } = (await tablet.page.locator(flaps).boundingBox()) ?? { height: 0 }
+  const down = async () => tablet.drag(await tablet.at(flaps, 0.5, 0.1), 0, 0.8 * height, 8)
+  assert.deepEqual(await next(tablet, down), ['flaps', 'set', 'FULL'])
+  assert.equal(tablet.commands().length, 1)
+  tablet.state({ flaps: { value: 'FULL' } })
+  await until(async () => (await head('flaps')) === 10, 'the head at FULL')
+  assert.deepEqual(await next(tablet, () => tablet.tap(flaps, 0.5, 0.36)), ['flaps', 'set', '1'])
+  const thrust = part('thrust', 'lever', ' [role="slider"]')
+  assert.deepEqual(await next(tablet, () => tablet.tap(thrust, 0.5, 0.02)), ['thrust', 'set', 100])
+  assert.deepEqual(await next(tablet, () => tablet.tap(thrust, 0.5, 0.98)), ['thrust', 'set', 0])
+  await tablet.close()
+})
+
+test('a double knob turns its outer part above and its inner part below', async () => {
+  const tablet = await open()
+  const outer = part('mhz', 'dial', ' [role="slider"]')
+  const inner = part('khz', 'dial', ' [role="slider"]')
+  assert.deepEqual(await next(tablet, () => tablet.tap(outer, 0.2, 0.5)), ['mhz', 'dec', 1])
+  assert.deepEqual(await next(tablet, () => tablet.tap(inner, 0.8, 0.5)), ['khz', 'inc', 1])
+  await tablet.close()
+})
+
+test('a switch that springs back holds one control above and the other one below', async () => {
+  const tablet = await open()
+  for (const [id, look] of [
+    ['up', 'toggle'],
+    ['down', 'push'],
+  ] as const) {
+    const before = tablet.commands().length
+    await tablet.tap(part(id, look), 0.5, 0.5)
+    await until(() => tablet.commands().length === before + 2, 'press and release')
+    assert.deepEqual(
+      tablet
+        .commands()
+        .slice(before)
+        .map(({ id, op }) => [id, op]),
+      [
+        [id, 'press'],
+        [id, 'release'],
+      ],
+    )
+  }
+  await tablet.close()
+})
+
+test('a trim wheel rolls forward for nose down', async () => {
+  const tablet = await open({ pitch: { value: 0 } })
+  const wheel = part('pitch', 'wheel', ' [role="slider"]')
+  assert.deepEqual(await next(tablet, () => tablet.tap(wheel, 0.5, 0.2)), ['pitch', 'set', -1])
+  tablet.state({ pitch: { value: -1 } })
+  assert.deepEqual(await next(tablet, () => tablet.tap(wheel, 0.5, 0.8)), ['pitch', 'set', 0])
+  tablet.state({ pitch: { value: 0 } })
+  const [, , value] = await next(tablet, async () => tablet.drag(await tablet.at(wheel, 0.5, 0.5), 0, -30, 3))
+  assert(Number(value) < 0, `${value} after rolling forward`)
+  await tablet.close()
+})
+
 test('a guard has to be opened first, also when the panel draws no cover', async () => {
-  const tablet = await open({ master: { value: 'ON' } })
+  const tablet = await open({ master: { value: 'ON' }, fuel: { value: 'ON' } })
   for (const [id, look, sent] of [
     ['agent', 'key', ['press', undefined]],
     ['master', 'toggle', ['set', 'OFF']],
+    ['fuel', 'lever', ['set', 'OFF']],
   ] as const) {
     const guard = `.board .guard:has(${part(id, look).replace('.board ', '')})`
     const before = tablet.commands().length
@@ -281,6 +371,38 @@ test('every part can be used with a keyboard and has a name', async () => {
   assert.deepEqual(await next(tablet, () => page.keyboard.press('Space')), ['step', 'set', '1000'])
   await page.getByRole('button', { name: /^WARN/ }).focus()
   assert.deepEqual(await next(tablet, () => page.keyboard.press('Enter')), ['warn', 'press', undefined])
+  await tablet.close()
+})
+
+test('a list has what no board has, and what a board only shows although it can be operated', async () => {
+  const size: [number, number] = [20, 20]
+  const all = [
+    control('key'),
+    control('lamp', { type: 'display', ops: [], capability: 'READ' }),
+    control('freq'),
+    control('other'),
+    control('done', { panel: 'DONE' }),
+  ]
+  const small: Board = {
+    size: [100, 100],
+    controls: [
+      { id: 'key', at: [20, 20], size, look: 'key' },
+      { id: 'done', at: [80, 80], size, look: 'key' },
+      { id: 'lamp', at: [50, 20], size, look: 'light' },
+      { id: 'freq', at: [80, 20], size, look: 'window' },
+    ],
+  }
+  const pages = [
+    { section: 'overhead' as const, title: 'Board', board: small },
+    { section: 'overhead' as const, title: 'List', panels: ['PANEL'] },
+    { section: 'overhead' as const, title: 'Empty', panels: ['DONE'] },
+  ]
+  const tablet = await openTablet()
+  await tablet.ready(aircraftOf(all, pages))
+  const ids = (el: Element[]) => el.map((each) => (each as HTMLElement).dataset.id)
+  const listed = await tablet.page.locator('.page:not(:has(.board)) [data-id]').evaluateAll(ids)
+  assert.deepEqual(listed, ['freq', 'other'])
+  assert.equal(await tablet.page.locator('.page').count(), 2, 'a list with nothing in it is no page')
   await tablet.close()
 })
 

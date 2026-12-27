@@ -27,6 +27,8 @@ export function turning(
   send: Send,
   changed: (state: Shown, wanted?: number) => void,
   tapAt: (down: Point, knob: HTMLElement) => Tap = upperOrLower,
+  /** What a drag up does. A knob goes up, but a trim wheel rolls forward, and that is nose down. */
+  up: 1 | -1 = 1,
 ) {
   const { ops, value: spec } = def
   let state: Shown = { value: null }
@@ -61,7 +63,7 @@ export function turning(
         if (Math.sign(notches) !== way) notches = 0
         for (let i = 0; i < Math.abs(moved); i++) {
           notches += way
-          turn(way * (spec ? stepsPerNotch(spec, Math.abs(notches)) : 1))
+          turn(up * way * (spec ? stepsPerNotch(spec, Math.abs(notches)) : 1))
         }
       },
       up(_, cancelled) {

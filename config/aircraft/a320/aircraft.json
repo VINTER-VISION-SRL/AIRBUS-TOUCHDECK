@@ -18,53 +18,53 @@
   "pages": [
     {
       "section": "overhead",
-      "title": "Electrical",
-      "panels": ["ELEC", "EMER ELEC", "APU"]
+      "title": "ADIRS, FLT CTL",
+      "board": "adirs_fltctl"
     },
     {
       "section": "overhead",
-      "title": "ADIRS",
-      "panels": ["ADIRS", "IR ALIGNMENT", "FLT CTL"]
+      "title": "EVAC, GPWS, oxygen, calls",
+      "board": "left_lower"
     },
     {
       "section": "overhead",
-      "title": "Lights, signs",
-      "panels": ["EXT LT", "SIGNS"]
+      "title": "Fire, HYD, fuel",
+      "board": "centre_top"
     },
     {
       "section": "overhead",
-      "title": "Fuel, HYD",
-      "panels": ["FUEL", "HYD", "GPWS"]
+      "title": "ELEC, air",
+      "board": "centre_mid"
     },
     {
       "section": "overhead",
-      "title": "Fire",
-      "panels": ["ENG 1 FIRE", "APU FIRE", "ENG 2 FIRE", "CARGO", "ENG"]
+      "title": "Anti-ice, lights, APU, signs",
+      "board": "centre_low"
     },
     {
       "section": "overhead",
-      "title": "Air",
-      "panels": ["AIR COND", "CABIN PRESS", "VENT"]
+      "title": "Cargo, vent, ENG start",
+      "board": "right"
     },
     {
       "section": "overhead",
-      "title": "Ice, INT LT",
-      "panels": ["ANTI ICE", "WIPER", "INT LT"]
+      "title": "RMP 3 + ACP 3",
+      "board": "rmp3_acp3"
     },
     {
       "section": "overhead",
-      "title": "Calls",
-      "panels": ["CALLS", "CABIN", "OXYGEN", "EVAC", "RCDR", "COCKPIT DOOR", "MAINT"]
+      "title": "RMP 3 keypad",
+      "board": "rmp3_digital"
     },
     {
       "section": "overhead",
-      "title": "RMP 3",
-      "panels": ["RMP 3", "RMP 3 KEYPAD", "RMP 3 KEYS"]
+      "title": "Maintenance",
+      "board": "maintenance"
     },
     {
       "section": "overhead",
-      "title": "Audio 3",
-      "panels": ["ACP 3", "ACP 3 RECEPTION", "ACP 3 VOLUME"]
+      "title": "IR alignment, status",
+      "panels": ["IR ALIGNMENT", "SIGNS", "CABIN PRESS", "CALLS", "CABIN", "MAINT"]
     },
     {
       "section": "fcu",
@@ -73,53 +73,48 @@
     },
     {
       "section": "efis",
-      "title": "EFIS captain",
-      "panels": ["EFIS CAPT"]
+      "title": "EFIS CAPT",
+      "board": "efis_capt"
     },
     {
       "section": "efis",
-      "title": "EFIS first officer",
-      "panels": ["EFIS F/O"]
+      "title": "EFIS F/O",
+      "board": "efis_fo"
     },
     {
       "section": "pedestal",
-      "title": "Engines",
-      "panels": ["ENG", "PARK BRK", "COCKPIT DOOR", "DFDR, AIDS"]
+      "title": "RMP 1 + ACP 1",
+      "board": "rmp1_acp1"
+    },
+    {
+      "section": "pedestal",
+      "title": "RMP 1 keypad",
+      "board": "rmp1_digital"
+    },
+    {
+      "section": "pedestal",
+      "title": "RMP 2 + ACP 2",
+      "board": "rmp2_acp2"
+    },
+    {
+      "section": "pedestal",
+      "title": "RMP 2 keypad",
+      "board": "rmp2_digital"
+    },
+    {
+      "section": "pedestal",
+      "title": "WX radar, ATC/TCAS",
+      "board": "ped_radar_atc"
     },
     {
       "section": "pedestal",
       "title": "VHF",
-      "panels": ["VHF 1", "VHF 2", "VHF 3", "INT LT"]
+      "panels": ["VHF 1", "VHF 2", "VHF 3"]
     },
     {
       "section": "pedestal",
-      "title": "ATC, TCAS",
-      "panels": ["ATC/TCAS", "ATC KEYPAD"]
-    },
-    {
-      "section": "pedestal",
-      "title": "Weather",
-      "panels": ["WX RADAR", "SWITCHING"]
-    },
-    {
-      "section": "pedestal",
-      "title": "RMP 1",
-      "panels": ["RMP 1", "RMP 1 KEYPAD", "RMP 1 KEYS"]
-    },
-    {
-      "section": "pedestal",
-      "title": "Audio 1",
-      "panels": ["ACP 1", "ACP 1 RECEPTION", "ACP 1 VOLUME"]
-    },
-    {
-      "section": "pedestal",
-      "title": "RMP 2",
-      "panels": ["RMP 2", "RMP 2 KEYPAD", "RMP 2 KEYS"]
-    },
-    {
-      "section": "pedestal",
-      "title": "Audio 2",
-      "panels": ["ACP 2", "ACP 2 RECEPTION", "ACP 2 VOLUME"]
+      "title": "Radar, ATC, door",
+      "panels": ["WX RADAR", "ATC/TCAS", "COCKPIT DOOR"]
     },
     {
       "section": "mcdu",
@@ -128,18 +123,33 @@
     },
     {
       "section": "ecam",
-      "title": "ECAM",
+      "title": "ECAM, switching",
+      "board": "ped_ecam"
+    },
+    {
+      "section": "ecam",
+      "title": "ECAM status",
       "panels": ["ECAM CP"]
     },
     {
       "section": "displays",
-      "title": "Warnings, ISIS",
-      "panels": ["WARNING", "ISIS", "DDRMI", "PFD"]
+      "title": "Main panel",
+      "board": "main_centre"
     },
     {
       "section": "displays",
-      "title": "Clock, consoles",
-      "panels": ["CLOCK", "PFD/ND XFR", "LOUDSPEAKER", "CONSOLE"]
+      "title": "ISIS, clock",
+      "board": "isis_clock"
+    },
+    {
+      "section": "displays",
+      "title": "Outboard panels",
+      "board": "outboard"
+    },
+    {
+      "section": "displays",
+      "title": "DDRMI, PFD, clock",
+      "panels": ["DDRMI", "PFD", "CLOCK", "CONSOLE"]
     },
     {
       "section": "displays",
@@ -158,13 +168,18 @@
     },
     {
       "section": "flight",
-      "title": "Thrust, flaps",
-      "panels": ["THRUST LEVERS", "SPEED BRAKE", "FLAPS", "SIDESTICK"]
+      "title": "Engines, levers",
+      "board": "ped_engines"
     },
     {
       "section": "flight",
-      "title": "Gear, trim",
-      "panels": ["LDG GEAR", "AUTO BRK", "BRAKES", "TRIM", "TILLER"]
+      "title": "Rudder trim, brake, door",
+      "board": "ped_lower"
+    },
+    {
+      "section": "flight",
+      "title": "Lever status",
+      "panels": ["THRUST LEVERS", "FLAPS", "LDG GEAR", "BRAKES"]
     }
   ]
 }

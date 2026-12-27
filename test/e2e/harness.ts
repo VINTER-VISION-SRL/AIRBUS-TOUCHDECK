@@ -141,7 +141,7 @@ function faceOf({ def, state }: Control, get: MockSimulator['get']) {
 export const nameOf = (control: Control, get: MockSimulator['get']) => faceOf(control, get).name
 
 /** The same, read in the page. No control has all the parts, and those it does not have are left as they were wanted. */
-function look(all: Element[], wanted: Record<string, { lamps: (string | number)[] }>) {
+function look(all: Element[], wanted: Record<string, { name: string; lamps: (string | number)[] }>) {
   const faces: Record<string, object> = {}
   for (const el of all) {
     const id = el.getAttribute('data-id') ?? ''
@@ -162,10 +162,12 @@ function look(all: Element[], wanted: Record<string, { lamps: (string | number)[
     const legends = (part: string) => [...el.querySelectorAll(part)].map((each) => each.getAttribute('data-word') ?? '')
     const [drawn, lit, lamps = []] = [legends('.legend'), legends('.legend[data-lit]'), wanted[id]?.lamps]
     const dark = drawn.filter((lamp) => !lit.includes(lamp))
+    // A key for one position of a selector has that position in its name, and is pressed while the selector is there.
+    const released = el.ariaPressed === 'false'
     const face = {
-      name: el.ariaLabel,
-      // The line stays empty when another part has said it already.
-      words: texts('.word')[0] || place || window,
+      name: !released ? el.ariaLabel : el.ariaLabel === wanted[id]?.name ? 'not pressed' : undefined,
+      // The line stays empty when another part has said it already. A drawn part has a mark, and the words in its name.
+      words: texts('.word')[0] || (el.closest('.board') ? undefined : place || window),
       lamps: el.querySelector('.light')
         ? texts('.light[data-lit]')
         : drawn.length

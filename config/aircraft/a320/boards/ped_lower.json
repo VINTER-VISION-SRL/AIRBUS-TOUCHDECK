@@ -181,6 +181,7 @@
       "size": [48, 6],
       "look": "key",
       "text": "GND SPLRS ARMED",
+      "state": "ARMED",
       "textSize": 3.5,
       "led": [-27, 0]
     },

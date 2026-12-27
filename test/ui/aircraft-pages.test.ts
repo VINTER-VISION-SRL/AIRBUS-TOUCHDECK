@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { describeAircraft, loadAircraft } from '../../src/core/aircraft.ts'
-import { idsOf } from '../../src/shared/board.ts'
+import { idsOf, placeOn } from '../../src/shared/board.ts'
 import type { AircraftView, ControlDef } from '../../src/shared/protocol.ts'
-import { openTablet, positionsOf, useBrowser } from './harness.ts'
+import { openTablet, positionsOf, until, useBrowser } from './harness.ts'
 
 /** The families whose pages are finished. The pages of the others are still as the converter made them. */
 const FINISHED = ['A320']
@@ -54,14 +54,22 @@ function faults({ text, target, print }: { text: number; target: number; print: 
   return found
 }
 
-test('ARMED of the ground spoilers stands above DISARMED, because the lever is pulled up', async () => {
+test('the light of the ground spoilers is on when they are armed, and a tap arms and disarms them', async () => {
   const one = finished.find(({ key }) => key === 'a320neo')
   assert(one)
-  const view = describeAircraft(one, false)
+  const id = 'fctl.spoilers_arm'
   const tablet = await openTablet()
-  await tablet.ready(view, positionsOf(view))
-  const names = tablet.control('fctl.spoilers_arm').locator('.name')
-  assert.deepEqual(await names.allInnerTexts(), ['ARMED', 'DISARMED'], 'from top to bottom')
+  tablet.onCommand = ({ n }) => tablet.answer(n, id)
+  await tablet.ready(describeAircraft(one, false), {})
+  for (const [now, next] of [
+    ['ARMED', 'DISARMED'],
+    ['DISARMED', 'ARMED'],
+  ] as const) {
+    tablet.state({ [id]: { value: now } })
+    await tablet.page.locator(`[data-id="${id}"]${now === 'ARMED' ? '[data-on]' : ':not([data-on])'}`).waitFor()
+    await tablet.control(id).evaluate((el) => (el as HTMLElement).click())
+    await until(() => tablet.commands().at(-1)?.value === next, `a command for ${next}`)
+  }
   await tablet.close()
 })
 
@@ -101,25 +109,50 @@ for (const one of finished) {
   test(`${view.name}: every control is on one page, and every page shows something`, () => {
     const places = view.pages.flatMap(({ section, panels = [] }) => panels.map((panel) => `${section}, ${panel}`))
     assert.deepEqual([...new Set(places)], places, 'a panel is on two pages')
-    const drawn = new Set(view.pages.flatMap(({ board }) => (board ? idsOf(board) : [])))
+    const drawn = placeOn(view.pages.flatMap(({ board }) => board ?? []))
+    const left = view.controls.filter(({ id, ops }) => !drawn(id, ops.length > 0))
     const place = ({ section, panel }: ControlDef) => `${section}, ${panel}`
     for (const panel of places)
       assert(
-        view.controls.some((def) => place(def) === panel),
+        left.some((def) => place(def) === panel),
         `nothing is in ${panel}`,
       )
-    const lost = view.controls.filter((def) => !drawn.has(def.id) && !places.includes(place(def)))
+    const lost = left.filter((def) => !places.includes(place(def)))
     assert.deepEqual(lost, [])
   })
 }
+
+test('what has a guard takes no finger before the guard is open, wherever it stands', async () => {
+  const one = finished.find(({ key }) => key === 'a320neo')
+  assert(one)
+  const view = describeAircraft(one, false)
+  const guarded = view.controls.filter(({ guard, ops }) => guard && ops.length).map(({ id }) => id)
+  const tablet = await openTablet()
+  await tablet.ready(view, positionsOf(view))
+  const places = tablet.page.locator('[data-id]:not([data-look="window"], [data-look="light"])')
+  const found = await places.evaluateAll((all) =>
+    all.map((el) => [el.getAttribute('data-id') ?? '', !!el.closest('[inert]')] as const),
+  )
+  const open = found.filter(([id, closed]) => guarded.includes(id) && !closed)
+  assert.deepEqual(open, [])
+  // One tap must not cut an engine or empty a fire bottle, although the panel draws no cover there.
+  for (const id of ['eng.master1', 'eng.master2', 'fire.eng1_agent1', 'fire.eng2_agent2', 'fire.apu_agent'])
+    assert(
+      found.some(([each, closed]) => each === id && closed),
+      `${id} has a guard`,
+    )
+  await tablet.close()
+})
 
 test('a message covers no control and leaves the buttons in the bar free', async () => {
   const [one] = finished
   assert(one)
   const view = describeAircraft(one, false)
   const [first] = view.pages
+  const ids = first?.board && idsOf(first.board)
   const key = view.controls.find(
-    (c) => c.section === first?.section && first.panels?.includes(c.panel) && c.ops.includes('press') && !c.guard,
+    (c) =>
+      c.section === first?.section && (ids ?? first.panels)?.includes(ids ? c.id : c.panel) && c.ops.length && !c.guard,
   )
   assert(key)
   for (const size of [...SIZES, { width: 960, height: 600 }]) {

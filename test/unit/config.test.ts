@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { loadAircraft } from '../../src/core/aircraft.ts'
@@ -30,6 +30,17 @@ const ids = (list: RawControl[]) => list.map((c) => c.id)
 test('every aircraft loads', () => {
   assert.deepEqual(problems, [])
   assert.ok(families.length > 0)
+})
+
+test('every drawn panel has a page', () => {
+  for (const { name } of families) {
+    const { pages } = JSON.parse(readFileSync(join(dir, name, 'aircraft.json'), 'utf8')) as {
+      pages: { board?: string }[]
+    }
+    const boards = join(dir, name, 'boards')
+    const files = existsSync(boards) ? readdirSync(boards) : []
+    assert.deepEqual(pages.flatMap(({ board }) => (board ? [`${board}.json`] : [])).sort(), files.sort(), name)
+  }
 })
 
 test('an aircraft is recognised by its path alone, wherever it is installed', () => {

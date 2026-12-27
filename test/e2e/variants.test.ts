@@ -30,6 +30,9 @@ const count = ({ def }: Control) => def.states?.length ?? 0
 const onlyLight = ({ def, readable }: Control) =>
   !readable && !def.guard && !def.ops.includes('release') && def.ops.includes('press') && def.lights?.includes('ON')
 const another = ({ def }: Control, now: unknown) => def.states?.find((state) => state !== now) ?? ''
+/** Where a control stands on the pages, and what a screen reader says there. */
+const placesOf = ({ page }: Tablet, id: string) => page.locator(`[data-id="${id}"]`)
+const namesOf = (all: Element[]) => all.map((el) => [el.ariaLabel, el.ariaPressed])
 const turnUp: Kind['touch'] = (tablet, el) => tablet.turnUp(el)
 /** A drawn control goes one position on or back, as the finger touches one side or the other. */
 const toName: Kind['touch'] = async (tablet, el, control, now) => {
@@ -56,21 +59,27 @@ const KINDS: Record<string, Kind> = {
   },
   'long selector': {
     fits: (control) => reports(control, 'selector') && count(control) > 7,
-    touch: (tablet, el, { def }, now) =>
-      tablet.tap(el.getByRole('button', { name: now === def.states?.at(-1) ? /^Previous/ : /^Next/ })),
+    touch: async (tablet, el, { def }, now) => {
+      // On a drawn panel every position has a key of its own.
+      if (await tablet.isDrawn(el))
+        return tablet.tap(placesOf(tablet, def.id).and(tablet.page.locator('[aria-pressed="false"]')).first())
+      return tablet.tap(el.getByRole('button', { name: now === def.states?.at(-1) ? /^Previous/ : /^Next/ }))
+    },
   },
   rotary: { fits: (control) => reports(control, 'rotary') && control.def.ops.includes('inc'), touch: turnUp },
   number: { fits: (control) => reports(control, 'rotary') && !control.def.ops.includes('inc'), touch: turnUp },
   lever: {
     fits: (control) => reports(control, 'lever') && count(control),
-    touch: (tablet, el, control, now) => {
+    touch: async (tablet, el, control, now) => {
       const place = control.def.states?.indexOf(another(control, now)) ?? 0
+      // The stops of a drawn lever are where the real ones are. Its two ends are sure to be the first and the last.
+      if (await tablet.isDrawn(el)) return tablet.tap(el.locator('.hit'), 0.5, place ? 0.97 : 0.03)
       return tablet.tap(el.locator('.slot'), 0.5, (place + 0.5) / count(control))
     },
   },
   slider: {
     fits: (control) => reports(control, 'lever') && !count(control),
-    touch: (tablet, el) => tablet.tap(el.locator('.slot'), 0.5, 0.1),
+    touch: async (tablet, el) => tablet.tap(el.locator((await tablet.isDrawn(el)) ? '.hit' : '.slot'), 0.5, 0.1),
   },
   guarded: {
     fits: ({ def }) => def.guard && def.type === 'korry' && def.capability === 'READ_WRITE',
@@ -116,11 +125,12 @@ for (const one of aircraft) {
       for (const { kind, control, touch } of kinds) {
         const el = await tablet.find(control)
         const before = control.state(simulator.get)
-        const shown = nameOf(control, simulator.get)
+        const places = placesOf(tablet, control.def.id)
+        const shown = await places.evaluateAll(namesOf)
         line.hold()
         await touch(tablet, el, control, before.value)
         await until(() => !isDeepStrictEqual(control.state(simulator.get), before), `the ${kind} in the aircraft`)
-        assert.equal(await el.getAttribute('aria-label'), shown, `the ${kind} before the report`)
+        assert.deepEqual(await places.evaluateAll(namesOf), shown, `the ${kind} before the report`)
         line.letGo()
         await tablet.follows(control, simulator)
       }

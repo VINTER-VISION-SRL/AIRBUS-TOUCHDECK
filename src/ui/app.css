@@ -1621,8 +1621,65 @@ legend small {
 .board .part[data-blank] .hand {
   visibility: hidden;
 }
-.board :is(button.part:active, [data-held]) > .drawing {
+.board :is(button.part:active, [data-held]):not([data-look="toggle"]) > .drawing {
   transform: var(--press);
+}
+
+/* A lever: its slot, its head, and where the head shall go. */
+.board .trench {
+  fill: #101214;
+  stroke: #8a949a;
+  stroke-width: 0.4;
+}
+.board .head {
+  fill: #59636a;
+  stroke: #c3cace;
+  stroke-width: 0.5;
+}
+.board .sled {
+  transform: translateY(calc(var(--at, 0) * 1px));
+  transition: transform var(--move);
+}
+.board .wish {
+  opacity: 0;
+  transform: translateY(calc(var(--ghost, 0) * 1px));
+}
+.board [data-asked] .wish {
+  opacity: 0.5;
+}
+
+/* A hinged cover is a frame around its key. Without one on the panel, the open guard still shows. */
+.board .guard > .cover {
+  inset: 0;
+}
+.board .guard > .cover::before {
+  content: none;
+}
+.board .lid {
+  fill: none;
+  stroke: var(--ink, #0a0b0c);
+  stroke-width: 1.8;
+  transition: opacity var(--move);
+}
+.board .guard[data-open] {
+  outline: 2px dashed var(--amber);
+}
+.board .guard[data-open] .lid {
+  opacity: 0.3;
+}
+
+/* A dial has no words, a pushed-in knob is lit, and a switch that springs back follows the finger. */
+.board [data-look="dial"] .op {
+  color: transparent;
+}
+.board .part:has(> [data-look="push"][data-on]) .pit {
+  fill: color-mix(in srgb, var(--white) 80%, transparent);
+}
+.board [data-look="toggle"][data-held] .stick {
+  --at: -4;
+}
+.board [data-look="toggle"]:has(+ [data-look="push"][data-held]) .stick {
+  --at: 4;
 }
 
 /* Boards end */

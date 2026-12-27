@@ -22,6 +22,7 @@ import type { ControlDef } from '../shared/protocol.ts'
 import { claim } from './controls/claim.ts'
 import { format, frame, type MakeControl, type Shown } from './controls/control.ts'
 import { guarded } from './controls/guard.ts'
+import { sliding } from './controls/lever.ts'
 import { positions } from './controls/positions.ts'
 import { pressable } from './controls/press.ts'
 import { turning } from './controls/rotary.ts'
@@ -121,10 +122,13 @@ const teeth = (r: number) => {
 }
 
 const lamp: Picture = ({ look, size, round, legends = [], text, textSize = 3 }, small) => {
-  const [width, height] = size
+  // A FIRE pushbutton has a dark face on a red plate.
+  const fire = look === 'fire'
+  const [width, height] = fire ? [0.78 * size[0], 0.76 * size[1]] : size
   const two = legends.length === 2
   return [
-    ...solid(look === 'fire' ? 'red' : 'glass', size, round),
+    ...solid(fire ? 'red' : 'glass', size, round),
+    ...(fire ? [rect('glass', [width, height], 0.6)] : []),
     ...(two ? [stroke('divide', [1 - width / 2, 0], [width / 2 - 1, 0])] : []),
     ...legends.map(([word, colour = 'white', drawn = word], i) => {
       const y = two ? (i - 0.5) * (height / 2) : 0
@@ -188,20 +192,19 @@ const PICTURES: Record<Look, Picture> = {
         'g',
         { class: 'hand' },
         ...(text
-          ? [rect('grip', [4.4, 1.8 * r], 1.2), words('ink', text, textSize, small, { room: 1.7 * r, turn: -90 })]
+          ? [
+              rect('metal', [0.16 * r, 0.8 * r], 0.5, [0, -0.5 * r]),
+              rect('grip', [2 * r, 0.4 * r], 0.2 * r),
+              words('ink', text, textSize, small, { room: 1.8 * r }),
+            ]
           : [rect('grip', [0.6 * r, 1.9 * r], 0.25 * r), needle()]),
       ),
     ]
   },
   dial: ({ size, ring }) => {
     const r = Math.min(...size) / 2
-    if (ring)
-      return [
-        ...solid('metal', [2 * r, 2 * r], true),
-        teeth(r),
-        ...solid('dark', [1.24 * r, 1.24 * r], true),
-        disc('pit', 0.45 * r),
-      ]
+    // The inner one of two knobs. The outer one is a part of its own, below it.
+    if (ring) return [...solid('dark', [1.24 * r, 1.24 * r], true), teeth(0.62 * r), disc('pit', 0.42 * r)]
     const hand = svg('g', { class: 'hand' }, stroke('needle', [0, -0.35 * r], [0, -0.92 * r]))
     return [...solid('dark', [2 * r, 2 * r], true), disc('pit', 0.72 * r), hand]
   },
@@ -217,7 +220,24 @@ const PICTURES: Record<Look, Picture> = {
       return stroke('divide', [0.5 - width / 2, y], [width / 2 - 0.5, y])
     }),
   ],
-  lever: ({ size }) => [rect('pit', size, 1)],
+  lever: ({ size, handle = [0.84 * size[0], 0.2 * size[1]], text, textSize = 3 }, small) => [
+    rect('trench', size, 1),
+    svg(
+      'g',
+      { class: 'sled' },
+      ...solid('head', handle),
+      ...(text ? [words('ink', text, textSize, small, { room: handle[0] - 2 })] : []),
+    ),
+    svg('g', { class: 'wish' }, rect('head', handle, 0.9)),
+  ],
+}
+
+/** A part with the frame of its hinged cover. */
+const shapesOf = (part: Part, small: number) => {
+  const shapes = PICTURES[part.look](part, small)
+  if (!part.guard) return shapes
+  const lid = rect('lid', [part.size[0] + 2.2, part.size[1] + 2.2], 1.2)
+  return [...shapes, part.guard === 'red' ? tint(lid, 'red') : lid]
 }
 
 const drawing = (viewBox: number[], ...shapes: SVGElement[]) =>
@@ -238,9 +258,11 @@ const radios = ({ label }: ControlDef, names: HTMLElement[]) =>
 
 /** Pushbuttons and lights, a key that is one position of a selector, and the middle of a knob, which has no picture. */
 const press =
-  ({ look, state: own }: Part, picture?: SVGElement): MakeControl =>
+  ({ look, state: lamp = 'ON', state }: Part, picture?: SVGElement): MakeControl =>
   (def, send) => {
     const finger = look !== 'light'
+    // A switch with two positions goes back and forth, also when its light belongs to one of them.
+    const own = def.type === 'toggle' ? undefined : state
     const { el, show } = frame(def, finger ? 'button' : 'div', picture ? look : 'push')
     const position = positions(def, send)
     const hear = finger && own === undefined ? pressable(el, def, send) : position.show
@@ -256,7 +278,7 @@ const press =
         const words = def.lights ? (lit ?? []) : [String(value)]
         for (const legend of legends)
           legend.toggleAttribute('data-lit', words.includes(legend.getAttribute('data-word') ?? ''))
-        el.toggleAttribute('data-on', def.lights && own === undefined ? words.length > 0 : value === (own ?? 'ON'))
+        el.toggleAttribute('data-on', def.lights && own === undefined ? words.length > 0 : value === lamp)
         if (def.lights) el.toggleAttribute('data-blank', !lit)
         if (own === undefined) return
         el.setAttribute('aria-label', `${def.label}, ${own}`)
@@ -384,16 +406,16 @@ const glass =
     }
   }
 
-/** Where a value stands on a dial. Between two marks the scale is even. */
-function angleOn(marks: [value: number, angle: number][], value: number) {
-  let angle = marks[0]?.[1] ?? 0
-  for (const [i, [value1, angle1]] of marks.entries()) {
-    const [value0, angle0] = marks[i - 1] ?? [value1, angle1]
+/** Where a value stands on a dial or beside a lever. Between two marks the scale is even. */
+function onScale(marks: Point[], value: number) {
+  let at = marks[0]?.[1] ?? 0
+  for (const [i, [value1, at1]] of marks.entries()) {
+    const [value0, at0] = marks[i - 1] ?? [value1, at1]
     if (value < value0) break
     const part = value1 === value0 ? 1 : (Math.min(value, value1) - value0) / (value1 - value0)
-    angle = angle0 + part * (angle1 - angle0)
+    at = at0 + part * (at1 - at0)
   }
-  return angle
+  return at
 }
 
 /** Knobs that turn. The left and right third turn, the middle pushes and pulls or operates the control inside. */
@@ -415,15 +437,18 @@ const turn =
         show(state)
         for (const { id, ask } of windows) if (id === def.id) ask(wanted)
         const value = wanted ?? state.value
-        if (typeof value === 'number') el.style.setProperty('--angle', `${angleOn(marks, value)}deg`)
+        if (typeof value === 'number') el.style.setProperty('--angle', `${onScale(marks, value)}deg`)
       },
       ({ clientX, clientY }, area) => {
         const { left, top, width, height } = area.getBoundingClientRect()
+        // Seen from above, up is forward, and forward is nose down.
+        if (look === 'wheel') return clientY < top + height / 2 ? -1 : 1
         const x = (clientX - left) / width
         if (!middle.length || (look !== 'dial' && Math.abs(x - 0.5) > 1 / 6)) return x < 0.5 ? -1 : 1
         const key = middle[clientY < top + height / 2 ? 0 : middle.length - 1]
         return () => key?.click()
       },
+      look === 'wheel' ? -1 : 1,
     )
     for (const key of keys) key.className = 'op'
     const inside = defs.get(push)
@@ -433,6 +458,40 @@ const turn =
       middle = look === 'dial' || box[3] - box[1] < 1.95 * least ? keys.slice(0, 1) : keys
     knob.append(picture)
     el.append(knob, ...middle, word)
+    return { el, update }
+  }
+
+/** The head of a lever stands at the stops of the panel and goes where the finger lets go. */
+const slide =
+  (part: Part, picture: SVGElement, [, top, , bottom]: Box): MakeControl =>
+  (def, send) => {
+    const { states, value: { min = 0, max = 100 } = {} } = def
+    const far = 0.4 * part.size[1]
+    // The places of a lever, as `sliding` counts them, and where the head stands there, in mm from the middle of the slot.
+    const stops = part.stops
+      ? Object.entries(part.stops).map(([name, y]): Point => {
+          return [states ? states.indexOf(name) / (states.length - 1) : (max - Number(name)) / (max - min), y]
+        })
+      : [[0, -far] satisfies Point, [1, far] satisfies Point]
+    const sorted = (marks: Point[]) => marks.sort(([a], [b]) => a - b)
+    const heights = sorted(stops)
+    const places = sorted(stops.map(([place, y]) => [y, place]))
+    const { el, show } = frame(def, 'div', 'lever')
+    const slot = h('div', { class: 'hit' })
+    slot.append(picture)
+    el.append(slot)
+    const update = sliding(
+      def,
+      send,
+      slot,
+      (y) => onScale(places, top + y * (bottom - top) - part.at[1]),
+      (state, now, wanted) => {
+        show(state)
+        if (now !== undefined) el.style.setProperty('--at', String(onScale(heights, now)))
+        if (wanted !== undefined) el.style.setProperty('--ghost', String(onScale(heights, wanted)))
+        el.toggleAttribute('data-asked', wanted !== undefined)
+      },
+    )
     return { el, update }
   }
 
@@ -466,7 +525,7 @@ const MAKERS: Record<Look, (part: Part, picture: SVGElement, box: Box, bench: Be
   fcu: turn,
   dial: turn,
   wheel: turn,
-  lever: press,
+  lever: slide,
 }
 
 const flow = ({ path, arrow, colour }: Line) => {
@@ -520,16 +579,21 @@ export function boardPage(title: string, board: Board, controls: readonly Contro
     if (!def) return []
     const finger = takesFinger(part)
     const [own, second] = finger ? touchOf(part, least, def.states?.length ?? 0) : [drawnOf(part)]
-    const picture = face(part, own, PICTURES[part.look](part, small))
+    const picture = face(part, own, shapesOf(part, small))
     if (part.look === 'window' && onBlack(part)) picture.classList.add('bare')
     const maker = MAKERS[part.look](part, picture, own, bench)
     const el = make(def, finger && (def.guard || part.guard) ? guarded(maker) : maker)
     if (part.guard) el.setAttribute('data-cover', part.guard)
-    const ring = defs.get(part.ring ?? '')
-    return [
-      only(place(el, own), part.when),
-      ...(ring && second ? [place(make(ring, ringOf(part, second)), second)] : []),
-    ]
+    const first = only(place(el, own), part.when)
+    const other = defs.get(part.ring ?? part.pair ?? '')
+    if (!other || !second) return [first]
+    const add = (maker: MakeControl) => place(make(other, maker), second)
+    if (part.pair) return [first, add(press(part))]
+    if (part.look === 'fcu') return [first, add(ringOf(part, second))]
+    // The outer one of two knobs lies below the inner one.
+    const r = Math.min(...part.size) / 2
+    const rim = face(part, second, [...solid('metal', [2 * r, 2 * r], true), teeth(r)])
+    return [add(turn({ ...part, push: '' }, rim, second, bench)), first]
   }
 
   // The server leaves out a control with a mistake. Its picture still shows where it is on the real panel.
@@ -550,10 +614,11 @@ export function boardPage(title: string, board: Board, controls: readonly Contro
       svg('polygon', { class: `plate ${plate.colour ?? 'blue'}`, points: cornersOf(plate).join(' ') }),
     ),
     ...lines.map(flow),
-    ...still.map((part) => around(part, PICTURES[part.look](part, small))),
-    ...texts.map((text) => only(engrave(text, small), text.when)),
+    ...still.map((part) => around(part, shapesOf(part, small))),
   )
-  const area = h('div', { class: 'board' }, base, ...parts.flatMap(build))
+  // Above the parts, so that the head of a lever does not hide the words beside it.
+  const print = drawing([0, 0, width, height], ...texts.map((text) => only(engrave(text, small), text.when)))
+  const area = h('div', { class: 'board' }, base, ...parts.flatMap(build), print)
   area.style.setProperty('--width', String(width))
   area.style.setProperty('--height', String(height))
   return h('section', { class: 'page real', 'aria-label': title }, area)
