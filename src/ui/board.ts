@@ -621,5 +621,50 @@ export function boardPage(title: string, board: Board, controls: readonly Contro
   const area = h('div', { class: 'board' }, base, ...parts.flatMap(build), print)
   area.style.setProperty('--width', String(width))
   area.style.setProperty('--height', String(height))
-  return h('section', { class: 'page real', 'aria-label': title }, area)
+  area.style.setProperty('--big', `${scale}px`)
+  return h('section', { class: 'page real', 'aria-label': title }, ...zoomable(area, size, scale))
+}
+
+/** A key that would be smaller than this cannot be pressed with any trust, in CSS px. */
+const PRESSABLE = 32
+
+/**
+ * On a phone a whole panel is too small for a finger. A button changes between all of it and keys of full size, in which
+ * the panel scrolls. `scale` is how many px of the big state a mm has.
+ */
+function zoomable(area: HTMLElement, [width, height]: Point, scale: number) {
+  const pan = h('div', { class: 'pan' }, area)
+  const zoom = h('button', { type: 'button', class: 'zoom' })
+  let chosen: boolean | undefined
+  let placed = false
+  // A big view must not start at an empty corner of the panel: then it goes to the controls nearest to it.
+  const place = () => {
+    const from = pan.getBoundingClientRect()
+    const boxes = [...area.querySelectorAll('[data-id]')].map((el) => el.getBoundingClientRect())
+    const [first] = boxes.sort((a, b) => a.left + a.top - b.left - b.top)
+    if (!first) return
+    placed = true
+    if (boxes.some((box) => box.right <= from.right && box.bottom <= from.bottom)) return
+    pan.scrollBy(first.left - from.left - 40, first.top - from.top - 40)
+  }
+  const show = (big: boolean) => {
+    // As on every page that scrolls: a drag moves the page and turns nothing.
+    pan.toggleAttribute('data-scrolls', big)
+    zoom.textContent = big ? 'Fit' : 'Zoom'
+    zoom.setAttribute('aria-label', big ? 'Show the whole panel' : 'Make the panel bigger')
+    if (big && !placed) place()
+  }
+  show(false)
+  zoom.onclick = () => {
+    chosen = !pan.hasAttribute('data-scrolls')
+    show(chosen)
+  }
+  new ResizeObserver(() => {
+    const { clientWidth, clientHeight } = pan
+    // Without the button, as on a tablet, the panel always fits.
+    if (!clientWidth || !clientHeight) return
+    const fitted = (TOUCH * Math.min(clientWidth / width, clientHeight / height)) / scale
+    show(zoom.clientWidth > 0 && (chosen ?? fitted < PRESSABLE))
+  }).observe(pan)
+  return [pan, zoom]
 }
