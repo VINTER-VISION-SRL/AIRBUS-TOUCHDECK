@@ -1,4 +1,6 @@
 import { type AircraftView, type ControlDef, SECTIONS, type Section } from '../shared/protocol.ts'
+import { boardPage } from './board.ts'
+import type { MakeControl } from './controls/control.ts'
 import { h, memory } from './dom.ts'
 import { mcdu, typeOn } from './mcdu.ts'
 
@@ -19,7 +21,7 @@ const LARGEST_PX = 26
 /** How wide a panel may ask to be, in em. It grows to fill its row anyway. */
 const FOLDS = [200, 45, 34, 26, 23, 20, 17]
 
-export type MakeElement = (def: ControlDef) => HTMLElement
+export type MakeElement = (def: ControlDef, maker?: MakeControl) => HTMLElement
 
 /** The section rail, the page tabs, and one horizontal scroller with every page of the aircraft. */
 export function createPager() {
@@ -104,6 +106,8 @@ export function createPager() {
     width = clientWidth
     for (const { el } of pages) {
       for (const key of el.querySelectorAll('[data-lifted]')) key.removeAttribute('data-lifted')
+      // A drawn panel has its own scale.
+      if (el.querySelector('.board')) continue
       fit(el)
       level(el)
     }
@@ -133,7 +137,8 @@ export function createPager() {
     tabs,
     /** Builds all pages. The user stays on the page, or at least in the section, if the new aircraft has it. */
     show(view: AircraftView | null, make: MakeElement) {
-      pages = (view?.pages ?? []).flatMap(({ section, title, panels }) => {
+      pages = (view?.pages ?? []).flatMap(({ section, title, panels = [], board }) => {
+        if (view && board) return [{ section, title, el: boardPage(title, board, view.controls, make) }]
         const filled = panels.flatMap((panel) => {
           const defs = view?.controls.filter((def) => def.section === section && def.panel === panel) ?? []
           // Only an aircraft without this list is asked by the name of the panel.
@@ -186,7 +191,7 @@ function fieldset(title: string, defs: ControlDef[], make: MakeElement, keyboard
     'fieldset',
     { class: 'panel', 'data-quiet': quiet },
     h('legend', {}, title, ...(notes.length ? [h('small', {}, notes.join(', '))] : [])),
-    keyboard ? mcdu(defs, make) : h('div', { class: 'controls' }, ...defs.map(make)),
+    keyboard ? mcdu(defs, make) : h('div', { class: 'controls' }, ...defs.map((def) => make(def))),
   )
   el.style.setProperty('--grow', String(defs.length))
   return el

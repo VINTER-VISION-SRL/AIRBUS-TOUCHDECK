@@ -69,7 +69,7 @@
     {
       "section": "fcu",
       "title": "Glareshield",
-      "panels": ["FCU"]
+      "board": "glareshield"
     },
     {
       "section": "efis",

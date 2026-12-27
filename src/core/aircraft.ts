@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { type Board, idsOf } from '../shared/board.ts'
 import { type AircraftView, type Detected, type Keyboard, MAX_ID, type Page, SECTIONS } from '../shared/protocol.ts'
+import { checkBoard } from './board.ts'
 import {
   type Control,
   checkFields,
@@ -21,7 +23,8 @@ type MatchRule = Partial<Record<keyof Detected, string>>
 interface FamilyFile {
   family: string
   variants: { key: string; name: string; match: MatchRule[]; example: Detected }[]
-  pages: Page[]
+  /** `board` is the name of a file in the folder `boards`. */
+  pages: (Omit<Page, 'board'> & { board?: string })[]
 }
 
 /** `only` limits a control to some variants of the family. */
@@ -67,9 +70,9 @@ export function loadAircraft(dir: string): { aircraft: Aircraft[]; problems: str
       const controls: ControlsFile = read('controls.json')
       if (!Array.isArray(controls.controls)) throw new Error('"controls" must be a list')
       checkFields(controls, { controls: 1, mcdu: 1 })
-      const leaveOut = (mistake: string) =>
-        problems.add(`${folder.name}/controls.json: ${mistake}. TouchDeck leaves this out.`)
-      const family = buildFamily(read('aircraft.json'), controls, leaveOut)
+      const leaveOut = (mistake: string, file = 'controls.json') =>
+        problems.add(`${folder.name}/${file}: ${mistake}. TouchDeck leaves this out.`)
+      const family = buildFamily(read('aircraft.json'), controls, leaveOut, read)
       const keys = [...aircraft, ...family].map((a) => a.key)
       const twice = keys.find((key, i) => keys.indexOf(key) < i)
       if (twice) throw new Error(`the key "${twice}" is used twice`)
@@ -83,27 +86,46 @@ export function loadAircraft(dir: string): { aircraft: Aircraft[]; problems: str
   return { aircraft, problems: [...problems] }
 }
 
-/** `onMistake` gets a line for each control that is left out. Without it the first mistake is an error. */
+/**
+ * `onMistake` gets a line for each control, or part of a board, that is left out. Without it the first mistake is an
+ * error. `read` reads another file of the family.
+ */
 export function buildFamily(
   file: FamilyFile,
   { controls, mcdu }: ControlsFile,
-  onMistake: (mistake: string) => void = (mistake) => {
+  onMistake: (mistake: string, file?: string) => void = (mistake) => {
     throw new Error(mistake)
+  },
+  read: (name: string) => Board = (name) => {
+    throw new Error(`there is no file "${name}"`)
   },
 ): Aircraft[] {
   checkFields(file, { family: 1, variants: 1, pages: 1 })
   if (typeof file.family !== 'string' || !file.family) throw new Error('"family" must be a text, for example "A330"')
   for (const page of file.pages) {
-    checkFields(page, { section: 1, title: 1, panels: 1 })
+    checkFields(page, { section: 1, title: 1, panels: 1, board: 1 })
     if (!SECTIONS.includes(page.section)) throw new Error(`unknown section "${page.section}"`)
     if (!page.title) throw new Error(`a page of the section "${page.section}" has no title`)
+    if (!page.panels === !page.board) throw new Error(`the page "${page.title}" needs either "panels" or "board"`)
   }
   for (const variant of file.variants) {
     checkFields(variant, { key: 1, name: 1, match: 1, example: 1 })
     if (variant.key?.length > MAX_ID) throw new Error(`the key "${variant.key}" has more than ${MAX_ID} characters`)
   }
-  const panels = new Set(file.pages.flatMap((p) => p.panels.map((panel) => `${p.section}/${panel}`)))
   const variants = file.variants.map((v) => v.key)
+  const panels = new Set(file.pages.flatMap((p) => p.panels?.map((panel) => `${p.section}/${panel}`) ?? []))
+  const byId = new Map(controls.map((c) => [c?.id, c]))
+  const onBoard = new Set<string>()
+  const pages = file.pages.map(({ board: name, ...page }): Page => {
+    if (!name) return page
+    const file = `boards/${name}.json`
+    const content = read(file)
+    const { board, mistakes } = checkBoard(content, byId)
+    for (const mistake of mistakes) onMistake(mistake, file)
+    // Also the controls of a part that has a mistake. One line about it is enough.
+    for (const id of idsOf(content)) onBoard.add(id)
+    return { ...page, board }
+  })
   let keys: RawControl[] = []
   let keyboards: Keyboard[] = []
   if (mcdu)
@@ -130,8 +152,10 @@ export function buildFamily(
         return [`${c.id}: defined twice`]
       }
       seen.add(c.id)
-      if (!panels.has(`${c.section}/${c.panel}`))
-        return [`${c.id}: no page of the section "${c.section}" shows the panel "${c.panel}"`]
+      if (!panels.has(`${c.section}/${c.panel}`) && !onBoard.has(c.id))
+        return [
+          `${c.id}: no page of the section "${c.section}" shows the panel "${c.panel}", and no board shows the control`,
+        ]
       try {
         compiled.set(c.id, compileControl(c))
         return []
@@ -165,7 +189,7 @@ export function buildFamily(
       key,
       name,
       family: file.family,
-      pages: file.pages,
+      pages,
       keyboards,
       example,
       controls: compiled,

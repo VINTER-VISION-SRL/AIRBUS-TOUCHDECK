@@ -30,15 +30,24 @@ const count = ({ def }: Control) => def.states?.length ?? 0
 const onlyLight = ({ def, readable }: Control) =>
   !readable && !def.guard && !def.ops.includes('release') && def.ops.includes('press') && def.lights?.includes('ON')
 const another = ({ def }: Control, now: unknown) => def.states?.find((state) => state !== now) ?? ''
-const turnUp: Kind['touch'] = (tablet, el) => tablet.tap(el.locator('.knob'), 0.5, 0.25)
-const toName: Kind['touch'] = (tablet, el, control, now) =>
-  tablet.tap(el.getByRole('radio', { name: another(control, now), exact: true }))
+const turnUp: Kind['touch'] = (tablet, el) => tablet.turnUp(el)
+/** A drawn control goes one position on or back, as the finger touches one side or the other. */
+const toName: Kind['touch'] = async (tablet, el, control, now) => {
+  const name = another(control, now)
+  if (!(await tablet.isDrawn(el))) return tablet.tap(el.getByRole('radio', { name, exact: true }))
+  const { states = [] } = control.def
+  const side = states.indexOf(name) > states.indexOf(String(now)) ? 0.9 : 0.1
+  return tablet.tap(el.locator('.hit'), side, side)
+}
 
 /** The kinds of controls that show what they do. The first control that fits is taken, whatever its name is. */
 const KINDS: Record<string, Kind> = {
   button: { fits: onlyLight, touch: (tablet, el) => tablet.tap(el) },
   korry: { fits: (control) => reports(control, 'korry'), touch: (tablet, el) => tablet.tap(el) },
-  toggle: { fits: (control) => reports(control, 'toggle'), touch: (tablet, el) => tablet.tap(el.locator('.bat')) },
+  toggle: {
+    fits: (control) => reports(control, 'toggle'),
+    touch: async (tablet, el) => tablet.tap(el.locator((await tablet.isDrawn(el)) ? '.hit' : '.bat')),
+  },
   // The page draws a selector as a switch, as a knob or as a list. That depends on the number of positions.
   selector: { fits: (control) => reports(control, 'selector') && count(control) <= 3, touch: toName },
   'round selector': {
@@ -214,7 +223,7 @@ test('A320neo: one click of the altitude knob is 100 or 1000 ft, as the ring say
       await tablet.tap(tablet.control(ring.def.id).getByRole('radio', { name: step, exact: true }))
     await until(() => ring.state(simulator.get).value === step, `the ring at ${step}`)
     await tablet.follows(ring, simulator)
-    await tablet.tap(el.locator('.knob'), 0.5, 0.25)
+    await tablet.turnUp(el)
     await until(() => alt.state(simulator.get).value === feet, `${feet} ft in the aircraft`)
     await tablet.follows(alt, simulator)
   }

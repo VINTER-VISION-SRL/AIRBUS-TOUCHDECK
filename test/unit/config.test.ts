@@ -13,7 +13,9 @@ const matching = (title: string, path: string) => aircraft.filter((a) => a.match
 
 const families = readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory())
 const texts = families.flatMap(({ name }) =>
-  ['aircraft.json', 'controls.json'].map((file) => readFileSync(join(dir, name, file), 'utf8')),
+  readdirSync(join(dir, name), { recursive: true, encoding: 'utf8' })
+    .filter((file) => file.endsWith('.json'))
+    .map((file) => readFileSync(join(dir, name, file), 'utf8')),
 )
 const found = (pattern: RegExp) => texts.flatMap((text) => [...text.matchAll(pattern)].map((m) => m[0]))
 

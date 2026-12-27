@@ -8,7 +8,7 @@ import {
   type ValueSpec,
 } from '../shared/protocol.ts'
 import { SLOP_PX, TOUCHES } from './controls/claim.ts'
-import type { Control, Send, Shown } from './controls/control.ts'
+import type { Control, MakeControl, Send, Shown } from './controls/control.ts'
 import { makeControl } from './controls/index.ts'
 import { createDetails } from './details.ts'
 import { h, memory } from './dom.ts'
@@ -79,50 +79,52 @@ export function createApp(root: HTMLElement, link: Link) {
     setTimeout(() => el.remove(), TOAST_MS)
   }
 
-  const make = (own: Cockpit) => (def: ControlDef) => {
-    let unanswered = 0
-    let late: ReturnType<typeof setTimeout> | undefined
-    // Every answer starts the time anew, because a fast turn always has a few commands on the way.
-    const waitFor = (by: 1 | -1) => {
-      unanswered += by
-      if (by > 0 && unanswered > 1) return
-      clearTimeout(late)
-      if (by < 0) control.el.removeAttribute('data-waiting')
-      if (unanswered) late = setTimeout(() => control.el.toggleAttribute('data-waiting', true), WAITING_MS)
-    }
-    const send: Send = async (op, { value, count } = {}) => {
-      const refusal = refuse(def, op, value)
-      if (refusal) toast(refusal)
-      // A release always goes out: the finger is off the button, whatever happened in between.
-      if (refusal || (op !== 'release' && !(ready() && own === cockpit))) return null
-      waitFor(1)
-      const ack = await link.command({
-        epoch: own.epoch,
-        id: def.id,
-        op,
-        ...(value === undefined ? {} : { value }),
-        ...(count === undefined ? {} : { count }),
-      })
-      waitFor(-1)
-      own.answers.set(def.id, ack)
-      if (ack && op === 'set' && typeof value === 'string') {
-        own.tapped.set(def.id, value)
-        update(own, def.id, own.states.get(def.id) ?? { value: null })
+  const make =
+    (own: Cockpit) =>
+    (def: ControlDef, maker: MakeControl = makeControl) => {
+      let unanswered = 0
+      let late: ReturnType<typeof setTimeout> | undefined
+      // Every answer starts the time anew, because a fast turn always has a few commands on the way.
+      const waitFor = (by: 1 | -1) => {
+        unanswered += by
+        if (by > 0 && unanswered > 1) return
+        clearTimeout(late)
+        if (by < 0) control.el.removeAttribute('data-waiting')
+        if (unanswered) late = setTimeout(() => control.el.toggleAttribute('data-waiting', true), WAITING_MS)
       }
-      if (ack && !ack.ok && ack.error !== 'STALE_AIRCRAFT' && ready() && own === cockpit)
-        toast(ack.message.includes(def.label) ? ack.message : `${def.label}: ${ack.message}`)
-      showDetails()
-      return ack
+      const send: Send = async (op, { value, count } = {}) => {
+        const refusal = refuse(def, op, value)
+        if (refusal) toast(refusal)
+        // A release always goes out: the finger is off the button, whatever happened in between.
+        if (refusal || (op !== 'release' && !(ready() && own === cockpit))) return null
+        waitFor(1)
+        const ack = await link.command({
+          epoch: own.epoch,
+          id: def.id,
+          op,
+          ...(value === undefined ? {} : { value }),
+          ...(count === undefined ? {} : { count }),
+        })
+        waitFor(-1)
+        own.answers.set(def.id, ack)
+        if (ack && op === 'set' && typeof value === 'string') {
+          own.tapped.set(def.id, value)
+          update(own, def.id, own.states.get(def.id) ?? { value: null })
+        }
+        if (ack && !ack.ok && ack.error !== 'STALE_AIRCRAFT' && ready() && own === cockpit)
+          toast(ack.message.includes(def.label) ? ack.message : `${def.label}: ${ack.message}`)
+        showDetails()
+        return ack
+      }
+      const control = maker(def, send)
+      const { stepFrom } = def.value ?? {}
+      const shown = stepFrom ? { ...control, update: () => control.update(withClick(own, def.id, stepFrom)) } : control
+      for (const id of stepFrom ? [def.id, stepFrom.id] : [def.id])
+        own.controls.set(id, [...(own.controls.get(id) ?? []), shown])
+      // Before the page is measured, because the words for missing data need room too.
+      update(own, def.id, { value: null })
+      return control.el
     }
-    const control = makeControl(def, send)
-    const { stepFrom } = def.value ?? {}
-    const shown = stepFrom ? { ...control, update: () => control.update(withClick(own, def.id, stepFrom)) } : control
-    for (const id of stepFrom ? [def.id, stepFrom.id] : [def.id])
-      own.controls.set(id, [...(own.controls.get(id) ?? []), shown])
-    // Before the page is measured, because the words for missing data need room too.
-    update(own, def.id, { value: null })
-    return control.el
-  }
 
   /** The simulator may not report the switch, or not move it. Then the clicks go by the last tap on it. */
   const withClick = (own: Cockpit, id: string, { id: from, at }: NonNullable<ValueSpec['stepFrom']>): Shown => {

@@ -74,7 +74,7 @@ describe('what can go wrong', { concurrency: 2 }, () => {
       const shown = await el.getAttribute('aria-label')
       const { value } = control.state(simulator.get)
       holdBack = () => simulator.move(id, value ?? 0)
-      await tablet.tap(control === knob ? el.locator('.knob') : el, 0.5, 0.25)
+      await (control === knob ? tablet.turnUp(el) : tablet.tap(el))
       await until(async () => simulator.writes.length > 0, `${id} being asked to move`)
       await tablet.page.locator('.toasts', { hasText: `${label} did not move. Is the simulator paused?` }).waitFor()
       simulator.writes.splice(0)

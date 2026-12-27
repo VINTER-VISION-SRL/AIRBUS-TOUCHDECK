@@ -4963,6 +4963,8 @@
       "label": "FPA",
       "type": "display",
       "value": {
+        "min": -9.9,
+        "max": 9.9,
         "unit": "deg",
         "decimals": 1
       },
@@ -12980,7 +12982,6 @@
       "hubhop:A320",
       "yourcontrols:1164",
       "yourcontrols:1587"
-    ],
-    "note": "The text of the screen cannot be shown."
+    ]
   }
 }

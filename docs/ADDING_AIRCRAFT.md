@@ -70,7 +70,8 @@ exposes its cockpit, not for typing.
    SIMULATOR VERIFIED. The check moves every other control that can be operated, so make sure first that no risky one is
    without `risk`.
 
-A different cockpit needs no new screens. The tablet draws the pages, panels and control types that the mapping names. If
+A different cockpit needs no new screens. The tablet draws the pages, panels and control types that the mapping names. A
+page can also look like the real panel: see [Drawn panels](CONTROL_MODEL.md#drawn-panels). If
 an aircraft has a control that none of the seven types can show, add a type to
 [`src/shared/protocol.ts`](../src/shared/protocol.ts) and [`src/ui/controls`](../src/ui/controls), so that every aircraft
 can use it.

@@ -12,6 +12,7 @@ import { parseArgs } from 'node:util'
 import { type Aircraft, detectAircraft, loadAircraft, parseJson } from '../src/core/aircraft.ts'
 import { printable } from '../src/core/log.ts'
 import { type Check, fingerprints, howMany, type VerifyReport } from '../src/core/verify.ts'
+import { idsOf } from '../src/shared/board.ts'
 import type { ControlDef, Detected } from '../src/shared/protocol.ts'
 
 const START = '<!-- matrix:start -->'
@@ -125,19 +126,23 @@ export function renderMatrix(
 
   const titles = Object.keys(COLUMNS)
   const head = `| ${titles.join(' | ')} |\n| ${titles.map(() => '---').join(' | ')} |`
-  const byPanel = Map.groupBy(entries, ({ def }) => `${def.section}/${def.panel}`)
+  const panelOf = ({ def }: (typeof entries)[number]) => `${def.section}/${def.panel}`
+  const byPanel = Map.groupBy(entries, panelOf)
   const pages = aircraft
     .flatMap((a) => a.pages)
     .flatMap((page) => {
-      const tables = page.panels.flatMap((panel) => {
-        const key = `${page.section}/${panel}`
+      // A board shows controls of any panel.
+      const ids = new Set(page.board && idsOf(page.board))
+      const onBoard = entries.filter(({ def }) => ids.has(def.id)).map(panelOf)
+      const keys = [...(page.panels ?? []).map((panel) => `${page.section}/${panel}`), ...new Set(onBoard)]
+      const tables = keys.flatMap((key) => {
         const found = byPanel.get(key)
         // Variants share their pages, and a panel can be on two pages: it gets one table.
         if (!found || !byPanel.delete(key)) return []
         const rows = [...Map.groupBy(found, ({ def }) => def.id).values()].map((same) =>
           renderRow(same, aircraft.length),
         )
-        return [`#### ${plain(panel)}`, [head, ...rows].join('\n')]
+        return [`#### ${plain(found[0]?.def.panel ?? '')}`, [head, ...rows].join('\n')]
       })
       return tables.length ? [`### ${plain(page.title)}`, ...tables] : []
     })

@@ -17,6 +17,38 @@ const TURN = 3.5
 const sin = (degrees: number) => Math.sin((degrees * Math.PI) / 180)
 const cos = (degrees: number) => Math.cos((degrees * Math.PI) / 180)
 
+/** Tap the right half for the next position, the left half for the one before, or drag up and down. */
+export function pointer(
+  dial: HTMLElement,
+  position: ReturnType<typeof positions>,
+  angle: (index: number) => number,
+  tap: (side: 1 | -1) => void = position.step,
+) {
+  const last = position.names.length - 1
+  const ghostAt = (index: number | undefined) => {
+    dial.toggleAttribute('data-dragging', index !== undefined)
+    dial.style.setProperty('--ghost', `${angle(index ?? 0)}deg`)
+  }
+  claim(dial, (down) => {
+    const { left, width } = dial.getBoundingClientRect()
+    const at = position.at
+    let aim = at
+    return {
+      move({ clientY }) {
+        if (at < 0) return
+        aim = Math.min(last, Math.max(0, at + Math.round((down.clientY - clientY) / DRAG_PX)))
+        ghostAt(aim)
+      },
+      up(event, cancelled) {
+        ghostAt(undefined)
+        if (cancelled) return
+        if (Math.abs(down.clientY - event.clientY) < DRAG_PX / 2) tap(down.clientX < left + width / 2 ? -1 : 1)
+        else position.go(aim)
+      },
+    }
+  })
+}
+
 /** A pointer knob with the names of its positions on an arc. All sizes are in em, so it grows with the page. */
 const knob: MakeControl = (def, send) => {
   const position = positions(def, send)
@@ -50,30 +82,7 @@ const knob: MakeControl = (def, send) => {
     name.style.top = `${radius + 1.2 - radius * cos(angle(index))}em`
   }
 
-  const ghostAt = (index: number | undefined) => {
-    dial.toggleAttribute('data-dragging', index !== undefined)
-    dial.style.setProperty('--ghost', `${angle(index ?? 0)}deg`)
-  }
-  // Tap the right half for the next position, the left half for the one before, or drag up and down.
-  claim(dial, (down) => {
-    const { left, width } = dial.getBoundingClientRect()
-    const at = position.at
-    let aim = at
-    return {
-      move({ clientY }) {
-        if (at < 0) return
-        aim = Math.min(last, Math.max(0, at + Math.round((down.clientY - clientY) / DRAG_PX)))
-        ghostAt(aim)
-      },
-      up(event, cancelled) {
-        ghostAt(undefined)
-        if (cancelled) return
-        if (Math.abs(down.clientY - event.clientY) < DRAG_PX / 2)
-          position.step(down.clientX < left + width / 2 ? -1 : 1)
-        else position.go(aim)
-      },
-    }
-  })
+  pointer(dial, position, angle)
   return {
     el,
     update(state) {

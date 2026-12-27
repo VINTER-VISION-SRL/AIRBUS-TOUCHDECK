@@ -207,7 +207,7 @@ test('one mistake leaves out one control, and one line names the file, the contr
       'elec.read: cannot read variable "BAT"',
       `elec.form: ${form}`,
       `elec.light: ${form}`,
-      'elec.page: no page of the section "overhead" shows the panel "APU"',
+      'elec.page: no page of the section "overhead" shows the panel "APU", and no board shows the control',
       `elec.only: ${variants}`,
       `elec.text: ${variants}`,
       `elec.variant: ${variants}`,
@@ -260,7 +260,7 @@ test('a mistake in a keyboard leaves out one key, one unit or the keyboard, alwa
       'mcdu1.f-pln: the id must look like "elec.bat1"',
       'all keys of MCDU 2, for example mcdu2.a: "L:MCDU2_A=on" needs a number or {VALUE} after "=" and ","',
       'mcdu3.f-pln: the id must look like "elec.bat1"',
-      'all keys of MCDU 4, for example mcdu4.a: no page of the section "mcdu" shows the panel "MCDU 4"',
+      'all keys of MCDU 4, for example mcdu4.a: no page of the section "mcdu" shows the panel "MCDU 4", and no board shows the control',
     ].map((mistake) => `a350/controls.json: ${mistake}. TouchDeck leaves this out.`),
   )
   const names = [{ name: '' }, { name: ' ' }, { name: null }, { name: ['MCDU'] }]
@@ -281,6 +281,60 @@ test('a mistake in a keyboard leaves out one key, one unit or the keyboard, alwa
       /^a350\/controls\.json: mcdu: ("name" must be|keys must be|something in|unit 1 has no|unknown field).*leaves this out\.$/,
     )
   }
+})
+
+test('a page shows a board instead of panels, and the board shows its controls wherever they belong', (t) => {
+  const page = { section: 'fcu', title: 'Glareshield', board: 'glareshield' }
+  const part = (id: string, x: number) => ({ id, at: [x, 20], size: [18, 18], look: 'key' })
+  const controls = [
+    control('elec.x'),
+    control('fcu.ap1', { section: 'fcu', panel: 'FCU' }),
+    control('fcu.ap2', { section: 'fcu', panel: 'FCU' }),
+    control('fcu.wrong', { section: 'fcu', panel: 'FCU', type: 'korri' }),
+  ]
+  const files = (parts: unknown[], pages: unknown[] = [...family.pages, page]) => ({
+    'a350/aircraft.json': { ...family, pages },
+    'a350/controls.json': { controls },
+    'a350/boards/glareshield.json': { size: [200, 100], controls: parts },
+  })
+  const all = [part('fcu.ap1', 20), part('fcu.ap2', 60), part('fcu.wrong', 100), part('elec.x', 140)]
+
+  const good = load(t, files(all))
+  assert.deepEqual(good.ids['a350-900'], ['elec.x', 'fcu.ap1', 'fcu.ap2'])
+  assert.deepEqual(good.problems, ['a350/controls.json: fcu.wrong: unknown type "korri". TouchDeck leaves this out.'])
+  const [first] = loadAircraft(good.dir).aircraft
+  assert.ok(first)
+  assert.deepEqual(describeAircraft(first, false).pages, [
+    ...family.pages,
+    {
+      section: 'fcu',
+      title: 'Glareshield',
+      board: { size: [200, 100], plates: [], lines: [], texts: [], controls: all, dummies: [] },
+    },
+  ])
+
+  // One line for each mistake on the board, also when two variants show it.
+  const wrong = load(t, files([...all.slice(0, 1), part('fcu.ap2', 30), part('fcu.ap3', 60), part('fcu.wrong', 100)]))
+  assert.deepEqual(wrong.ids['a350-900'], ['elec.x', 'fcu.ap1', 'fcu.ap2'])
+  const line = 'a350/boards/glareshield.json: '
+  assert.deepEqual(wrong.problems, [
+    `${line}fcu.ap3: there is no control "fcu.ap3". TouchDeck leaves this out.`,
+    `${line}fcu.ap2: it stands too close to fcu.ap1, or its place for a finger does. TouchDeck leaves this out.`,
+    'a350/controls.json: fcu.wrong: unknown type "korri". TouchDeck leaves this out.',
+  ])
+  // A control needs a page.
+  assert.deepEqual(load(t, files(all.slice(0, 1))).problems.slice(0, 1), [
+    'a350/controls.json: fcu.ap2: no page of the section "fcu" shows the panel "FCU", and no board shows the control. TouchDeck leaves this out.',
+  ])
+
+  const problem = (pages: unknown[]) => load(t, files(all, pages)).problems
+  const out = 'TouchDeck leaves this aircraft out.'
+  const either = `a350/aircraft.json: the page "Glareshield" needs either "panels" or "board". ${out}`
+  assert.deepEqual(problem([{ ...page, panels: ['FCU'] }]), [either])
+  assert.deepEqual(problem([{ section: 'fcu', title: 'Glareshield' }]), [either])
+  assert.deepEqual(problem([{ ...page, board: 'glare' }]), [
+    `a350/boards/glare.json: the file is missing or cannot be read. ${out}`,
+  ])
 })
 
 test('a file that cannot be understood leaves out the family, and the others still work', (t) => {

@@ -1172,7 +1172,6 @@ legend small {
   );
 }
 /* MCDU end */
-
 /* Details */
 
 .details {
@@ -1320,3 +1319,248 @@ legend small {
 [data-lifted] {
   margin-bottom: 1.45em;
 }
+
+/* Boards start. A piece of the real cockpit. One unit in its pictures is one mm, and --mm is that mm on the screen. */
+
+.page.real {
+  display: grid;
+  place-content: center;
+  overflow: hidden;
+  padding: 0;
+  background: var(--cap);
+  container-type: size;
+}
+.board {
+  --mm: min(100cqw / var(--width), 100cqh / var(--height));
+  position: relative;
+  width: calc(var(--width) * var(--mm));
+  height: calc(var(--height) * var(--mm));
+}
+.board .drawing {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  text-rendering: geometricPrecision;
+}
+.board > :is(.part, .guard) {
+  position: absolute;
+  top: calc(var(--y) * var(--mm));
+  left: calc(var(--x) * var(--mm));
+  width: calc(var(--w) * var(--mm));
+  height: calc(var(--h) * var(--mm));
+}
+.board :is(button, .part) {
+  min-width: 0;
+  min-height: 0;
+}
+.board :is(.part > .part, .guard > .part, .hit, .radios, .name, [role="slider"]) {
+  position: absolute;
+  inset: 0;
+}
+.board :is(.part > .part, .radios, .name, .op, [data-look="window"], [data-look="light"]) {
+  pointer-events: none;
+}
+/* The picture shows the position. The names are for keyboards and screen readers. */
+.board .name {
+  opacity: 0;
+}
+:where(html:not([data-finger])) .part:has(.name:focus-visible) {
+  outline: 3px solid var(--digits);
+}
+.board [data-look="ring"] .radios {
+  display: flex;
+}
+.board [data-look="ring"] .name {
+  position: static;
+  flex: 1;
+  pointer-events: auto;
+}
+.board .op {
+  position: absolute;
+  inset: 0 33.4%;
+  display: grid;
+  place-content: center;
+  color: color-mix(in srgb, var(--legend) 62%, var(--cap));
+  font-size: max(11px, 3.6 * var(--mm));
+  line-height: 1;
+}
+.board .op:has(+ .op) {
+  bottom: 50%;
+}
+.board .op + .op {
+  top: 50%;
+}
+.board .part .word {
+  display: none;
+}
+.board .part[data-click] > .word {
+  position: absolute;
+  inset: auto 0 0;
+  display: block;
+  pointer-events: none;
+  text-align: center;
+}
+
+.board [data-colour="white"] {
+  --ink: var(--white);
+}
+.board [data-colour="amber"] {
+  --ink: var(--amber);
+}
+.board [data-colour="blue"] {
+  --ink: var(--blue);
+}
+.board [data-colour="green"] {
+  --ink: var(--green);
+}
+.board [data-colour="red"] {
+  --ink: var(--red);
+}
+.board text {
+  fill: var(--ink, var(--legend));
+}
+.board .figures {
+  font-family: "B612 Mono", monospace;
+}
+.board [data-asked] .figures {
+  opacity: 0.55;
+}
+
+.board .plate {
+  stroke: #0006;
+  stroke-width: 0.7;
+}
+.board .plate.blue {
+  fill: var(--panel);
+}
+.board .plate.black {
+  fill: #16191c;
+}
+.board .plate.grey {
+  fill: #7d858b;
+}
+.board .flow {
+  fill: var(--ink, var(--legend));
+  stroke: var(--ink, var(--legend));
+  stroke-width: 0.6;
+}
+.board :is(polyline, .boxed) {
+  fill: none;
+}
+.board .boxed {
+  stroke: var(--legend);
+  stroke-width: 0.5;
+}
+.board .shadow {
+  fill: #0006;
+}
+.board .dark {
+  fill: color-mix(in srgb, var(--legend) 12%, var(--cap));
+  stroke: color-mix(in srgb, var(--edge) 40%, transparent);
+  stroke-width: 0.35;
+}
+.board .glass {
+  fill: #0c0e10;
+  stroke: #4b555c;
+  stroke-width: 0.45;
+}
+.board .bare .glass {
+  stroke: none;
+}
+.board .metal {
+  fill: color-mix(in srgb, var(--legend) 45%, var(--cap));
+  stroke: #0008;
+  stroke-width: 0.35;
+}
+.board .red {
+  fill: #7d120c;
+  stroke: #ff7a70;
+  stroke-width: 0.5;
+}
+.board .pit {
+  fill: #0005;
+}
+.board .grip {
+  fill: #0b0d0f;
+}
+.board .divide {
+  stroke: var(--legend);
+  stroke-opacity: 0.35;
+  stroke-width: 0.35;
+}
+.board .teeth {
+  fill: none;
+  stroke: #0007;
+  stroke-width: 1.8;
+  rotate: var(--turn, 0deg);
+}
+.board .needle {
+  stroke: var(--white);
+  stroke-width: 0.9;
+}
+.board .index {
+  fill: var(--white);
+}
+.board .hand {
+  rotate: var(--angle, 0deg);
+  transition: rotate var(--move);
+}
+.board .aim {
+  opacity: 0;
+  rotate: var(--ghost, 0deg);
+}
+.board [data-dragging] .aim {
+  opacity: 0.5;
+}
+.board .arm {
+  stroke: #c3cace;
+  stroke-width: 3;
+  transform: scaleY(var(--at, 0));
+  transition: transform var(--move);
+}
+.board .tip {
+  fill: #e6eaec;
+  stroke: #0008;
+  stroke-width: 0.35;
+  transform: translateY(calc(var(--at, 0) * 1px));
+  transition: transform var(--move);
+}
+
+/* Dark until the simulator reports the light, but always readable. */
+.board .legend {
+  fill: color-mix(in srgb, var(--ink) 27%, var(--cap));
+}
+.board .legend[data-lit] {
+  fill: var(--ink);
+}
+.board .strip {
+  fill: color-mix(in srgb, var(--ink) 22%, var(--cap));
+}
+.board [data-on] > .drawing .strip,
+.board .lamp {
+  fill: var(--ink);
+}
+.board :is(.lamp:not([data-lit]), [data-off]) {
+  visibility: hidden;
+}
+.board .unknown {
+  display: none;
+  fill: var(--amber);
+}
+.board
+  .part:is([data-blank], [data-capability="WRITE"], [data-capability="UNSUPPORTED"])
+  > :is(.drawing, .hit, [role="slider"])
+  .unknown {
+  display: inline;
+}
+.board .part[data-blank] .hand {
+  visibility: hidden;
+}
+.board :is(button.part:active, [data-held]) > .drawing {
+  transform: var(--press);
+}
+
+/* Boards end */
