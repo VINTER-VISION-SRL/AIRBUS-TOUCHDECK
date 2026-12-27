@@ -86,10 +86,14 @@ without it, too.
 
 1. Sit in the cockpit with the MCDU switched on.
 2. Hold the right Alt key and point at the screen of the captain's MCDU. The pointer becomes a magnifier with a plus.
-3. Click. The screen opens in a window of its own.
-4. Do the same with the MCDU of the first officer, if you want to see both.
-5. Leave the windows open. Other windows may cover them, but do not minimise them.
-6. Open MCDU on the tablet. If a screen shows the wrong window, tap it and choose the right one. TouchDeck remembers it.
+3. Click. A new window opens. On the A320neo it may show all displays of the cockpit in one picture. Then make the window
+   as large as you can, so that the tablet gets a sharp picture.
+4. Leave the window open. Other windows may cover it, but do not minimise it.
+5. Open MCDU on the tablet. Tap the screen of MCDU 1 and choose the window.
+6. Draw a frame around the screen of MCDU 1 and tap "Use this part". If the window shows nothing else, tap "Use all of
+   it".
+7. Do the same with MCDU 2. If the window shows its screen, too, choose the same window again. Else pop out the MCDU of
+   the first officer first. TouchDeck remembers both.
 
 If the click does nothing, hold right Alt first, with the pointer beside the screen. Then move onto the screen and click.
 Nobody has checked yet whether the MCDU of the A320neo can be popped out in today's version of the simulator. Please tell

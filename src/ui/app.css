@@ -1095,6 +1095,68 @@ legend small {
   object-fit: contain;
 }
 
+/* Here the user frames the part of a window that a unit shows. */
+.framing {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 10px;
+  border: 0;
+  background: #000;
+  color: var(--white);
+}
+.framing form {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  height: 100%;
+}
+.framing p {
+  margin: 0;
+  font-size: 17px;
+  text-align: center;
+}
+.framing .room {
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+.framing .sheet {
+  position: relative;
+  overflow: hidden;
+  width: min(100cqw, 100cqh * var(--shape, 1));
+  touch-action: none;
+}
+/* Without pointer events a finger that rests on the picture does not open the menu of the browser. */
+.framing img {
+  display: block;
+  width: 100%;
+  pointer-events: none;
+}
+.framing .frame {
+  position: absolute;
+  outline: 2px solid var(--green);
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 55%);
+}
+.framing footer {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+.framing button {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--cap);
+  color: var(--white);
+  font-size: 16px;
+}
+.framing button:disabled {
+  opacity: 0.4;
+}
+
 .functions {
   flex: 2 0 0;
   grid-template-columns: repeat(7, minmax(0, 1fr));
