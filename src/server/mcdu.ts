@@ -2,7 +2,8 @@ import { spawn } from 'node:child_process'
 import { join } from 'node:path'
 import type { Readable } from 'node:stream'
 import type { log as sharedLog } from '../core/log.ts'
-import type { Screens } from '../shared/mcdu.ts'
+import type { OpenScreen, ScreenJob, Screens } from '../shared/mcdu.ts'
+import { type Answer, type Cockpit, FAILED, Failure, openScreen } from './mcdu-open.ts'
 
 /**
  * No aircraft of iniBuilds in MSFS 2024 but the A340 tells the text of its MCDU. The simulator can show the screen in a
@@ -12,6 +13,10 @@ export interface McduWindows {
   list(): Promise<Screens>
   /** The picture in a window as a PNG file, or why there is none, in words for the user. */
   picture(id: string): Promise<Buffer | string>
+  /** Begins to get the screen of a unit into a window. `list` tells how it goes on. */
+  open(request: OpenScreen): void
+  /** The cockpit as a JPEG file, after a screen was not found. */
+  cockpit(): Buffer | undefined
   close(): void
 }
 
@@ -21,11 +26,14 @@ const LIMITS = {
   /** Until its first answer. Windows compiles it at each start. */
   first: 30_000,
   answer: 5_000,
+  /** For the steps to a new window. The simulator needs some seconds to open it. */
+  step: 15_000,
   /** After a failure, until the next start. */
   pause: 15_000,
+  /** At the end of TouchDeck, for the answer that the helper is working on. */
+  end: 2_000,
 }
 
-const FAILED = 'The pictures of the MCDU do not work. The TouchDeck window on the PC tells why.'
 const REASONS: Record<string, string> = {
   minimised: 'The window with this screen is minimised on the PC. Open it again. Other windows may cover it.',
   gone: 'The window with this screen was closed on the PC.',
@@ -58,11 +66,6 @@ interface Helper {
   env?: NodeJS.ProcessEnv
 }
 
-interface Answer {
-  word: string
-  body: Buffer
-}
-
 /** Each answer is "<word> <length>", a line feed and so many bytes. */
 async function* read(output: Readable): AsyncGenerator<Answer, undefined> {
   let rest = Buffer.alloc(0)
@@ -87,9 +90,27 @@ function start({ command: [program = '', ...args], env }: Helper) {
   return { child, answers: read(child.stdout), said, ended }
 }
 
+/** The displays that TouchDeck can bring into a window of their own. */
+const UNITS = ['mcdu1', 'mcdu2']
+
+/** Reads what a tablet has sent to open a screen. Throws an error when it makes no sense. */
+export function parseOpen(text: string): OpenScreen {
+  const { unit, x, y, window } = JSON.parse(text)
+  const isPart = (value: unknown) => typeof value === 'number' && value >= 0 && value <= 1
+  const isWindow = window === undefined || (typeof window === 'string' && /^\d{0,20}$/.test(window))
+  const isPlace = x === undefined && y === undefined ? true : isPart(x) && isPart(y)
+  if (!UNITS.includes(unit) || !isWindow || !isPlace) throw new Error('This is no unit, window or place.')
+  return { unit, x, y, window }
+}
+
 /** Starts the helper at the first question and ends it when nobody asks any more. */
-export function createMcduWindows(log: typeof sharedLog, helper: Helper = windowsHelper(), limits = {}): McduWindows {
-  const { idle, first, answer, pause } = { ...LIMITS, ...limits }
+export function createMcduWindows(
+  log: typeof sharedLog,
+  aircraft: Cockpit,
+  helper: Helper = windowsHelper(),
+  limits = {},
+): McduWindows {
+  const { idle, first, answer, step, pause, end } = { ...LIMITS, ...limits }
   let running: ReturnType<typeof start> | undefined
   let closed = false
   let resting: NodeJS.Timeout | undefined
@@ -97,6 +118,12 @@ export function createMcduWindows(log: typeof sharedLog, helper: Helper = window
   let warned = ''
   const asked = new Map<string, Promise<Answer>>()
   let before: Promise<unknown> = Promise.resolve()
+
+  let windows: NonNullable<Screens['windows']> = []
+  const units = new Map<string, string>()
+  let job: ScreenJob | undefined
+  let cockpit: Buffer | undefined
+  let cockpits = 0
 
   const stop = () => {
     clearTimeout(resting)
@@ -114,7 +141,7 @@ export function createMcduWindows(log: typeof sharedLog, helper: Helper = window
   const exchange = async (question: string): Promise<Answer> => {
     if (closed || performance.now() < pausedUntil) return fail(warned)
     clearTimeout(resting)
-    const limit = running ? answer : first
+    const limit = running ? (/^(list|shot)/.test(question) ? answer : step) : first
     running ??= start(helper)
     const { child, answers, said, ended } = running
     let late = false
@@ -145,20 +172,61 @@ export function createMcduWindows(log: typeof sharedLog, helper: Helper = window
     return own
   }
 
+  /** False when the helper does not work. */
+  const findWindows = async () => {
+    const { word, body } = await ask('list')
+    if (word !== 'windows') return false
+    windows = [...body.toString().matchAll(/^(\d+) (.*)$/gm)].map(([, id = '', title = '']) => ({ id, title }))
+    for (const [unit, window] of units) if (!windows.some(({ id }) => id === window)) units.delete(unit)
+    return true
+  }
+
+  const run = async ({ unit, x, y }: OpenScreen) => {
+    const say = (text: string) => {
+      job = { unit, running: true, text: `${text}\nDo not touch the mouse of the PC.` }
+    }
+    say('The PC looks for the screen.')
+    try {
+      const tap = x === undefined || y === undefined ? undefined : { x, y }
+      if (!(await findWindows())) throw new Failure(FAILED)
+      // Another tablet may have been faster.
+      if (!units.has(unit)) units.set(unit, await openScreen(unit, tap, { ...aircraft, ask, say }))
+      job = undefined
+    } catch (error) {
+      const { message, picture, seen } = error as Failure
+      cockpit = picture
+      job = { unit, running: false, text: message, ...(picture && { cockpit: ++cockpits }) }
+      log.write('warn', 'mcdu', `Screen ${unit}: ${message}${seen && ` Seen: ${seen}`}`)
+    }
+  }
+
   return {
     async list() {
-      const { word, body } = await ask('list')
-      if (word !== 'windows') return { problem: FAILED }
-      const windows = [...body.toString().matchAll(/^(\d+) (.*)$/gm)]
-      return { windows: windows.map(([, id = '', title = '']) => ({ id, title })) }
+      // The helper has no time now, and the tablets want to know how the work goes on.
+      if (!job?.running && !(await findWindows())) return { problem: FAILED }
+      return { windows, units: Object.fromEntries(units), ...(job && { job }) }
     },
+    open(request) {
+      if (job?.running) return
+      if (request.window === undefined) return void run(request)
+      job = undefined
+      units.delete(request.unit)
+      if (request.window) units.set(request.unit, request.window)
+    },
+    cockpit: () => cockpit,
     async picture(id) {
       const { word, body } = await ask(`shot ${id}`)
       return word === 'picture' ? body : (REASONS[word] ?? FAILED)
     },
     close() {
       closed = true
-      stop()
+      clearTimeout(resting)
+      if (!running) return
+      const { child } = running
+      // It ends by itself after its answer. In the middle of a click, the simulator would be left with a key held down.
+      child.stdin.end()
+      const late = setTimeout(() => child.kill(), end)
+      child.on('close', () => clearTimeout(late))
     },
   }
 }

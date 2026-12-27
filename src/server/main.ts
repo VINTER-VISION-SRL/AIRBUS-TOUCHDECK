@@ -11,6 +11,7 @@ import { Session } from '../core/session.ts'
 import { startMockSimulator } from '../mock/simulator.ts'
 import { createGateway, type Gateway } from './gateway.ts'
 import { createMcduWindows } from './mcdu.ts'
+import { createCamera } from './mcdu-camera.ts'
 import { tabletUrls } from './network.ts'
 import { HELP, parseOptions } from './options.ts'
 import { runVerify } from './verify.ts'
@@ -54,7 +55,8 @@ export async function run(argv: string[]): Promise<void> {
   if (simulated) mock?.load(simulated.key)
 
   const { host, port: simPort } = mock ?? { host: options.simHost, port: options.simPort }
-  const session = new Session(new SimConnectBridge({ host, port: simPort }), aircraft)
+  const connect = () => new SimConnectBridge({ host, port: simPort })
+  const session = new Session(connect(), aircraft)
   const about = { mode: mock ? 'mock' : 'simulator', version: pkg.version } as const
 
   const stop = new AbortController()
@@ -69,9 +71,13 @@ export async function run(argv: string[]): Promise<void> {
     return
   }
 
+  const press = (id: string) => {
+    const epoch = session.snapshot().find((message) => message.type === 'aircraft')?.epoch ?? 0
+    return session.command({ epoch, id, op: 'press' })
+  }
   // Windows gives only pictures of the windows on the same PC.
   const here = process.platform === 'win32' && !mock && !options.simHost
-  const screens = here ? createMcduWindows(log) : undefined
+  const screens = here ? createMcduWindows(log, { press, views: createCamera(connect) }) : undefined
   const gateway = createGateway({ ...about, session, aircraft, log, uiDir: join(root, 'dist/ui'), mock, screens })
   const port = await listen(gateway, options.port)
   cleanup.defer(() => session.stop())

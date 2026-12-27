@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createServer, type IncomingHttpHeaders, type IncomingMessage } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, join, relative, sep } from 'node:path'
+import { text } from 'node:stream/consumers'
 import { setTimeout as delay } from 'node:timers/promises'
 import { WebSocket, WebSocketServer } from 'ws'
 import type { Aircraft } from '../core/aircraft.ts'
@@ -19,13 +20,14 @@ import {
   PROTOCOL_VERSION,
   type ServerMessage,
 } from '../shared/protocol.ts'
-import type { McduWindows } from './mcdu.ts'
+import { type McduWindows, parseOpen } from './mcdu.ts'
 import { parseClientMessage, readKnown } from './messages.ts'
 import { isAllowedHost, tabletUrls } from './network.ts'
 
 /** A tablet that holds a button down is asked at each ping, the others at every fifth. */
 const PING_MS = 2_000
 const MAX_MESSAGE_BYTES = 4096
+const MAX_OPEN_BYTES = 1024
 const MAX_MESSAGES_PER_SECOND = 200
 /** A tablet that reads this slowly is asleep or gone. It gets the full state again when it reconnects. */
 const MAX_UNSENT_BYTES = 1_000_000
@@ -56,7 +58,7 @@ export interface GatewayOptions {
   uiDir: string
   mock?: Pick<MockSimulator, 'load'>
   /** Only on the PC where the simulator runs. */
-  screens?: McduWindows
+  screens?: Pick<McduWindows, 'list' | 'picture' | 'close'> & Partial<McduWindows>
 }
 
 export interface Gateway {
@@ -136,15 +138,29 @@ export function createGateway(options: GatewayOptions): Gateway {
         TEXT,
         'TouchDeck does not answer to this name. Use an address from the TouchDeck window on the PC.',
       )
-    if (req.method !== 'GET' && req.method !== 'HEAD')
-      return reply(405, TEXT, 'TouchDeck only answers GET and HEAD requests.', { allow: 'GET, HEAD' })
     const [path = ''] = (req.url ?? '').split('?', 1)
+    const opens = req.method === 'POST' && path === '/api/mcdu/open'
+    if (req.method !== 'GET' && req.method !== 'HEAD' && !opens)
+      return reply(405, TEXT, 'TouchDeck only answers GET and HEAD requests.', { allow: 'GET, HEAD' })
     if (path === '/api/info') {
       const urls = tabletUrls(req.socket.localPort ?? 0)
       return reply(200, JSON_TYPE, JSON.stringify({ version, mode, urls }))
     }
-    if (path.startsWith('/api/mcdu') && req.headers.origin && !isOwnPage(req.headers))
+    // Browsers leave out the origin only when they get something. To open a screen moves the mouse of the PC.
+    if (path.startsWith('/api/mcdu') && (req.headers.origin || opens) && !isOwnPage(req.headers))
       return reply(403, TEXT, 'Only the TouchDeck page gets the screens of the MCDU.')
+    if (opens) {
+      if (!(Number(req.headers['content-length']) <= MAX_OPEN_BYTES))
+        return reply(413, TEXT, 'This is too long.', { connection: 'close' })
+      return void text(req)
+        .then(async (body) => {
+          screens?.open?.(parseOpen(body))
+          reply(200, JSON_TYPE, JSON.stringify(await listScreens()))
+        })
+        .catch(() => reply(400, TEXT, 'TouchDeck does not understand this.'))
+    }
+    const cockpit = path === '/api/mcdu/cockpit' && screens?.cockpit?.()
+    if (cockpit) return reply(200, 'image/jpeg', cockpit, { 'cross-origin-resource-policy': 'same-origin' })
     if (path === '/api/mcdu') return void listScreens().then((found) => reply(200, JSON_TYPE, JSON.stringify(found)))
     const [, id] = /^\/api\/mcdu\/(\d+)$/.exec(path) ?? []
     if (id && screens)
