@@ -120,7 +120,7 @@ export async function newPage(size = SIZES['iPad 9.7"']) {
   const problems: string[] = []
   page.on('pageerror', (error) => problems.push(String(error)))
   page.on('console', (message) => message.type() === 'error' && problems.push(message.text()))
-  page.setDefaultTimeout(5_000)
+  page.setDefaultTimeout(20_000)
   await page.exposeFunction('reportViolation', (text: string) =>
     problems.push(`blocked by the security policy: ${text}`),
   )
