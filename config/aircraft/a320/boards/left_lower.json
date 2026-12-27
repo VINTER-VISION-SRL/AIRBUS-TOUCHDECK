@@ -1,0 +1,200 @@
+{
+  "size": [300, 178],
+  "plates": [{ "at": [0, 0, 146, 176] }, { "points": [[154, 0], [300, 0], [300, 177.5], [291, 173.5], [154, 110]] }],
+  "lines": [
+    { "path": [[4.2, 41.4], [142, 41.4]] },
+    { "path": [[39.9, 54.9], [39.9, 85.5]] },
+    { "path": [[4.2, 92.1], [142, 92.1]] },
+    { "path": [[35.2, 106.4], [35.2, 135.5]] },
+    { "path": [[4.2, 137.2], [142, 137.2]] },
+    { "path": [[4.2, 173.6], [142, 173.6]] },
+    { "path": [[259.4, 10.8], [259.4, 46.8]] },
+    { "path": [[158.2, 52.2], [296, 52.2]] },
+    { "path": [[166.8, 92.4], [297.3, 92.4]] },
+    {
+      "path": [
+        [258.7, 107.8],
+        [261.2, 108],
+        [263.7, 108.7],
+        [266, 109.8],
+        [268.1, 111.2],
+        [269.9, 113],
+        [271.3, 115.1],
+        [272.4, 117.4],
+        [273.1, 119.9],
+        [273.3, 122.4],
+        [273.1, 124.9],
+        [272.4, 127.4],
+        [271.3, 129.7]
+      ]
+    },
+    { "path": [[258.7, 107.8], [258.7, 105.6]] },
+    { "path": [[271.3, 115.1], [273.2, 114]] },
+    { "path": [[271.3, 129.7], [273.2, 130.8]] }
+  ],
+  "texts": [
+    { "at": [87.7, 5.9], "text": "EVAC", "size": 4.6 },
+    { "at": [57, 6.7], "text": "COMMAND", "size": 3.2 },
+    { "at": [85.5, 11.6], "text": "HORN SHUT OFF", "size": 3.2 },
+    { "at": [119.5, 11.6], "text": "CAPT & PURS", "size": 3.2 },
+    { "at": [120.9, 37.7], "text": "CAPT", "size": 3.2 },
+    { "at": [72.2, 46.3], "text": "EMER ELEC PWR", "size": 4.6 },
+    { "at": [22.7, 50.3], "text": "EMER GEN TEST", "size": 3.2 },
+    { "at": [56.2, 60.6], "text": "GEN 1 LINE", "size": 3.2 },
+    { "at": [84.3, 52.1], "text": "RAT" },
+    { "at": [84.3, 56.4], "text": "&" },
+    { "at": [84.3, 60.7], "text": "EMER GEN" },
+    { "at": [111.6, 49.8], "text": "MAN ON", "size": 3.2 },
+    { "at": [124.6, 76.4], "text": "A\nU\nT\nO" },
+    { "at": [61.6, 99], "text": "GPWS", "size": 4.6 },
+    { "at": [21.2, 110.1], "text": "TERR", "size": 3.2 },
+    { "at": [49.1, 110.1], "text": "SYS", "size": 3.2 },
+    { "at": [76.8, 105.4], "text": "G/S", "size": 3.2 },
+    { "at": [76.8, 110.1], "text": "MODE", "size": 3.2 },
+    { "at": [100, 105.4], "text": "FLAP", "size": 3.2 },
+    { "at": [100, 110.1], "text": "MODE", "size": 3.2 },
+    { "at": [123.3, 105.4], "text": "LDG", "size": 3.2 },
+    { "at": [123.3, 110.1], "text": "FLAP 3", "size": 3.2 },
+    { "at": [87.7, 141.9], "text": "RCDR", "size": 4.6 },
+    { "at": [54.9, 147], "text": "GND CTL", "size": 3.2 },
+    { "at": [69.7, 161.8], "text": "A\nU\nT\nO" },
+    { "at": [87.7, 148], "text": "CVR ERASE", "size": 3.2 },
+    { "at": [121.4, 147.8], "text": "CVR TEST", "size": 3.2 },
+    { "at": [242.2, 6.4], "text": "OXYGEN", "size": 4.6 },
+    { "at": [209.9, 11.1], "text": "MASK MAN ON", "size": 3.2 },
+    { "at": [223.7, 39.4], "text": "A\nU\nT\nO" },
+    { "at": [242.4, 18], "text": "PASSENGER", "size": 3.2 },
+    { "at": [276.2, 17.5], "text": "CREW", "size": 3.2 },
+    { "at": [276.2, 22.3], "text": "SUPPLY", "size": 3.2 },
+    { "at": [227.4, 56.9], "text": "CALLS", "size": 4.6 },
+    { "at": [176.4, 64.6], "text": "MECH", "size": 3.2 },
+    { "at": [202, 64.6], "text": "ALL", "size": 3.2 },
+    { "at": [227.6, 64.6], "text": "FWD", "size": 3.2 },
+    { "at": [253, 64.6], "text": "AFT", "size": 3.2 },
+    { "at": [278.1, 59.4], "text": "EMER", "size": 3.2 },
+    { "at": [209.9, 97], "text": "RAIN RPLNT", "size": 4.4 },
+    { "at": [258.9, 96.1], "text": "WIPER", "size": 4.6 },
+    { "at": [258.9, 101.7], "text": "OFF", "size": 3.2 },
+    { "at": [281.6, 113.8], "text": "SLOW", "size": 3.2 },
+    { "at": [281.8, 131.5], "text": "FAST", "size": 3.2 }
+  ],
+  "controls": [
+    {
+      "id": "evac.command",
+      "at": [54.4, 24.1],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["EVAC", "red"], ["ON", "white"]],
+      "guard": "black"
+    },
+    { "id": "evac.horn_shut_off", "at": [87.2, 24.6], "size": [19.7, 19.7], "look": "key", "round": true },
+    {
+      "id": "evac.capt_purs",
+      "at": [120.7, 24.6],
+      "size": [19.7, 19.7],
+      "look": "toggle",
+      "states": ["CAPT & PURS", "CAPT"],
+      "names": false
+    },
+    { "id": "emer.gen_test", "at": [22.2, 70.2], "size": [21.4, 29.1], "look": "key", "guard": "black" },
+    {
+      "id": "emer.gen1_line",
+      "at": [55.4, 74.9],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["SMOKE", "amber"], ["OFF", "white"]]
+    },
+    { "id": "emer.man_on", "at": [108.9, 69.2], "size": [21.4, 29.1], "look": "key", "colour": "red", "guard": "red" },
+    {
+      "id": "gpws.terr",
+      "at": [21.2, 125],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["FAULT", "amber"], ["OFF", "white"]]
+    },
+    {
+      "id": "gpws.sys",
+      "at": [49.1, 125],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["FAULT", "amber"], ["OFF", "white"]]
+    },
+    {
+      "id": "gpws.gs_mode",
+      "at": [76.8, 125],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["-", "white"], ["OFF", "white"]]
+    },
+    {
+      "id": "gpws.flap_mode",
+      "at": [100, 125],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["-", "white"], ["OFF", "white"]]
+    },
+    {
+      "id": "gpws.ldg_flap3",
+      "at": [123.3, 125],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["-", "white"], ["ON", "white"]]
+    },
+    {
+      "id": "rcdr.gnd_ctl",
+      "at": [54.9, 161.6],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["-", "white"], ["ON", "blue"]]
+    },
+    { "id": "rcdr.cvr_erase", "at": [88.2, 160.6], "size": [19.7, 19.7], "look": "key", "round": true },
+    { "id": "rcdr.cvr_test", "at": [122.2, 160.3], "size": [19.7, 19.7], "look": "key", "round": true },
+    {
+      "id": "oxy.mask_man_on",
+      "at": [207.9, 30.5],
+      "size": [21.4, 29.1],
+      "look": "key",
+      "colour": "red",
+      "guard": "red"
+    },
+    {
+      "id": "oxy.mask_man_on",
+      "at": [242.2, 36.5],
+      "size": [21, 21],
+      "look": "light",
+      "legends": [["SYS ON", "white"], ["-", "white"]]
+    },
+    {
+      "id": "oxy.crew_supply",
+      "at": [276.2, 36.2],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["-", "white"], ["OFF", "white"]]
+    },
+    { "id": "calls.mech", "at": [176.4, 78.6], "size": [19.7, 19.7], "look": "key", "round": true },
+    { "id": "calls.all", "at": [202, 78.6], "size": [19.7, 19.7], "look": "key", "round": true },
+    { "id": "calls.fwd", "at": [227.6, 78.6], "size": [19.7, 19.7], "look": "key", "round": true },
+    { "id": "calls.aft", "at": [253, 78.6], "size": [19.7, 19.7], "look": "key", "round": true },
+    {
+      "id": "calls.emer",
+      "at": [278.1, 76.4],
+      "size": [21, 21],
+      "look": "korry",
+      "legends": [["ON", "white"], ["CALL", "amber"]],
+      "guard": "black"
+    },
+    { "id": "wiper.rain_rplnt", "at": [210.4, 114.5], "size": [19.7, 19.7], "look": "key", "round": true },
+    {
+      "id": "wiper.capt",
+      "at": [258.7, 122.4],
+      "size": [27, 27],
+      "look": "knob",
+      "angles": { "OFF": 0, "SLOW": 60, "FAST": 120 },
+      "names": false,
+      "touch": [28.6, 27]
+    }
+  ],
+  "dummies": [
+    { "at": [86.2, 74.9], "size": [19.2, 21], "look": "light", "legends": [["FAULT", "red"], ["-", "white"]] }
+  ]
+}
