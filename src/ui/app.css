@@ -1301,7 +1301,8 @@ legend small {
 .connect {
   max-width: 60rem;
   margin: 0 auto;
-  padding: 2.5rem 1.5rem;
+  padding: 2.5rem max(1.5rem, env(safe-area-inset-right)) max(2.5rem, env(safe-area-inset-bottom))
+    max(1.5rem, env(safe-area-inset-left));
 }
 .connect h1 {
   margin-bottom: 1.5rem;
@@ -1386,15 +1387,25 @@ legend small {
 
 .page.real {
   display: grid;
-  place-content: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   overflow: hidden;
   padding: 0;
   background: var(--cap);
+}
+.pan {
+  display: flex;
+  overflow: hidden;
   container-type: size;
+}
+/* Only a phone needs it. */
+.zoom {
+  display: none;
 }
 .board {
   --mm: min(100cqw / var(--width), 100cqh / var(--height));
   position: relative;
+  flex: none;
+  margin: auto;
   width: calc(var(--width) * var(--mm));
   height: calc(var(--height) * var(--mm));
 }
@@ -1683,3 +1694,146 @@ legend small {
 }
 
 /* Boards end */
+
+/* Phone start. Last, because it rearranges what stands above. Tablets are taller and wider than all of this. */
+
+@media (max-width: 40rem), (max-height: 30rem) {
+  .app {
+    bottom: auto;
+    height: 100dvh;
+  }
+  .mock {
+    font-size: 0.6875rem;
+    line-height: 1rem;
+  }
+  /* Its tabs and buttons take places of their own. */
+  .bar {
+    display: contents;
+  }
+  .tabs {
+    grid-area: tabs;
+  }
+  .aircraft {
+    grid-area: aircraft;
+    min-width: 0;
+  }
+  .night {
+    grid-area: night;
+  }
+  .bar > button {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 0.7rem;
+    white-space: nowrap;
+  }
+  .aircraft .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rail button {
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0;
+    font-size: 0.8125rem;
+  }
+  .toasts {
+    grid-area: aircraft;
+    max-width: 100%;
+  }
+  .toasts button {
+    height: 2.75rem;
+    overflow: hidden;
+    font-size: 0.8125rem;
+  }
+  .details {
+    z-index: 2;
+    grid-area: pager;
+    width: auto;
+    background: var(--well);
+  }
+  .page.real {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  }
+  .pan[data-scrolls] {
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .pan[data-scrolls] .board {
+    --mm: var(--big);
+  }
+  /* A finger that pans may start on a knob or a lever. A key that is held stays held. */
+  .pan[data-scrolls] .claims:not(button) {
+    touch-action: pan-x pan-y;
+  }
+  .zoom {
+    display: block;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border-top: 2px solid var(--line);
+    background: var(--well);
+    font-weight: 700;
+  }
+}
+
+@media (max-width: 40rem) {
+  .app {
+    grid-template:
+      "mock mock" auto
+      "aircraft night" 2.75rem
+      "pager pager" minmax(0, 1fr)
+      "tabs tabs" 2.75rem
+      "rail rail" auto
+      / minmax(0, 1fr) auto;
+  }
+  .aircraft {
+    justify-self: start;
+    max-width: 100%;
+  }
+  .rail {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .rail button {
+    min-height: 3rem;
+    border-left: 0;
+    border-top: 0.25rem solid transparent;
+  }
+  /* One column. `pages.ts` sets the rest of `flex` on each panel. */
+  .page:not(.real, :has(.mcdu)) > .panel {
+    flex-basis: 100% !important;
+    min-inline-size: 0;
+  }
+  .page:not(.real, :has(.mcdu)) legend {
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+@media (min-width: 40.01rem) and (max-height: 30rem) {
+  .app {
+    grid-template:
+      "mock mock mock mock" auto
+      "rail tabs aircraft night" 2.75rem
+      "rail pager pager pager" minmax(0, 1fr)
+      / 5.75rem minmax(0, 1fr) auto auto;
+  }
+  /* Two columns, so that each section has the height of a finger. */
+  .rail {
+    grid-template-columns: 1fr 1fr;
+    overflow-y: auto;
+  }
+  .rail button {
+    border-left-width: 0.2rem;
+  }
+  .page.real {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto;
+  }
+  .zoom {
+    border-top: 0;
+    border-left: 2px solid var(--line);
+  }
+}
+
+/* Phone end */
