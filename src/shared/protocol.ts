@@ -50,6 +50,11 @@ export interface ValueSpec {
   wrap?: boolean
   unit?: string
   decimals?: number
+  /**
+   * What one click is depends on the position of the control `id`: 100 or 1000 ft. In a position that `at` does not
+   * list, nobody knows what the knob turns.
+   */
+  stepFrom?: { id: string; at: Record<string, number> }
 }
 
 export interface ControlDef {

@@ -10,6 +10,7 @@ export function positions({ states = [], ops }: ControlDef, send: Send) {
   let at = -1
   // Where the last command leads. Quick taps go on from there, not from a report that is behind.
   let asked = -1
+  let refused = false
   let late: ReturnType<typeof setTimeout> | undefined
   const from = () => (at < 0 || asked < 0 ? at : asked)
   const forget = () => {
@@ -25,11 +26,15 @@ export function positions({ states = [], ops }: ControlDef, send: Send) {
   }
   const go = (index: number) => {
     const start = from()
-    if (index === start && start >= 0) return
+    // After a refusal a tap on the reported position takes the last one back.
+    if (index === start && start >= 0 && !(refused && ops.includes('set'))) return
     asked = index
     clearTimeout(late)
     late = setTimeout(forget, LATE_MS)
-    void command(index, start).then((ack) => ack?.ok || forget())
+    void command(index, start).then((ack) => {
+      refused = !ack?.ok
+      if (refused) forget()
+    })
   }
 
   const names = states.map((state, index) => {

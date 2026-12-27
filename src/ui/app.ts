@@ -5,9 +5,10 @@ import {
   type Op,
   PROTOCOL_VERSION,
   type ServerMessage,
+  type ValueSpec,
 } from '../shared/protocol.ts'
 import { SLOP_PX, TOUCHES } from './controls/claim.ts'
-import type { Control, Send } from './controls/control.ts'
+import type { Control, Send, Shown } from './controls/control.ts'
 import { makeControl } from './controls/index.ts'
 import { createDetails } from './details.ts'
 import { h, memory } from './dom.ts'
@@ -24,6 +25,8 @@ export interface Cockpit {
   controls: Map<string, Control[]>
   states: Map<string, ControlState>
   answers: Map<string, Ack | null>
+  /** The last tapped position of each switch, until the simulator reports a new one. */
+  tapped: Map<string, string>
 }
 
 const NO_LINK =
@@ -102,19 +105,38 @@ export function createApp(root: HTMLElement, link: Link) {
       })
       waitFor(-1)
       own.answers.set(def.id, ack)
+      if (ack && op === 'set' && typeof value === 'string') {
+        own.tapped.set(def.id, value)
+        update(own, def.id, own.states.get(def.id) ?? { value: null })
+      }
       if (ack && !ack.ok && ack.error !== 'STALE_AIRCRAFT' && ready() && own === cockpit)
         toast(ack.message.includes(def.label) ? ack.message : `${def.label}: ${ack.message}`)
       showDetails()
       return ack
     }
     const control = makeControl(def, send)
-    own.controls.set(def.id, [...(own.controls.get(def.id) ?? []), control])
+    const { stepFrom } = def.value ?? {}
+    const shown = stepFrom ? { ...control, update: () => control.update(withClick(own, def.id, stepFrom)) } : control
+    for (const id of stepFrom ? [def.id, stepFrom.id] : [def.id])
+      own.controls.set(id, [...(own.controls.get(id) ?? []), shown])
     // Before the page is measured, because the words for missing data need room too.
     update(own, def.id, { value: null })
     return control.el
   }
 
+  /** The simulator may not report the switch, or not move it. Then the clicks go by the last tap on it. */
+  const withClick = (own: Cockpit, id: string, { id: from, at }: NonNullable<ValueSpec['stepFrom']>): Shown => {
+    const reported = own.states.get(from)?.value ?? null
+    const position = own.tapped.get(from) ?? reported
+    return {
+      ...(own.states.get(id) ?? { value: null }),
+      click: position === null ? undefined : (at[position] ?? null),
+      tapped: position !== reported,
+    }
+  }
+
   const update = (own: Cockpit, id: string, state: ControlState) => {
+    if (state.value !== null && state.value !== own.states.get(id)?.value) own.tapped.delete(id)
     own.states.set(id, state)
     for (const control of own.controls.get(id) ?? []) control.update(state)
   }
@@ -125,7 +147,9 @@ export function createApp(root: HTMLElement, link: Link) {
       cockpit.epoch = epoch
       return
     }
-    cockpit = view ? { view, epoch, controls: new Map(), states: new Map(), answers: new Map() } : undefined
+    cockpit = view
+      ? { view, epoch, controls: new Map(), states: new Map(), answers: new Map(), tapped: new Map() }
+      : undefined
     show(view, cockpit ? make(cockpit) : () => h('span'))
   }
 

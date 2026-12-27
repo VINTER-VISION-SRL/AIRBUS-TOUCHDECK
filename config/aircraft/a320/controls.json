@@ -4528,7 +4528,13 @@
       "label": "SPD",
       "type": "rotary",
       "value": {
-        "step": 1
+        "step": 1,
+        "stepFrom": {
+          "id": "fcu.spd_mach",
+          "at": {
+            "SPD": 1
+          }
+        }
       },
       "read": {
         "if": "L:INI_managed_speed==1",
@@ -4789,7 +4795,14 @@
         "wrap": false,
         "unit": "ft",
         "decimals": 0,
-        "scale": 1
+        "scale": 1,
+        "stepFrom": {
+          "id": "fcu.alt_step",
+          "at": {
+            "100": 100,
+            "1000": 1000
+          }
+        }
       },
       "read": "L:INI_Altitude_Dial",
       "write": {
@@ -4818,7 +4831,7 @@
         "inibuilds:key-lvars-2025-02:INI_FCU_ALTITUDE_PULL_COMMAND",
         "inibuilds:A340-LVARs-V1.0:INI_FCU_ALTITUDE_PULL_COMMAND"
       ],
-      "note": "Push = managed climb or descent, pull = open. The tablet always moves it in steps of 100 ft.",
+      "note": "Push = managed climb or descent, pull = open. One click is 100 or 1000 ft, as ALT 100/1000 says.",
       "lights": {
         "DOT": "L:INI_FCU_ALT_DOT"
       }
@@ -4880,7 +4893,13 @@
         "wrap": false,
         "unit": "ft/min",
         "decimals": 0,
-        "scale": 1
+        "scale": 1,
+        "stepFrom": {
+          "id": "fcu.hdg_trk",
+          "at": {
+            "HDG V/S": 100
+          }
+        }
       },
       "read": "L:INI_vvi_dial",
       "write": {

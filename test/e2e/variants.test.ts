@@ -193,3 +193,29 @@ for (const one of aircraft) {
     })
   })
 }
+
+test('A320neo: one click of the altitude knob is 100 or 1000 ft, as the ring says', async (t) => {
+  const a320 = aircraft.find(({ key }) => key === 'a320neo')
+  const [ring, alt] = ['fcu.alt_step', 'fcu.alt'].map((id) => a320?.controls.get(id))
+  assert.ok(a320 && ring && alt)
+  const simulator = await startSimulator(t)
+  simulator.load(a320.key)
+  const tablet = await openTablet(t, await startServer(t, simulator))
+  await tablet.says('READY')
+  simulator.move('fcu.alt', 12_300)
+  const el = await tablet.find(alt)
+  await tablet.follows(alt, simulator)
+  for (const [step, feet] of [
+    ['1000', 13_000],
+    ['1000', 14_000],
+    ['100', 14_100],
+  ] as const) {
+    if (ring.state(simulator.get).value !== step)
+      await tablet.tap(tablet.control(ring.def.id).getByRole('radio', { name: step, exact: true }))
+    await until(() => ring.state(simulator.get).value === step, `the ring at ${step}`)
+    await tablet.follows(ring, simulator)
+    await tablet.tap(el.locator('.knob'), 0.5, 0.25)
+    await until(() => alt.state(simulator.get).value === feet, `${feet} ft in the aircraft`)
+    await tablet.follows(alt, simulator)
+  }
+})

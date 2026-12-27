@@ -233,6 +233,7 @@ const VALUE_FIELDS: Record<keyof NonNullable<RawControl['value']>, 1> = {
   wrap: 1,
   unit: 1,
   decimals: 1,
+  stepFrom: 1,
   scale: 1,
 }
 
@@ -252,11 +253,19 @@ function compile(raw: RawControl): Control {
   if (typeof raw.label !== 'string') throw new Error('"label" must be a text')
   if (raw.risk !== undefined && (typeof raw.risk !== 'string' || !raw.risk))
     throw new Error('"risk" must be a text, for example "it stops an engine"')
-  const { unit, wrap, decimals = 0, ...numbers } = raw.value ?? {}
+  const { unit, wrap, stepFrom, decimals = 0, ...numbers } = raw.value ?? {}
   for (const [field, number] of Object.entries({ decimals, ...numbers, ...raw.states }))
     if (typeof number !== 'number') throw new Error(`"${field}" must be a number, without quotes`)
   if (Number(numbers.min) > Number(numbers.max)) throw new Error('"min" is greater than "max"')
   if (decimals < 0 || decimals > 100) throw new Error('"decimals" must be from 0 to 100')
+  if (stepFrom) {
+    checkFields(stepFrom, { id: 1, at: 1 })
+    for (const [position, size] of Object.entries(stepFrom.at)) {
+      const steps = size / (numbers.step ?? 1)
+      if (typeof size !== 'number' || !(size > 0) || !same(steps, Math.round(steps)))
+        throw new Error(`"stepFrom" for "${position}" must be a multiple of "step"`)
+    }
+  }
   if (!CONFIDENCES.includes(raw.confidence)) throw new Error('confidence must be high, medium or low')
   if ((raw.type === 'toggle' || raw.type === 'selector') && !raw.states) throw new Error('states are required')
 

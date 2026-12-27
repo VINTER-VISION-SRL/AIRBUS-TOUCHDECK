@@ -289,6 +289,11 @@ test('rejects configuration mistakes with the control id in the message', () => 
   for (const [field, value] of Object.entries({ min: '0', max: null, step: '1', scale: '2', decimals: '1' }))
     assert.throws(bad({ value: { [field]: value } as never }), new RegExp(`x\\.y.*"${field}" must be a number`))
   assert.throws(bad({ value: { decimals: -1 } }), /x\.y.*"decimals" must be from 0 to 100/)
+  const stepFrom = (at: object, more = {}) =>
+    bad({ value: { step: 100, stepFrom: { id: 'x.z', at, ...more } } as never })
+  assert.throws(stepFrom({}, { control: 'x.z' }), /x\.y.*unknown field "control"/)
+  for (const size of ['1000', null, 0, -100, 50])
+    assert.throws(stepFrom({ A: 100, B: size }), /x\.y.*"stepFrom" for "B" must be a multiple of "step"/, `${size}`)
   const long = 'N'.repeat(300)
   for (const ref of [`L:${long}`, `B:${long}`, `A:${long},Bool`, `A:FLAPS,${long}`])
     assert.throws(bad({ read: ref }), /x\.y.*NNN/, ref.slice(0, 9))

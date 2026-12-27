@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import type { Op } from '../../src/shared/protocol.ts'
 import { openVariety } from './aircraft.ts'
 import { aircraftOf, control, openTablet, type Tablet, until, useBrowser } from './harness.ts'
 
@@ -152,6 +153,138 @@ test('a tap on the upper or lower half is one step, and holding it goes on', asy
   await tablet.point('touchEnd')
   await tablet.pass(1_000)
   assert.equal(tablet.commands().length, 6, 'no extra step on letting go')
+  await tablet.close()
+})
+
+/** An altitude knob with a ring for the size of its clicks. The simulator does what it is told, except for the ring. */
+const openAltitude = async (ring: string | null, alt: number, ops: Op[] = ['set', 'inc', 'dec']) => {
+  const tablet = await openTablet()
+  const stepFrom = { id: 'ring', at: { 100: 100, 1000: 1000 } }
+  await tablet.ready(
+    aircraftOf([
+      control('ring', { type: 'toggle', states: ['100', '1000'] }),
+      control('alt', {
+        type: 'rotary',
+        ops,
+        value: { min: 100, max: 49_000, step: 100, unit: 'ft', decimals: 0, stepFrom },
+      }),
+    ]),
+    { ring, alt },
+  )
+  tablet.onCommand = ({ n, id, value = null }) => {
+    if (id === 'alt') tablet.state({ alt: value })
+    const moved = id === 'alt' || value === ring
+    tablet.answer(n, id, moved ? undefined : { error: 'NO_RESPONSE', message: 'RING did not move.' })
+  }
+  const says = (text: string) => until(async () => (await word(tablet, 'alt')) === text, `the words "${text}"`)
+  const position = (name: string, more = {}) =>
+    tablet.control('ring').getByRole('radio', { name, exact: true, ...more })
+  return {
+    tablet,
+    says,
+    shows: (feet: number) => until(async () => (await digits(tablet, 'alt')) === String(feet), `${feet} ft`),
+    /** A tap on the upper half of the knob, or on the lower one. */
+    async click(way: 1 | -1, feet: number) {
+      await tablet.tap(knob('alt'), 0.5, 0.5 - 0.3 * way)
+      await until(() => tablet.commands().at(-1)?.value === feet, `a click to ${feet} ft`)
+      await until(async () => (await digits(tablet, 'alt')) === String(feet), `${feet} ft`)
+    },
+    ring: (name: string) => position(name).tap(),
+    async ringReports(name: string) {
+      tablet.state({ ring: name })
+      await position(name, { checked: true }).waitFor()
+    },
+  }
+}
+
+test('one click is as much as the ring says, and lands on a round number', async () => {
+  const { tablet, click, shows, says, ringReports } = await openAltitude('100', 12_300)
+  await click(1, 12_400)
+  await click(-1, 12_300)
+  await ringReports('1000')
+  await click(1, 13_000)
+  await click(1, 14_000)
+  tablet.state({ alt: 12_300 })
+  await shows(12_300)
+  await click(-1, 12_000)
+  await click(-1, 11_000)
+  await says('ft')
+  await ringReports('100')
+  await click(1, 11_100)
+  await tablet.close()
+})
+
+test('a long drag takes the larger one of its own step and that of the ring', async () => {
+  const { tablet } = await openAltitude('1000', 100)
+  tablet.onCommand = () => {}
+  await turn(tablet, 'alt', -14 * 14 - 2, 28)
+  // Twelve notches of 1,000 ft to 12,000, then two of 5,000.
+  await until(() => tablet.commands().at(-1)?.value === 20_000)
+  await tablet.close()
+})
+
+test('a knob that takes only clicks gets one click for 1000 ft', async () => {
+  const { tablet } = await openAltitude('1000', 12_300, ['inc', 'dec'])
+  tablet.onCommand = () => {}
+  await tablet.tap(knob('alt'), 0.5, 0.2)
+  await until(async () => (await asked(tablet, 'alt')) === '13000')
+  assert.deepEqual(await sent(tablet, 1), [['inc', 1]])
+  await tablet.close()
+})
+
+test('a ring that reports nothing: the knob goes by the tap on it, and says so', async () => {
+  const { tablet, click, ring, says, ringReports } = await openAltitude(null, 12_300)
+  await says('ft')
+  await click(1, 12_400)
+  await ring('1000')
+  await says('±1000 ft')
+  assert.equal(await tablet.control('alt').getAttribute('aria-label'), 'ALT, 12400 ft, 1000 ft per click')
+  await click(1, 13_000)
+  await ring('100')
+  await says('±100 ft')
+  await click(1, 13_100)
+  await ring('1000')
+  await says('±1000 ft')
+  await ringReports('100')
+  await says('ft')
+  await click(1, 13_200)
+  await tablet.close()
+})
+
+test('a ring that does not move: the knob goes by the tap on it, until it is tapped back', async () => {
+  const { tablet, click, ring, says } = await openAltitude('100', 12_300)
+  await ring('1000')
+  await tablet.page.getByText('RING did not move.').waitFor()
+  await says('±1000 ft')
+  await click(1, 13_000)
+  assert.equal(await tablet.control('ring').getByRole('radio', { checked: true }).getAttribute('aria-label'), '100')
+  await ring('100')
+  await says('ft')
+  await click(1, 13_100)
+  await tablet.close()
+})
+
+test('a knob that turns something else now, as in FPA mode, has no limit and shows no number of its own', async () => {
+  const tablet = await openTablet()
+  const stepFrom = { id: 'mode', at: { 'V/S': 100 } }
+  await tablet.ready(
+    aircraftOf([
+      control('mode', { type: 'toggle', states: ['V/S', 'FPA'] }),
+      control('vs', { type: 'rotary', ops: ['inc', 'dec'], value: { min: -6_000, max: 6_000, step: 100, stepFrom } }),
+    ]),
+    { mode: 'FPA', vs: 6_000 },
+  )
+  accept(tablet)
+  await turn(tablet, 'vs', -8 * 14 - 2)
+  const turned = () => tablet.commands().reduce((sum, { op, count = 0 }) => sum + (op === 'inc' ? count : 0), 0)
+  await until(() => turned() === 8, 'one step for each notch')
+  assert.equal(await asked(tablet, 'vs'), '')
+
+  tablet.onCommand = () => {}
+  tablet.state({ mode: 'V/S', vs: 5_900 })
+  await until(async () => (await digits(tablet, 'vs')) === '5900')
+  await tablet.tap(knob('vs'), 0.5, 0.2)
+  await until(async () => (await asked(tablet, 'vs')) === '6000', 'the number that was asked for')
   await tablet.close()
 })
 

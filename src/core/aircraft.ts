@@ -140,6 +140,13 @@ export function buildFamily(
       }
     }
     for (const mistake of controls.flatMap(add)) onMistake(mistake)
+    for (const { def } of compiled.values()) {
+      const from = def.value?.stepFrom
+      const wrong = from && Object.keys(from.at).find((name) => !compiled.get(from.id)?.def.states?.includes(name))
+      if (wrong === undefined) continue
+      compiled.delete(def.id)
+      onMistake(`${def.id}: "stepFrom" names the position "${wrong}" of "${from?.id}", which does not exist`)
+    }
     for (const [panel, unit] of Map.groupBy(keys, (c) => c.panel)) {
       const mistakes = unit.flatMap(add)
       // What is wrong with a keyboard is wrong with each of its keys. One line is enough.

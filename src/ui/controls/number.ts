@@ -1,5 +1,5 @@
-import type { ControlDef, ControlState } from '../../shared/protocol.ts'
-import { format, type Send } from './control.ts'
+import type { ControlDef } from '../../shared/protocol.ts'
+import { format, type Send, type Shown } from './control.ts'
 import { stepsFrom, valueAfter } from './steps.ts'
 
 const SET_EVERY_MS = 50
@@ -9,6 +9,7 @@ const STEPS_PER_COMMAND = 10
 export function numbers(def: ControlDef, send: Send, changed: () => void) {
   const { ops, value: spec, capability } = def
   let reported: number | undefined
+  let click: Shown['click']
   let wanted: number | undefined
   let unanswered = 0
   let steps = 0
@@ -58,7 +59,7 @@ export function numbers(def: ControlDef, send: Send, changed: () => void) {
 
   /** Where the next step starts and whether positions or steps are sent. */
   const start = () => {
-    const from = wanted ?? reported
+    const from = click === null ? undefined : (wanted ?? reported)
     const relative = ops.includes('inc') && (!ops.includes('set') || from === undefined)
     // A knob that reports nothing and only takes positions has to start somewhere.
     return { relative, from: from ?? (capability === 'WRITE' && !relative && spec ? (spec.min ?? 0) : undefined) }
@@ -73,9 +74,10 @@ export function numbers(def: ControlDef, send: Send, changed: () => void) {
       if (!relative && (!spec || from === undefined)) return void send('set')
       if (!spec || from === undefined) steps += Math.sign(by)
       else {
-        const made = stepsFrom(spec, from, by)
+        const least = Math.round((click ?? 0) / (spec.step ?? 1)) || 1
+        const made = stepsFrom(spec, from, Math.sign(by) * Math.max(Math.abs(by), least))
         if (!made) return
-        steps += relative ? Math.sign(made) * Math.ceil(Math.abs(made)) : 0
+        steps += relative ? Math.sign(made) * Math.ceil(Math.abs(made) / least) : 0
         ask(valueAfter(spec, from, made))
       }
       if (relative) sendSteps()
@@ -89,7 +91,8 @@ export function numbers(def: ControlDef, send: Send, changed: () => void) {
       if (relative) sendSteps()
       else sendValue()
     },
-    update({ value }: ControlState) {
+    update({ value, click: now }: Shown) {
+      click = now
       reported = typeof value === 'number' ? value : undefined
       // While a value still waits to be sent, the report is about an older one.
       if (reported !== undefined && wanted !== undefined && !late && format(def, reported) === format(def, wanted))

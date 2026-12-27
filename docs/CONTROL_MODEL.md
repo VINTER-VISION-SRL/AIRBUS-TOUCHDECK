@@ -27,24 +27,24 @@ Unit tests cover reading, writing and the order of commands. Nothing here has be
 }
 ```
 
-| Field        | Meaning                                                                                                                                                                                                       |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`         | stable name, lower case, `system.control`. Every aircraft uses the same id for the same control                                                                                                               |
-| `section`    | `overhead`, `fcu`, `efis`, `pedestal`, `mcdu`, `ecam`, `displays` or `flight`                                                                                                                                 |
-| `panel`      | panel title. It must appear on a page of the same section in `aircraft.json`                                                                                                                                  |
-| `label`      | text on the control                                                                                                                                                                                           |
-| `type`       | see [Types](#types)                                                                                                                                                                                           |
-| `states`     | position name → raw simulator number, in the order shown. Required for `toggle` and `selector`                                                                                                                |
-| `value`      | number controls: `min`, `max`, `step`, `wrap`, `unit`, `decimals`, `scale`. All but `unit` and `wrap` are numbers without quotes; `decimals` is from 0 to 100. A number that can be set needs `min` and `max` |
-| `read`       | where the position or number comes from                                                                                                                                                                       |
-| `write`      | what to send                                                                                                                                                                                                  |
-| `lights`     | legend → condition, see [Reading](#reading). The legend is lit while the condition holds                                                                                                                      |
-| `guard`      | `true` asks for a lift of the guard before the control works                                                                                                                                                  |
-| `risk`       | why the check in the simulator must never touch this control, for example `"it stops an engine"`                                                                                                              |
-| `only`       | variants that have this control, for example `["a350-1000"]`. Left out: all                                                                                                                                   |
-| `confidence` | how good the sources are: `high`, `medium` or `low`. Required, see [Confidence](#confidence)                                                                                                                  |
-| `sources`    | where the names come from, in short codes, see [Sources](#sources)                                                                                                                                            |
-| `note`       | anything a pilot or developer must know. Shown in the details panel                                                                                                                                           |
+| Field        | Meaning                                                                                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`         | stable name, lower case, `system.control`. Every aircraft uses the same id for the same control                                                                                                                                       |
+| `section`    | `overhead`, `fcu`, `efis`, `pedestal`, `mcdu`, `ecam`, `displays` or `flight`                                                                                                                                                         |
+| `panel`      | panel title. It must appear on a page of the same section in `aircraft.json`                                                                                                                                                          |
+| `label`      | text on the control                                                                                                                                                                                                                   |
+| `type`       | see [Types](#types)                                                                                                                                                                                                                   |
+| `states`     | position name → raw simulator number, in the order shown. Required for `toggle` and `selector`                                                                                                                                        |
+| `value`      | number controls: `min`, `max`, `step`, `stepFrom`, `wrap`, `unit`, `decimals`, `scale`. All but `stepFrom`, `unit` and `wrap` are numbers without quotes; `decimals` is from 0 to 100. A number that can be set needs `min` and `max` |
+| `read`       | where the position or number comes from                                                                                                                                                                                               |
+| `write`      | what to send                                                                                                                                                                                                                          |
+| `lights`     | legend → condition, see [Reading](#reading). The legend is lit while the condition holds                                                                                                                                              |
+| `guard`      | `true` asks for a lift of the guard before the control works                                                                                                                                                                          |
+| `risk`       | why the check in the simulator must never touch this control, for example `"it stops an engine"`                                                                                                                                      |
+| `only`       | variants that have this control, for example `["a350-1000"]`. Left out: all                                                                                                                                                           |
+| `confidence` | how good the sources are: `high`, `medium` or `low`. Required, see [Confidence](#confidence)                                                                                                                                          |
+| `sources`    | where the names come from, in short codes, see [Sources](#sources)                                                                                                                                                                    |
+| `note`       | anything a pilot or developer must know. Shown in the details panel                                                                                                                                                                   |
 
 What can be read or operated needs `sources`. A control without `read`, `write` and `lights` needs a `note`, and so does
 one with the confidence `low`. `npm test` checks both.
@@ -52,6 +52,14 @@ one with the confidence `low`. `npm test` checks both.
 `scale` multiplies the simulator number to get the shown one: raw `2992` with `scale` `0.01` shows `29.92`. A requested
 number is divided by it before it is sent. `min`, `max` and `step` belong to the number that is shown: here `28`, `31`
 and `0.01`, not `2800`, `3100` and `1`.
+
+`stepFrom` is for a knob whose click depends on the position of another control, as the altitude knob with its 100/1000
+ring: `"stepFrom": { "id": "fcu.alt_step", "at": { "100": 100, "1000": 1000 } }`. `at` gives the size of one click in
+each position, always a multiple of `step`, and a click lands on a round number of that size. In a position that `at`
+does not list, nobody knows what the knob turns, for example a Mach number or an angle: the tablet then only sends
+single clicks, for which the knob needs `inc` and `dec`, and shows no number that it asks for. If the simulator does not
+report the other control, or does not move it, the clicks go by the last tap on it, and the words under the number say
+so: `±1000 ft`.
 
 Positions with a whole number as their name come first, the lowest one at the front, wherever they stand in the file.
 
@@ -241,7 +249,7 @@ TouchDeck checks the files when it starts. It never guesses what a mistake was m
   A field that TouchDeck does not know is a mistake too, and so is a name of more than 240 characters.
   So are two ways to move one control (`toggle` next to `set`, `press` or a position, or `set` next to a position), a
   list that sends nothing, two positions with the same number, an id of more than 64 characters and a position of more
-  than 32.
+  than 32. So is a `stepFrom` with a control or a position that does not exist.
 - **An id that occurs twice is left out altogether**, because nobody can tell which one is right. Two controls may share
   an id only if `only` gives them to different variants.
 - **The whole folder is left out** if one of its two files is missing or is not JSON, or if `aircraft.json` has a

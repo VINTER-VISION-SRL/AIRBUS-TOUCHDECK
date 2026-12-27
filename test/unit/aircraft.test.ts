@@ -55,6 +55,28 @@ test('a path pattern is written with "/", in upper or lower case, whatever the s
   assert.equal(key(reported.replace('A20N', 'A21N')), undefined)
 })
 
+test('a knob gets its step from a position of another control, and is left out where there is no such position', () => {
+  const ring = control('fcu.ring', { type: 'toggle', states: { 100: 0, 1000: 1 }, read: 'L:R', write: 'L:R' })
+  const mistakes = new Set<string>()
+  const load = (stepFrom: object) => {
+    const value = { min: 100, max: 49_000, step: 100, stepFrom }
+    const alt = control('fcu.alt', { type: 'rotary', read: 'L:A', write: 'L:A', value })
+    return buildFamily(family, { controls: [alt, ring] }, (mistake) => mistakes.add(mistake))[0]?.controls
+  }
+  const stepFrom = { id: 'fcu.ring', at: { 100: 100, 1000: 1000 } }
+  assert.deepEqual(load(stepFrom)?.get('fcu.alt')?.def.value?.stepFrom, stepFrom)
+  assert.deepEqual([...mistakes], [])
+  assert.deepEqual([...(load({ id: 'fcu.rnig', at: { 100: 100 } })?.keys() ?? [])], ['fcu.ring'])
+  assert.deepEqual([...(load({ id: 'fcu.ring', at: { 100: 100, 500: 500 } })?.keys() ?? [])], ['fcu.ring'])
+  assert.deepEqual(
+    [...mistakes],
+    [
+      'fcu.alt: "stepFrom" names the position "100" of "fcu.rnig", which does not exist',
+      'fcu.alt: "stepFrom" names the position "500" of "fcu.ring", which does not exist',
+    ],
+  )
+})
+
 test('a rule without a pattern matches nothing, one with a mistyped field is a mistake in the file', () => {
   const withRule = (rule: object) =>
     buildFamily(

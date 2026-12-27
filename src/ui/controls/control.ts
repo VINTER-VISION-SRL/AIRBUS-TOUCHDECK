@@ -5,9 +5,17 @@ import type { Ack } from '../link.ts'
 /** Sends one operation. `set` without a value means that the next position cannot be known. */
 export type Send = (op: Op, argument?: { value?: string | number | undefined; count?: number }) => Promise<Ack | null>
 
+/** A state, and for a knob with `stepFrom` also what its clicks are. */
+export interface Shown extends ControlState {
+  /** What one click is now. Null means that nobody knows what the knob turns. */
+  click?: number | null | undefined
+  /** This comes from a tap that the simulator did not follow. */
+  tapped?: boolean
+}
+
 export interface Control {
   el: HTMLElement
-  update(state: ControlState): void
+  update(state: Shown): void
 }
 
 export type MakeControl = (def: ControlDef, send: Send) => Control
@@ -63,9 +71,12 @@ export const blank = () => h('span', { class: 'blank' }, '---')
  */
 export function frame(def: ControlDef, tag: 'div' | 'button') {
   const { capability, states = [], lights = [], value } = def
+  const { unit = '', stepFrom } = value ?? {}
+  const sizes = Object.values(stepFrom?.at ?? {})
+  const perClick = (size: number) => (sizes.length > 1 ? `±${size} ${unit}` : '')
   // The line has room for each of its texts, so that a new state never moves the neighbours.
   const none = [{ value: null }, { value: null, lit: [] }].map((state) => words(def, state))
-  const texts = [...none, ...states, value ? (value.unit ?? '') : lights.join(' ')]
+  const texts = [...none, ...states, ...sizes.map(perClick), value ? unit : lights.join(' ')]
   const word = h('span', { class: 'word', 'data-texts': texts.join('\n') })
   const el: HTMLElement = h(tag, {
     class: `control ${def.type}`,
@@ -77,16 +88,16 @@ export function frame(def: ControlDef, tag: 'div' | 'button') {
   return {
     el,
     word,
-    show(state: ControlState) {
+    show(state: Shown) {
       const text = words(def, state)
-      const unit = value?.unit ?? ''
+      const click = state.tapped && state.click ? perClick(state.click) : ''
       // A number stands in a window. The line under it names the unit.
-      word.textContent = value ? mark(def, state) || unit : text
+      word.textContent = value ? mark(def, state) || click || unit : text
       el.toggleAttribute('data-blank', state.value === null && hasPosition(def))
       const lit = state.lit?.length ? `, lit: ${state.lit.join(', ')}` : ''
       el.setAttribute(
         'aria-label',
-        `${def.label}, ${value && state.value !== null ? `${text} ${unit}`.trim() : text}${lit}`,
+        `${def.label}, ${value && state.value !== null ? `${text} ${unit}`.trim() : text}${click && `, ${state.click} ${unit} per click`}${lit}`,
       )
     },
   }

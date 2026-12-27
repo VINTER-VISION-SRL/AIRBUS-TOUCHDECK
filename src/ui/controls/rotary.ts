@@ -1,7 +1,6 @@
-import type { ControlState } from '../../shared/protocol.ts'
 import { h } from '../dom.ts'
 import { claim } from './claim.ts'
-import { format, frame, label, type MakeControl, readout } from './control.ts'
+import { format, frame, label, type MakeControl, readout, type Shown } from './control.ts'
 import { numbers } from './number.ts'
 import { describe } from './slider.ts'
 import { stepsPerNotch } from './steps.ts'
@@ -12,7 +11,7 @@ const REPEAT_MS = 100
 
 export const rotary: MakeControl = (def, send) => {
   const { ops, value: spec, capability } = def
-  let state: ControlState = { value: null }
+  let state: Shown = { value: null }
   const { el, word, show } = frame(def, 'div')
   const glass = spec && readout(def, word)
   const number = numbers(def, send, () => glass?.show(state, number.wanted))
