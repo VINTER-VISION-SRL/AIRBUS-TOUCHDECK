@@ -1,0 +1,421 @@
+{
+  "size": [146, 174],
+  "plates": [
+    { "at": [0, 0, 146, 85.3] },
+    { "at": [14.1, 9.2, 46.8, 16.4], "colour": "black" },
+    { "at": [85.6, 9.2, 46.8, 16.4], "colour": "black" },
+    { "at": [0, 86.8, 146, 87.2] }
+  ],
+  "lines": [
+    { "path": [[30.6, 65], [61.5, 65]] },
+    { "path": [[84.4, 65], [115.8, 65], [115.8, 67.6]] },
+    { "path": [[105.2, 139.1], [106.6, 139.1]] },
+    { "path": [[112.9, 139.1], [114.4, 139.1]] },
+    { "path": [[114.5, 131.8], [132.9, 131.8], [132.9, 146.4], [114.5, 146.4], [114.5, 131.8]] }
+  ],
+  "texts": [
+    { "at": [37.5, 4.4], "text": "ACTIVE", "size": 2.8 },
+    { "at": [109, 4.4], "text": "STBY/CRS", "size": 2.8 },
+    { "at": [72.9, 65], "text": "STBY NAV", "size": 2.8 },
+    { "at": [124.8, 62.9], "text": "ON", "size": 2.8 },
+    { "at": [124.8, 81.2], "text": "OFF", "size": 2.8 },
+    { "at": [23.1, 110.8], "text": "VHF1", "size": 2.8 },
+    { "at": [39.9, 110.8], "text": "VHF2", "size": 2.8 },
+    { "at": [56.6, 110.8], "text": "VHF3", "size": 2.8 },
+    { "at": [73.4, 110.8], "text": "HF1", "size": 2.8 },
+    { "at": [90.2, 110.8], "text": "HF2", "size": 2.8 },
+    { "at": [106.9, 110.8], "text": "INT", "size": 2.8 },
+    { "at": [123.7, 110.8], "text": "CAB", "size": 2.8 },
+    { "at": [31.7, 131.8], "text": "INT", "size": 2.8 },
+    { "at": [31.7, 147.6], "text": "RAD", "size": 2.8 },
+    { "at": [109.7, 139.1], "text": "PA", "size": 2.8 },
+    { "at": [23.1, 152.5], "text": "VOR1", "size": 2.8 },
+    { "at": [39.9, 152.5], "text": "VOR2", "size": 2.8 },
+    { "at": [56.6, 152.5], "text": "MKR", "size": 2.8 },
+    { "at": [73.4, 152.5], "text": "LS", "size": 2.8 },
+    { "at": [106.9, 152.5], "text": "ADF1", "size": 2.8 },
+    { "at": [123.7, 152.5], "text": "ADF2", "size": 2.8 }
+  ],
+  "controls": [
+    { "id": "radio.rmp2_stby_mhz", "at": [98.8, 17.4], "size": [20, 10.4], "look": "window", "digits": 3 },
+    { "id": "radio.rmp2_stby_khz", "at": [119.2, 17.4], "size": [20, 10.4], "look": "window", "digits": 3 },
+    {
+      "id": "radio.rmp2_xfer",
+      "at": [73.3, 17.4],
+      "size": [14.3, 9.5],
+      "look": "key",
+      "text": "↔",
+      "textSize": 5,
+      "textColour": "green"
+    },
+    {
+      "id": "radio.rmp2_sel",
+      "at": [21, 39.3],
+      "size": [14.4, 9.5],
+      "look": "key",
+      "text": "VHF1",
+      "textSize": 2.8,
+      "led": [0, -7.4],
+      "state": "VHF1"
+    },
+    {
+      "id": "radio.rmp2_sel",
+      "at": [38.4, 39.3],
+      "size": [14.4, 9.5],
+      "look": "key",
+      "text": "VHF2",
+      "textSize": 2.8,
+      "led": [0, -7.4],
+      "state": "VHF2"
+    },
+    {
+      "id": "radio.rmp2_sel",
+      "at": [55.8, 39.3],
+      "size": [14.4, 9.5],
+      "look": "key",
+      "text": "VHF3",
+      "textSize": 2.8,
+      "led": [0, -7.4],
+      "state": "VHF3"
+    },
+    {
+      "id": "radio.rmp2_hf1",
+      "at": [21, 55],
+      "size": [14.4, 9.5],
+      "look": "key",
+      "text": "HF1",
+      "textSize": 2.8,
+      "led": [0, -7.4]
+    },
+    {
+      "id": "radio.rmp2_hf2",
+      "at": [55.8, 55],
+      "size": [14.4, 9.5],
+      "look": "key",
+      "text": "HF2",
+      "textSize": 2.8,
+      "led": [0, -7.4]
+    },
+    {
+      "id": "radio.rmp2_am",
+      "at": [73.2, 55],
+      "size": [14.4, 9.5],
+      "look": "key",
+      "text": "AM",
+      "textSize": 2.8,
+      "led": [0, -7.4]
+    },
+    {
+      "id": "radio.rmp2_khz",
+      "at": [100.7, 48.5],
+      "size": [26, 26],
+      "look": "dial",
+      "ring": "radio.rmp2_mhz",
+      "touch": [38, 30]
+    },
+    {
+      "id": "radio.rmp2_nav",
+      "at": [21, 76.4],
+      "size": [14.4, 9.5],
+      "look": "key",
+      "text": "NAV",
+      "textSize": 2.8,
+      "led": [0, -7.4],
+      "guard": "black"
+    },
+    {
+      "id": "radio.rmp2_vor",
+      "at": [38.4, 76.4],
+      "size": [14.4, 9.5],
+      "look": "key",
+      "text": "VOR",
+      "textSize": 2.8,
+      "led": [0, -7.4]
+    },
+    {
+      "id": "radio.rmp2_ls",
+      "at": [55.8, 76.4],
+      "size": [14.4, 9.5],
+      "look": "key",
+      "text": "LS",
+      "textSize": 2.8,
+      "led": [0, -7.4]
+    },
+    {
+      "id": "radio.rmp2_adf",
+      "at": [90.5, 76.4],
+      "size": [14.4, 9.5],
+      "look": "key",
+      "text": "ADF",
+      "textSize": 2.8,
+      "led": [0, -7.4]
+    },
+    {
+      "id": "radio.rmp2_bfo",
+      "at": [107.8, 76.4],
+      "size": [14.4, 9.5],
+      "look": "key",
+      "text": "BFO",
+      "textSize": 2.8,
+      "led": [0, -7.4]
+    },
+    {
+      "id": "radio.rmp2_on",
+      "at": [124.8, 72],
+      "size": [12, 12],
+      "look": "toggle",
+      "states": ["ON", "OFF"],
+      "names": false
+    },
+    {
+      "id": "radio.acp2_tx",
+      "at": [23.1, 100.2],
+      "size": [15.2, 11],
+      "look": "key",
+      "state": "VHF1",
+      "text": "CALL",
+      "textSize": 2.6,
+      "bars": "green"
+    },
+    {
+      "id": "radio.acp2_vhf1_vol",
+      "at": [23.1, 118.8],
+      "size": [11, 11],
+      "look": "dial",
+      "from": -135,
+      "to": 135,
+      "push": "radio.acp2_vhf1_rcv",
+      "touch": [16, 15]
+    },
+    {
+      "id": "radio.acp2_tx",
+      "at": [39.9, 100.2],
+      "size": [15.2, 11],
+      "look": "key",
+      "state": "VHF2",
+      "text": "CALL",
+      "textSize": 2.6,
+      "bars": "green"
+    },
+    {
+      "id": "radio.acp2_vhf2_vol",
+      "at": [39.9, 118.8],
+      "size": [11, 11],
+      "look": "dial",
+      "from": -135,
+      "to": 135,
+      "push": "radio.acp2_vhf2_rcv",
+      "touch": [16, 15]
+    },
+    {
+      "id": "radio.acp2_tx",
+      "at": [56.6, 100.2],
+      "size": [15.2, 11],
+      "look": "key",
+      "state": "VHF3",
+      "text": "CALL",
+      "textSize": 2.6,
+      "bars": "green"
+    },
+    {
+      "id": "radio.acp2_vhf3_vol",
+      "at": [56.6, 118.8],
+      "size": [11, 11],
+      "look": "dial",
+      "from": -135,
+      "to": 135,
+      "push": "radio.acp2_vhf3_rcv",
+      "touch": [16, 15]
+    },
+    {
+      "id": "radio.acp2_tx",
+      "at": [73.4, 100.2],
+      "size": [15.2, 11],
+      "look": "key",
+      "state": "HF1",
+      "text": "CALL",
+      "textSize": 2.6,
+      "bars": "green"
+    },
+    {
+      "id": "radio.acp2_hf1_vol",
+      "at": [73.4, 118.8],
+      "size": [11, 11],
+      "look": "dial",
+      "from": -135,
+      "to": 135,
+      "push": "radio.acp2_hf1_rcv",
+      "touch": [16, 15]
+    },
+    {
+      "id": "radio.acp2_tx",
+      "at": [90.2, 100.2],
+      "size": [15.2, 11],
+      "look": "key",
+      "state": "HF2",
+      "text": "CALL",
+      "textSize": 2.6,
+      "bars": "green"
+    },
+    {
+      "id": "radio.acp2_hf2_vol",
+      "at": [90.2, 118.8],
+      "size": [11, 11],
+      "look": "dial",
+      "from": -135,
+      "to": 135,
+      "push": "radio.acp2_hf2_rcv",
+      "touch": [16, 15]
+    },
+    {
+      "id": "radio.acp2_tx",
+      "at": [106.9, 100.2],
+      "size": [15.2, 11],
+      "look": "key",
+      "state": "INT",
+      "text": "MECH",
+      "textSize": 2.6,
+      "bars": "green"
+    },
+    {
+      "id": "radio.acp2_int_vol",
+      "at": [106.9, 118.8],
+      "size": [11, 11],
+      "look": "dial",
+      "from": -135,
+      "to": 135,
+      "push": "radio.acp2_int_rcv",
+      "touch": [16, 15]
+    },
+    {
+      "id": "radio.acp2_tx",
+      "at": [123.7, 100.2],
+      "size": [15.2, 11],
+      "look": "key",
+      "state": "CAB",
+      "text": "ATT",
+      "textSize": 2.6,
+      "bars": "green"
+    },
+    {
+      "id": "radio.acp2_cab_vol",
+      "at": [123.7, 118.8],
+      "size": [11, 11],
+      "look": "dial",
+      "from": -135,
+      "to": 135,
+      "push": "radio.acp2_cab_rcv",
+      "touch": [16, 15]
+    },
+    {
+      "id": "radio.acp2_pa_vol",
+      "at": [98.8, 139.1],
+      "size": [11, 11],
+      "look": "dial",
+      "from": -135,
+      "to": 135,
+      "push": "radio.acp2_pa_rcv",
+      "touch": [16, 15]
+    },
+    { "id": "radio.acp2_pa_tx", "at": [123.7, 139.1], "size": [15.2, 11], "look": "key", "bars": "green" },
+    {
+      "id": "radio.acp2_vor1_vol",
+      "at": [23.1, 160.6],
+      "size": [11, 11],
+      "look": "dial",
+      "from": -135,
+      "to": 135,
+      "push": "radio.acp2_vor1_rcv",
+      "touch": [16, 15]
+    },
+    {
+      "id": "radio.acp2_vor2_vol",
+      "at": [39.9, 160.6],
+      "size": [11, 11],
+      "look": "dial",
+      "from": -135,
+      "to": 135,
+      "push": "radio.acp2_vor2_rcv",
+      "touch": [16, 15]
+    },
+    {
+      "id": "radio.acp2_mkr_vol",
+      "at": [56.6, 160.6],
+      "size": [11, 11],
+      "look": "dial",
+      "from": -135,
+      "to": 135,
+      "push": "radio.acp2_mkr_rcv",
+      "touch": [16, 15]
+    },
+    {
+      "id": "radio.acp2_ls_vol",
+      "at": [73.4, 160.6],
+      "size": [11, 11],
+      "look": "dial",
+      "from": -135,
+      "to": 135,
+      "push": "radio.acp2_ls_rcv",
+      "touch": [16, 15]
+    },
+    {
+      "id": "radio.acp2_adf1_vol",
+      "at": [106.9, 160.6],
+      "size": [11, 11],
+      "look": "dial",
+      "from": -135,
+      "to": 135,
+      "push": "radio.acp2_adf1_rcv",
+      "touch": [16, 15]
+    },
+    {
+      "id": "radio.acp2_adf2_vol",
+      "at": [123.7, 160.6],
+      "size": [11, 11],
+      "look": "dial",
+      "from": -135,
+      "to": 135,
+      "push": "radio.acp2_adf2_rcv",
+      "touch": [16, 15]
+    },
+    {
+      "id": "radio.int_rad2",
+      "at": [31.7, 139.6],
+      "size": [9, 9],
+      "look": "toggle",
+      "names": false,
+      "states": ["INT", "OFF", "RAD"]
+    },
+    {
+      "id": "radio.com1_active",
+      "at": [37.5, 17.4],
+      "size": [41, 10.4],
+      "look": "window",
+      "digits": 6,
+      "when": ["radio.rmp2_sel", "VHF1"]
+    },
+    {
+      "id": "radio.com2_active",
+      "at": [37.5, 17.4],
+      "size": [41, 10.4],
+      "look": "window",
+      "digits": 6,
+      "when": ["radio.rmp2_sel", "VHF2"]
+    },
+    {
+      "id": "radio.com3_active",
+      "at": [37.5, 17.4],
+      "size": [41, 10.4],
+      "look": "window",
+      "digits": 6,
+      "when": ["radio.rmp2_sel", "VHF3"]
+    }
+  ],
+  "dummies": [
+    { "at": [38.4, 55], "size": [10, 10], "look": "korry", "round": true, "legends": [["SEL", "white"]] },
+    { "at": [73.2, 76.4], "size": [14.4, 9.5], "look": "key", "led": [0, -7.4] },
+    { "at": [56.6, 139.4], "size": [15.2, 11], "look": "korry", "legends": [["ON", "green"], ["VOICE", "white"]] },
+    { "at": [73.4, 139.4], "size": [15.2, 11], "look": "key", "text": "RESET", "textSize": 2.6 },
+    { "at": [90.2, 160.6], "size": [11, 11], "look": "dial", "from": -135, "to": 135 }
+  ]
+}
