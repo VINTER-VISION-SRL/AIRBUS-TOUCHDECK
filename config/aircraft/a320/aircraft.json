@@ -68,7 +68,7 @@
     },
     {
       "section": "fcu",
-      "title": "FCU",
+      "title": "Glareshield",
       "panels": ["FCU"]
     },
     {
@@ -123,13 +123,8 @@
     },
     {
       "section": "mcdu",
-      "title": "MCDU captain",
-      "panels": ["MCDU 1"]
-    },
-    {
-      "section": "mcdu",
-      "title": "MCDU first officer",
-      "panels": ["MCDU 2"]
+      "title": "MCDU",
+      "panels": ["MCDU 1", "MCDU 2"]
     },
     {
       "section": "ecam",

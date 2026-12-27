@@ -37,44 +37,36 @@ export const MCDU_KEYS = [
   'CLR',
 ]
 
-/** Two units with every key of the real ones. The second one also has what is no key, and keys that do not work. */
-export function mcdus(): AircraftView {
-  const keys = (unit: number) =>
-    MCDU_KEYS.map((label) =>
-      control(`mcdu${unit}.${label.toLowerCase()}`, {
+/**
+ * Two units with every key of the real ones, each on a page of its own or side by side. The first has the lamps of the
+ * A320. The second has keys that do not work, like the one of the A340.
+ */
+export function mcdus(together = false): AircraftView {
+  const unit = (n: number, dead?: RegExp) =>
+    [...MCDU_KEYS, 'BRT', 'DIM'].map((label) =>
+      control(`mcdu${n}.${label.toLowerCase()}`, {
         section: 'mcdu',
-        panel: `MCDU ${unit}`,
+        panel: `MCDU ${n}`,
         label,
         type: 'button',
-        ...(unit === 2 && /^(LSK|AIRPORT|OVFY)/.test(label)
-          ? { capability: 'UNSUPPORTED', ops: [] }
-          : { capability: 'WRITE', ops: ['press'] }),
+        ...(dead?.test(label) ? { capability: 'UNSUPPORTED', ops: [] } : { capability: 'WRITE', ops: ['press'] }),
       }),
     )
-  const more = (id: string, label: string, type: ControlDef['type']) =>
-    control(`mcdu2.${id}`, {
+  const lamps = ['IND', 'RDY', 'FM1', 'FM2', 'DASH', 'FAIL', 'FM', 'MCDU MENU'].map((label) =>
+    control(`mcdu1.lamp ${label}`.toLowerCase().replaceAll(' ', '_'), {
       section: 'mcdu',
-      panel: 'MCDU 2',
+      panel: 'MCDU 1',
       label,
-      type,
-      ...(type === 'display'
-        ? { capability: 'READ', ops: [], states: ['OFF', 'ON'], lights: ['ON'] }
-        : { capability: 'WRITE', ops: ['press'] }),
-    })
+      type: 'display',
+      capability: 'READ',
+      ops: [],
+      lights: [label],
+    }),
+  )
+  const page = (title: string, panels = [title]) => ({ section: 'mcdu' as const, title, panels })
   return aircraftOf(
-    [
-      ...keys(1),
-      ...keys(2),
-      more('brt', 'BRT', 'button'),
-      { ...more('dim', 'DIM', 'button'), capability: 'UNSUPPORTED', ops: [] },
-      ...['FAIL', 'FM', 'IND', 'RDY', 'FM1', 'FM2', 'DASH', 'MCDU MENU'].map((label) =>
-        more(`lamp ${label}`.toLowerCase().replaceAll(' ', '_'), label, 'display'),
-      ),
-    ],
-    [
-      { section: 'mcdu', title: 'MCDU 1', panels: ['MCDU 1'] },
-      { section: 'mcdu', title: 'MCDU 2', panels: ['MCDU 2'] },
-    ],
+    [...unit(1), ...lamps, ...unit(2, /^(LSK|AIRPORT|OVFY|DIM)/)],
+    together ? [page('MCDU', ['MCDU 1', 'MCDU 2'])] : [page('MCDU 1'), page('MCDU 2')],
   )
 }
 

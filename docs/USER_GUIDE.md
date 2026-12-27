@@ -79,6 +79,24 @@ where it was and a message says so. Tap a message to remove it. These words stan
 What is on which page, what does not work and what to check first:
 https://github.com/VINTER-VISION-SRL/AIRBUS-TOUCHDECK/blob/main/docs/A320.md
 
+## See the screens of the MCDU
+
+The tablet shows the real screen of an MCDU as soon as the simulator has opened a window for it on the PC. The keys work
+without it, too.
+
+1. Sit in the cockpit with the MCDU switched on.
+2. Hold the right Alt key and point at the screen of the captain's MCDU. The pointer becomes a magnifier with a plus.
+3. Click. The screen opens in a window of its own.
+4. Do the same with the MCDU of the first officer, if you want to see both.
+5. Leave the windows open. Other windows may cover them, but do not minimise them.
+6. Open MCDU on the tablet. If a screen shows the wrong window, tap it and choose the right one. TouchDeck remembers it.
+
+If the click does nothing, hold right Alt first, with the pointer beside the screen. Then move onto the screen and click.
+Nobody has checked yet whether the MCDU of the A320neo can be popped out in today's version of the simulator. Please tell
+us: https://github.com/VINTER-VISION-SRL/AIRBUS-TOUCHDECK/issues
+
+If the screen on the tablet is dark, turn up its brightness with BRT.
+
 ## Aircraft
 
 TouchDeck is made for the A320neo that comes with Microsoft Flight Simulator 2024. It recognises the aircraft by itself.

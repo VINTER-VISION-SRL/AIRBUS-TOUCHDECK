@@ -5,8 +5,10 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, join, normalize } from 'node:path'
 import { after, before } from 'node:test'
+import { crc32, deflateSync } from 'node:zlib'
 import { type Browser, chromium, type WebSocketRoute } from 'playwright-core'
 import { describeAircraft, loadAircraft } from '../../src/core/aircraft.ts'
+import type { Screens } from '../../src/shared/mcdu.ts'
 import {
   type AircraftView,
   type ClientMessage,
@@ -50,8 +52,16 @@ export interface Info {
 
 let browser: Browser
 let origin = ''
-/** What `GET /api/info` answers. `null` makes it fail. */
-export const api: { info: Info | null } = { info: null }
+/** What the server answers, and what the page has asked it for. */
+export const api = {
+  /** `GET /api/info`. `null` makes it fail. */
+  info: null as Info | null,
+  /** `GET /api/mcdu`. */
+  mcdu: {} as Screens,
+  /** `GET /api/mcdu/<id>`. */
+  pictures: {} as Record<string, Buffer>,
+  asked: [] as string[],
+}
 
 /** Starts the browser and a server for the built files, with the same security policy as the real one. */
 export function useBrowser() {
@@ -64,6 +74,15 @@ export function useBrowser() {
     if (path === '/api/info') {
       response.statusCode = api.info ? 200 : 503
       return response.end(JSON.stringify(api.info))
+    }
+    if (path.startsWith('/api/mcdu')) {
+      api.asked.push(path)
+      if (path === '/api/mcdu') return response.end(JSON.stringify(api.mcdu))
+      const picture = api.pictures[path.slice('/api/mcdu/'.length)]
+      if (!picture) return response.end(JSON.stringify({ problem: 'The window was closed.' }))
+      const etag = `"${crc32(picture)}"`
+      if (request.headers['if-none-match'] === etag) return response.writeHead(304).end()
+      return response.setHeader('content-type', 'image/png').setHeader('etag', etag).end(picture)
     }
     const name = { '/': 'index.html', '/connect': 'connect.html' }[path] ?? normalize(path)
     try {
@@ -117,7 +136,8 @@ export async function newPage(size = SIZES['iPad 9.7"']) {
 
 /** A tablet with the page open. The test plays the server and decides every message. */
 export async function openTablet(size = SIZES['iPad 9.7"']) {
-  api.info = { version: 'test', mode: 'simulator', urls: [] }
+  // Without a window, the screen of an MCDU has the most words.
+  Object.assign(api, { info: { version: 'test', mode: 'simulator', urls: [] }, mcdu: {}, pictures: {}, asked: [] })
   const { page, problems, goto } = await newPage(size)
   const sent: ClientMessage[] = []
   let socket: WebSocketRoute | undefined
@@ -275,6 +295,28 @@ export async function until(check: () => unknown, what = 'the expected state', m
   for (const end = Date.now() + ms; Date.now() < end; await new Promise((done) => setTimeout(done, 5)))
     if (await check()) return
   assert.fail(`waited ${ms} ms for ${what}`)
+}
+
+/** A PNG picture. `grey` tells how bright each point is, from 0 to 255. */
+export function png(width: number, height: number, grey: (x: number, y: number) => number): Buffer {
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type), data])
+    const frame = Buffer.alloc(8)
+    frame.writeUInt32BE(data.length, 0)
+    frame.writeUInt32BE(crc32(body), 4)
+    return Buffer.concat([frame.subarray(0, 4), body, frame.subarray(4)])
+  }
+  const head = Buffer.alloc(13)
+  head.writeUInt32BE(width, 0)
+  head.writeUInt32BE(height, 4)
+  head[8] = 8
+  const rows = Array.from({ length: height }, (_, y) => [0, ...Array.from({ length: width }, (_, x) => grey(x, y))])
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', head),
+    chunk('IDAT', deflateSync(Buffer.from(rows.flat()))),
+    chunk('IEND', Buffer.alloc(0)),
+  ])
 }
 
 export async function demo(key: 'demo-1' | 'demo-2' = 'demo-1'): Promise<AircraftView> {

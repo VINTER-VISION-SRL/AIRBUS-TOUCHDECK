@@ -416,6 +416,20 @@ test('pages can be turned while nothing can be operated, and a turned tablet sta
   await tablet.close()
 })
 
+test('a scroll event that comes late does not turn the page when the width has just changed', async () => {
+  const tablet = await open()
+  await tablet.page.locator('.rail button', { hasText: 'PED' }).tap()
+  await arrives(tablet, 'Pedestal')
+  await tablet.page.locator('.pager').evaluate((pager) => {
+    pager.style.scrollSnapType = 'none'
+    pager.style.width = `${pager.clientWidth * 1.5}px`
+    pager.dispatchEvent(new Event('scroll'))
+  })
+  await tablet.page.waitForTimeout(300)
+  await arrives(tablet, 'Pedestal')
+  await tablet.close()
+})
+
 test('a new aircraft opens in the section that was on screen, or on the first page', async () => {
   const tablet = await open()
   await tablet.page.locator('.rail button', { hasText: 'PED' }).tap()

@@ -79,7 +79,10 @@ The tablet adds one state of its own, "no link to the TouchDeck server", which t
 
 - `main.ts` loads the adapters and wires bridge, session and gateway together.
 - `options.ts` reads the command line and `touchdeck.json`.
-- `gateway.ts` serves the built UI, the `/connect` page with QR codes, and the WebSocket at `/ws`.
+- `gateway.ts` serves the built UI, the `/connect` page with QR codes, the pictures of the MCDU at `/api/mcdu`, and the
+  WebSocket at `/ws`.
+- `mcdu.ts` takes those pictures with a small helper, `mcdu-window.cs`, which the PowerShell of Windows compiles. It runs
+  only while a tablet looks at an MCDU, and it sees only windows of the simulator, never the main one.
 - `messages.ts` checks every message from a tablet before anything else sees it.
 - `network.ts` lists the addresses a tablet can use and decides which `Host` names are accepted.
 - `verify.ts` is the conversation of `--verify` in the terminal. It operates the controls of the loaded aircraft with
