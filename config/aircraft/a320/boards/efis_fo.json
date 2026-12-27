@@ -132,6 +132,13 @@
       "legends": [["MASTER\nCAUT", "amber"]]
     },
     {
+      "id": "warn.capt.autoland",
+      "at": [243.8, 57.9],
+      "size": [19, 17.3],
+      "look": "light",
+      "legends": [["AUTO\nLAND", "red"]]
+    },
+    {
       "id": "efis.fo.baro",
       "at": [177.9, 132.9],
       "size": [40, 13.2],
@@ -152,6 +159,7 @@
       "size": [33.5, 33.5],
       "look": "fcu",
       "ring": "efis.fo.baro_unit",
+      "push": "efis.fo.baro_mode",
       "names": false,
       "touch": [51.5, 35.8]
     },
@@ -235,10 +243,20 @@
       "names": false
     },
     { "id": "efis.fo.nav1", "at": [36.8, 199.8], "size": [20, 17.2], "look": "toggle", "across": true, "names": false },
-    { "id": "efis.fo.nav2", "at": [112.8, 199.8], "size": [20, 17.2], "look": "toggle", "across": true, "names": false }
-  ],
-  "dummies": [
-    { "at": [243.8, 57.9], "size": [19, 17.3], "look": "korry", "legends": [["AUTO\nLAND", "red"]] },
-    { "at": [264.5, 117.3], "size": [22.1, 19.3], "look": "korry", "legends": [["ATC\nMSG", "blue"]] }
+    {
+      "id": "efis.fo.nav2",
+      "at": [112.8, 199.8],
+      "size": [20, 17.2],
+      "look": "toggle",
+      "across": true,
+      "names": false
+    },
+    {
+      "id": "warn.capt.atc_msg",
+      "at": [264.5, 117.3],
+      "size": [22.1, 19.3],
+      "look": "light",
+      "legends": [["ATC\nMSG", "blue"]]
+    }
   ]
 }
