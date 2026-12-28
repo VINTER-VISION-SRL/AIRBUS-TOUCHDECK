@@ -125,9 +125,14 @@ async function sweep(t: TestContext, { key, controls }: Aircraft): Promise<strin
       doing = `${op} ${value ?? `from ${from}`}`
       const reads = control.refs.map(keyOf)
       let isDirect = false
+      /** A counted write goes on from what the aircraft has now. */
+      const counts = new Map<string, number>()
       for (const action of control.plan(op, value, picture[id]?.value ?? null)) {
         if ('wait' in action) continue
-        const { ref, value: number = 0, args = [number] } = action
+        const { ref, add } = action
+        if (add !== undefined) counts.set(ref, (counts.get(ref) ?? simulator.get(ref) ?? 0) + add)
+        const number = counts.get(ref) ?? action.value ?? 0
+        const args = action.args ?? [number]
         // An event always has five whole numbers.
         planned.push(
           textOf(ref, ref.startsWith('K:') ? [0, 1, 2, 3, 4].map((i) => Math.round(args[i] ?? 0)) : [number]),

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { loadAircraft } from '../../src/core/aircraft.ts'
+import { buildFamily, loadAircraft } from '../../src/core/aircraft.ts'
 import type { RawControl } from '../../src/core/mapping.ts'
 import { kindOf } from '../../src/core/verify.ts'
 
@@ -34,9 +34,12 @@ test('every aircraft loads', () => {
 
 test('every drawn panel has a page', () => {
   for (const { name } of families) {
-    const { pages } = JSON.parse(readFileSync(join(dir, name, 'aircraft.json'), 'utf8')) as {
-      pages: { board?: string }[]
+    // With "base" the pages and drawings are those of another folder.
+    const { base, pages = [] } = JSON.parse(readFileSync(join(dir, name, 'aircraft.json'), 'utf8')) as {
+      base?: string
+      pages?: { board?: string }[]
     }
+    if (base) continue
     const boards = join(dir, name, 'boards')
     const files = existsSync(boards) ? readdirSync(boards) : []
     assert.deepEqual(pages.flatMap(({ board }) => (board ? [`${board}.json`] : [])).sort(), files.sort(), name)
@@ -53,7 +56,7 @@ test('other aircraft are not taken for one of ours, whatever their title says', 
   const others = [
     'Asobo_A320_NEO\\aircraft.cfg',
     'FlyByWire_A320_NEO\\aircraft.cfg',
-    'FNX_32X\\presets\\fnx\\FNX_320_CFM_SL\\config\\aircraft.cfg',
+    'FNX_32X\\presets\\fnx\\FNX_321_CFM_SL\\config\\aircraft.cfg',
     'microsoft-a330\\presets\\inibuilds\\a330-300\\config\\aircraft.cfg',
     'inibuilds-a380\\presets\\inibuilds\\a380-800_rr_basic\\config\\aircraft.cfg',
     'flybywire_a380x\\presets\\flybywire\\flybywire_a380_842\\config\\aircraft.cfg',
@@ -104,4 +107,21 @@ test('what can end a flight or cannot be undone is under a guard', () => {
   for (const name of ['a320', 'a340', 'a350'])
     assert.match(ids(list).join('\n'), new RegExp(`^${name} eng.master`, 'm'))
   assert.deepEqual(ids(list.filter((c) => !c.guard)), [])
+})
+
+test('only the Fenix has its MCDU text from the Fenix, and no other source is accepted', () => {
+  const fenix = aircraft.filter((a) => a.mcduText !== undefined)
+  assert.deepEqual(
+    fenix.map((a) => [a.key, a.mcduText]),
+    [['fenix-a320', 'fenix']],
+  )
+  const file = { family: 'A320', variants: [], pages: [], mcduText: 'other' as 'fenix' }
+  assert.throws(() => buildFamily(file, { controls: [] }), /"mcduText" must be "fenix"/)
+})
+
+test('the Fenix is recognised by its own folders only', () => {
+  for (const engine of ['CFM', 'CFM_SL', 'IAE', 'IAE_SL'])
+    assert.deepEqual(matching('', `SimObjects\\Airplanes\\FNX_320_${engine}\\aircraft.cfg`), ['fenix-a320'], engine)
+  for (const other of ['FNX_319_CFM', 'FNX_321_CFM', 'FNX_320_CFMX'])
+    assert.deepEqual(matching('FenixA320 CFM SL', `SimObjects\\Airplanes\\${other}\\aircraft.cfg`), [], other)
 })

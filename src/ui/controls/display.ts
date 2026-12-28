@@ -11,13 +11,18 @@ export const display: MakeControl = (def) => {
   const lamp = !glass && def.capability !== 'UNSUPPORTED' && def.lights?.join() === def.label
   el.append(
     ...(lamp ? [] : [label(def)]),
-    h(
-      'div',
-      { class: 'body' },
-      ...(glass ? [glass.el] : []),
-      ...(def.lights ? [h('span', { class: 'cap' }, ...legends.fields)] : []),
-    ),
-    ...(def.value || lamp ? [] : [word]),
+    // A number that nothing reports needs no digits: the word says so, and the page keeps its size.
+    ...(def.value && def.capability === 'UNSUPPORTED'
+      ? [word]
+      : [
+          h(
+            'div',
+            { class: 'body' },
+            ...(glass ? [glass.el] : []),
+            ...(def.lights ? [h('span', { class: 'cap' }, ...legends.fields)] : []),
+          ),
+          ...(def.value || lamp ? [] : [word]),
+        ]),
   )
   return {
     el,

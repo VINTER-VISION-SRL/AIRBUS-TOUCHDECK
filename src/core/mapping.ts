@@ -24,10 +24,11 @@ import {
 export type Get = (ref: string) => number | undefined
 
 /** `ref` is `L:NAME`, `A:NAME,unit`, `B:NAME` or `K:EVENT`. An event with several numbers has `args`, not `value`. */
-export type SimAction = { ref: string; value?: number; args?: number[] } | { wait: number }
+/** `add` counts the variable up or down from the value that was read last. */
+export type SimAction = { ref: string; value?: number; args?: number[]; add?: number } | { wait: number }
 
 /** An action as written in the file. Null stands for `{VALUE}`, the raw number that is requested. */
-type Step = { ref: string; numbers: (number | null)[] } | { wait: number }
+type Step = { ref: string; numbers: (number | null)[]; add?: number } | { wait: number }
 
 export type RawRead = string | number | { if: string; then: RawRead; else: RawRead }
 export type RawAction = string | string[]
@@ -58,7 +59,7 @@ export interface RawMcdu {
   /** What the aircraft calls its units, if they are not MCDUs. */
   name?: string
   /** Unit number to action template. `{KEY}` is replaced by the aircraft's name of the key. */
-  units: Record<string, string>
+  units: Record<string, RawAction>
   keys: Record<string, string>
   confidence: Confidence
   sources?: string[]
@@ -162,6 +163,9 @@ function reader(raw: RawRead, refs: Set<string>): (get: Get) => number | undefin
 function parseStep(text: string, bare: (number | null)[]): Step {
   const wait = /^wait:(\d+)$/.exec(text)
   if (wait) return { wait: Number(wait[1]) }
+  // "L:NAME+=1" and "L:NAME-=1", for buttons and knobs that count.
+  const counted = /^(L:[^=]*?)([+-])=1$/.exec(text)
+  if (counted) return { ref: parseRef(counted[1] as string), numbers: [], add: counted[2] === '+' ? 1 : -1 }
   const [, target = '', list] = /^([^=]*)(?:=(.*))?$/.exec(text) ?? []
   const event = /^K:[\w.]{1,240}$/.test(target)
   const ref = event ? target : parseRef(target)
@@ -188,6 +192,7 @@ const sendsRequested = (steps: Step[]) => steps.some((s) => 'numbers' in s && s.
 const toActions = (steps: Step[], requested = 0): SimAction[] =>
   steps.map((step) => {
     if ('wait' in step) return step
+    if (step.add) return { ref: step.ref, add: step.add }
     const args = step.numbers.map((n) => n ?? requested)
     if (args.length > 1) return { ref: step.ref, args }
     return args[0] === undefined ? { ref: step.ref } : { ref: step.ref, value: args[0] }
@@ -309,6 +314,9 @@ function compile(raw: RawControl): Control {
     if (toggle) ops.set(read && states ? 'set' : 'press', toggle)
     else if (perState.size) ops.set('set', [])
   }
+  // What is counted has to be read first.
+  for (const steps of [...ops.values(), ...perState.values()])
+    for (const step of steps) if ('add' in step && step.add) refs.add(step.ref)
   if (raw.type === 'display' && ops.size) throw new Error('a display cannot be written')
   for (const [op, steps] of ops)
     if (sendsRequested(steps) && !(op === 'set' && settable))
@@ -387,7 +395,8 @@ export function expandMcdu(mcdu: RawMcdu): RawControl[] {
   const { units, keys, confidence, sources, note } = mcdu
   if (Array.isArray(keys)) throw new Error('keys must be an object like { "DIR": "DIR" }, not a list')
   for (const [unit, write] of Object.entries(units))
-    if (!write.includes('{KEY}')) throw new Error(`unit ${unit} has no {KEY}, so all its keys would do the same`)
+    if (![write].flat().some((action) => action.includes('{KEY}')))
+      throw new Error(`unit ${unit} has no {KEY}, so all its keys would do the same`)
   return keyboardUnits(mcdu).flatMap(({ panel, unit }) =>
     Object.entries(keys).map(([key, name]) => ({
       id: `mcdu${unit}.${key.toLowerCase()}`,
@@ -395,7 +404,9 @@ export function expandMcdu(mcdu: RawMcdu): RawControl[] {
       panel,
       label: key,
       type: 'button' as const,
-      write: (units[unit] as string).replace('{KEY}', name),
+      write: Array.isArray(units[unit])
+        ? units[unit].map((action) => action.replace('{KEY}', name))
+        : (units[unit] as string).replace('{KEY}', name),
       confidence,
       sources,
       note,

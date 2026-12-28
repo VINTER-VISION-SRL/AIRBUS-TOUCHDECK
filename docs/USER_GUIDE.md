@@ -129,6 +129,7 @@ the guide for the simulator only, never for a real aircraft.
 ## Aircraft
 
 TouchDeck is made for the A320neo that comes with Microsoft Flight Simulator 2024. It recognises the aircraft by itself.
+It also has a first mapping for the Fenix A320, not confirmed in the real simulator.
 
 If it does not recognise an aircraft, it says so and keeps all controls locked. You can then choose a layout by hand.
 Only do that when the loaded aircraft really is that type: the commands of another type can move the wrong things. To go

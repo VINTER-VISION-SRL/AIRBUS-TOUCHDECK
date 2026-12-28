@@ -34,6 +34,8 @@ The app also contains the iniBuilds [A340-300](docs/A340.md), [A350-900 and A350
 unfinished, untested and parked: only the A320neo is being finished now. iniBuilds released version 2 of the A350 with
 a rebuilt cockpit on 18 December 2026, and our names have not been checked against it.
 
+The app also has names for the [Fenix A320](docs/A320.md), not confirmed in the real simulator.
+
 ## What you need
 
 - Microsoft Flight Simulator 2024 on a Windows PC. MSFS 2020 and Xbox do not work.
