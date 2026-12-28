@@ -146,8 +146,9 @@ A simulator event takes whole numbers. This barometer is read and written in six
 
 ## Order of commands
 
-Commands for one control wait for each other and are 40 ms apart, so that the aircraft sees every click. The actions of a
-list go out without a pause, unless there is a `wait:` between them.
+Commands for one control wait for each other and are 40 ms apart, so that the aircraft sees every click. Plain keys (only
+`press`, without a pause in their plan) wait for all plain keys of their panel, so that typing keeps its order. The
+actions of a list go out without a pause, unless there is a `wait:` between them.
 
 - A new `set` replaces one that still waits. `inc` and `dec` add up, and only they can be repeated with a `count`.
 - At most five seconds of work can wait for one control, `wait:` included. A command beyond that is refused with

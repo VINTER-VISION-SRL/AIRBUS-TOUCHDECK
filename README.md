@@ -67,7 +67,7 @@ All pictures show TouchDeck's own simulated aircraft, not the real simulator.
 | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | ![Overhead panel: batteries, generators, emergency electrical power and APU](docs/images/overhead.png) Overhead, electrical | ![Overhead panel: switches for the exterior lights and the signs](docs/images/overhead-lights.png) Overhead, lights and signs |
 | ![EFIS panel of the captain: barometer, ND mode, ND range and filters](docs/images/efis.png) EFIS                           | ![Pedestal: engine masters under red guards, parking brake and cockpit door](docs/images/pedestal.png) Pedestal               |
-| ![Both MCDUs with their screens and keys. The mock screens say NOT A REAL MCDU](docs/images/mcdu.png) MCDU                  | ![ECAM control panel with the keys for the system pages](docs/images/ecam.png) ECAM control panel                             |
+| ![Both MCDUs with their screens and keys. The mock screens say NOT A REAL SCREEN](docs/images/mcdu.png) MCDU                | ![ECAM control panel with the keys for the system pages](docs/images/ecam.png) ECAM control panel                             |
 | ![Values of the engines, the fuel tanks and the APU](docs/images/displays.png) Engine and fuel values                       | ![The FCU page on a screen of 960 × 600 pixels](docs/images/small-tablet.png) FCU on an 8-inch tablet                         |
 
 ## Known limits
