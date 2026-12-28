@@ -7,10 +7,10 @@ import { loadAircraft } from '../../src/core/aircraft.ts'
 import { log } from '../../src/core/log.ts'
 import { Session } from '../../src/core/session.ts'
 import { createGateway } from '../../src/server/gateway.ts'
-import type { OpenScreen } from '../../src/shared/mcdu.ts'
+import type { OpenScreen, Screens } from '../../src/shared/mcdu.ts'
 import { FakeBridge } from '../helpers/fake-bridge.ts'
 
-async function start(t: TestContext, picture?: Buffer) {
+async function start(t: TestContext, picture?: Buffer, texts?: { list(): Screens | undefined }) {
   const uiDir = mkdtempSync(join(tmpdir(), 'touchdeck-'))
   for (const name of ['index.html', 'connect.html']) writeFileSync(join(uiDir, name), '')
   const { aircraft } = loadAircraft('test/fixtures/aircraft')
@@ -23,7 +23,7 @@ async function start(t: TestContext, picture?: Buffer) {
     cockpit: () => picture,
     close() {},
   }
-  const gateway = createGateway({ session, aircraft, log, mode: 'simulator', version: '1', uiDir, screens })
+  const gateway = createGateway({ session, aircraft, log, mode: 'simulator', version: '1', uiDir, screens, texts })
   t.after(async () => {
     await gateway.close()
     session.stop()
@@ -88,4 +88,13 @@ test('shows our own page the cockpit in which the user can tap the screen', asyn
   assert.equal((await ask('/api/mcdu/cockpit', { headers: { origin: 'http://evil.example' } })).status, 403)
   const none = await start(t)
   assert.equal((await none.ask('/api/mcdu/cockpit')).status, 404)
+})
+
+test('the text of the screens comes before the windows while the aircraft hands it out', async (t) => {
+  let text: Screens | undefined = { text: { mcdu1: [[{ text: 'INIT', colour: 'white' }]] } }
+  const { ask } = await start(t, undefined, { list: () => text })
+  const screens = async () => (await ask('/api/mcdu')).json()
+  assert.deepEqual(await screens(), text)
+  text = undefined
+  assert.deepEqual(await screens(), { windows: [], units: { mcdu1: '17' } })
 })

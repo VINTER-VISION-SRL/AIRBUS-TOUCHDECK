@@ -129,7 +129,7 @@ the guide for the simulator only, never for a real aircraft.
 ## Aircraft
 
 TouchDeck is made for the A320neo that comes with Microsoft Flight Simulator 2024. It recognises the aircraft by itself.
-It also has a first mapping for the Fenix A320, not confirmed in the real simulator.
+It also has a first mapping for the Fenix A320, not confirmed in the real simulator. The text of its MCDU comes from the Fenix itself, so no window has to be opened for it. MobiFlight uses port 8320 too: if it runs on the same PC, start TouchDeck with another port (`TouchDeck.cmd --port 8325`).
 
 If it does not recognise an aircraft, it says so and keeps all controls locked. You can then choose a layout by hand.
 Only do that when the loaded aircraft really is that type: the commands of another type can move the wrong things. To go

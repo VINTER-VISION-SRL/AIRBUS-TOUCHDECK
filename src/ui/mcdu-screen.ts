@@ -1,4 +1,5 @@
 import type { OpenScreen, Screens } from '../shared/mcdu.ts'
+import type { McduText } from '../shared/mcdu-text.ts'
 import { h } from './dom.ts'
 
 type Source = NonNullable<Screens['windows']>[number]
@@ -83,6 +84,8 @@ export function mcduScreen(unit: string, title: string): { el: HTMLElement; wake
   const canvas = h('canvas', { role: 'img', 'aria-label': `Screen of ${title}` })
   const pen = canvas.getContext('2d', { willReadFrequently: true })
   const mock = h('pre')
+  const lines = h('pre')
+  let printed = ''
   const words = h('p', { role: 'status' })
   const open = h(
     'button',
@@ -184,9 +187,32 @@ export function mcduScreen(unit: string, title: string): { el: HTMLElement; wake
   }
 
   /** Shows how far the PC is. Like `ask`, it returns how long to wait before the next question. */
-  const take = ({ windows: all = [], units, jobs, ready, cold, problem, mock: isMock }: Screens) => {
+  /** Every character gets a cell of its own, so an arrow from another font moves nothing. */
+  const print = (rows: McduText) => {
+    const now = JSON.stringify(rows)
+    if (now !== printed)
+      lines.replaceChildren(
+        ...rows.map((row) => {
+          const cells = row.flatMap(({ text, colour, small }) =>
+            [...text].map((sign) => h('span', { class: small ? `${colour} small` : colour }, sign)),
+          )
+          return h('div', { role: 'img', 'aria-label': row.map(({ text }) => text).join('') }, ...cells)
+        }),
+      )
+    printed = now
+    show(lines)
+  }
+
+  const take = ({ windows: all = [], units, jobs, ready, cold, problem, text, mock: isMock }: Screens) => {
     windows = all
     own = units?.[unit] ?? ''
+    if (text) {
+      const rows = text[unit]
+      if (!rows) say(`${title} has not sent its screen yet.`)
+      else if (rows.flat().some((run) => run.text.trim())) print(rows)
+      else say(`The screen of ${title} is dark.`)
+      return 200
+    }
     if (isMock) {
       mock.textContent = isMock[unit] ?? ''
       show(mock)

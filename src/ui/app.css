@@ -1095,6 +1095,30 @@ legend small {
   font-size: min(100cqh / 14, 100cqw / 24 / 0.65);
   line-height: calc(100cqh / 14);
 }
+.glass pre div {
+  display: grid;
+  grid-template-columns: repeat(24, 0.65em);
+  height: calc(100cqh / 14);
+  justify-items: center;
+}
+.glass .small {
+  font-size: 0.78em;
+}
+.glass .white {
+  color: var(--white);
+}
+.glass .cyan {
+  color: var(--blue);
+}
+.glass .green {
+  color: var(--green);
+}
+.glass .magenta {
+  color: #f78bf0;
+}
+.glass .yellow {
+  color: #fff04a;
+}
 .pick,
 .windows {
   position: absolute;

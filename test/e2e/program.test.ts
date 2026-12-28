@@ -130,6 +130,36 @@ describe('the window leads to the tablet page, and nobody can take the mock for 
   })
 })
 
+/** The Fenix does not draw its MCDU for us, it says what stands on it. */
+test('what is typed on the tablet and on the phone comes back as the text of the Fenix MCDU', async (t) => {
+  const fenix = aircraft.find(({ mcduText }) => mcduText === 'fenix')
+  assert(fenix)
+  const program = await serve(t, install(t), 0, '--mock', fenix.key)
+  const tablet = await openTablet(t, program)
+  await tablet.says('READY')
+  const rows = tablet.page.locator('.glass pre').first().locator('> div')
+  const shows = (wanted: RegExp) =>
+    until(async () => {
+      const lines = await rows.evaluateAll((all) => all.map((row) => row.getAttribute('aria-label')))
+      return wanted.test(lines.map((line) => line?.trimEnd()).join('\n'))
+    }, String(wanted))
+  const press = async (...keys: string[]) => {
+    for (const key of keys) {
+      const control = fenix.controls.get(`mcdu1.${key}`)
+      assert(control, key)
+      await tablet.tap(await tablet.find(control))
+    }
+  }
+  await press('init', 'a', 'b', '1', 'slash', 'c')
+  await shows(/INIT.*\nAB1\/C$/s)
+  await tablet.page.setViewportSize({ width: 390, height: 844 })
+  await press('clr', 'd')
+  await shows(/INIT.*\nAB1\/D$/s)
+  await press('menu')
+  await shows(/MCDU MENU/)
+  assert.equal(program.err, '')
+})
+
 test('the advice about a port in use never names that port', async (t) => {
   // It does not matter if another program already uses the port.
   const other = createServer()

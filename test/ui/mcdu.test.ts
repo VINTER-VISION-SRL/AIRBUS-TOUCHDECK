@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { OpenScreen } from '../../src/shared/mcdu.ts'
+import type { McduText } from '../../src/shared/mcdu-text.ts'
 import { MCDU_KEYS, mcdus } from './aircraft.ts'
 import {
   aircraftOf,
@@ -425,6 +426,71 @@ test('the mock simulator has a screen of its own, which follows the keys', async
   await glass(tablet).getByText('DEMO INIT 1').waitFor()
   assert.deepEqual([...new Set(api.asked)], ['/api/mcdu'])
   await tablet.close()
+})
+
+/** How the characters on the screen of the first unit stand in their 24 columns and 14 rows. */
+const characters = (tablet: Tablet) =>
+  tablet.page.evaluate(() => {
+    const box = (element: Element) => element.getBoundingClientRect()
+    const glass = box(document.querySelector('.glass') as Element)
+    const screen = document.querySelector('.glass pre') as Element
+    const { left, right, top, bottom, width, height } = box(screen)
+    const rows = [...screen.children].map((row) => [...row.children])
+    const wrong = rows.flatMap((row, y) =>
+      row.filter((cell, x) => {
+        const at = box(cell)
+        const across = (at.left + at.right) / 2 - left - ((x + 0.5) * width) / 24
+        const down = (at.top + at.bottom) / 2 - top - ((y + 0.5) * height) / 14
+        return Math.abs(across) > 1 || Math.abs(down) > height / 28 || at.width > (width / 24) * 1.7
+      }),
+    )
+    const look = (x: number, y: number) => {
+      const { color, fontSize } = getComputedStyle(rows[y]?.[x] as Element)
+      return { color, size: Number.parseFloat(fontSize) / (height / 14) }
+    }
+    return {
+      columns: [...new Set(rows.map((row) => row.length))],
+      rows: rows.length,
+      wrong: wrong.map((cell) => cell.textContent),
+      inside: left > glass.left - 1 && right < glass.right + 1 && top > glass.top - 1 && bottom < glass.bottom + 1,
+      small: look(0, 1).size < look(0, 2).size,
+      colours: [look(0, 1).color, look(0, 2).color],
+    }
+  })
+
+test('an aircraft that hands out its screens as text needs no window', async () => {
+  const blank = (): McduText => Array.from({ length: 14 }, () => [{ text: ' '.repeat(24), colour: 'white' }])
+  const page = (title: string): McduText => [
+    [{ text: title.padEnd(24), colour: 'white' }],
+    [{ text: '☐☐☐☐ FROM→TO ←↑↓Δ°'.padEnd(24), colour: 'white', small: true }],
+    [
+      { text: '☐☐☐☐/☐☐☐☐'.padEnd(12), colour: 'amber' },
+      { text: 'ALIGN IRS →'.padStart(12), colour: 'cyan' },
+    ],
+    ...blank().slice(3),
+  ]
+  for (const size of [SIZES['iPad 9.7"'], { width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    const text: Record<string, McduText> = { mcdu1: page('INIT A') }
+    const tablet = await open({ text }, api.pictures, view, size)
+    const reads = (words: string) => glass(tablet).getByText(words).waitFor()
+    await reads('INIT A')
+    assert.deepEqual(await characters(tablet), {
+      columns: [24],
+      rows: 14,
+      wrong: [],
+      inside: true,
+      small: true,
+      colours: ['rgb(247, 247, 240)', 'rgb(255, 176, 46)'],
+    })
+    text.mcdu1 = page('PERF TAKE OFF')
+    await reads('PERF TAKE OFF')
+    text.mcdu1 = blank()
+    await reads('The screen of MCDU 1 is dark.')
+    delete text.mcdu1
+    await reads('MCDU 1 has not sent its screen yet.')
+    assert.deepEqual([...new Set(api.asked)], ['/api/mcdu'])
+    await tablet.close()
+  }
 })
 
 /** What is wrong with the place of the units that are in sight now, and how many units these are. */
