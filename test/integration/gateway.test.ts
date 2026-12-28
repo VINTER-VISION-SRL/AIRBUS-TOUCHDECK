@@ -221,8 +221,9 @@ test('shows the page the screens of the MCDU', async (t) => {
 })
 
 test('tells the page when there can be no screens of the MCDU', async (t) => {
-  const mock = await startReady(t, { mode: 'mock' })
-  assert.deepEqual(JSON.parse((await http(mock.port, '/api/mcdu')).body), { mock: true })
+  const simulator = { load() {}, screens: () => ({ mcdu1: 'MENU' }) }
+  const mock = await startReady(t, { mode: 'mock', mock: simulator })
+  assert.deepEqual(JSON.parse((await http(mock.port, '/api/mcdu')).body), { mock: { mcdu1: 'MENU' } })
   const elsewhere = await startReady(t)
   assert.match(JSON.parse((await http(elsewhere.port, '/api/mcdu')).body).problem, /PC with the simulator/)
   for (const { port } of [mock, elsewhere]) assert.equal((await http(port, '/api/mcdu/17')).status, 404)
@@ -611,6 +612,7 @@ test('a tablet can choose the aircraft when it was not recognised', async (t) =>
 test('loads another simulated aircraft in mock mode only', async (t) => {
   const loaded: (string | null)[] = []
   const mock = {
+    screens: () => ({}),
     load(key: string | null) {
       if (key === 'demo-1') throw new Error('failed')
       loaded.push(key)

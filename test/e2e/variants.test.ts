@@ -238,3 +238,26 @@ test('A320neo: one click of the altitude knob is 100 or 1000 ft, as the ring say
     await tablet.follows(alt, simulator)
   }
 })
+
+test('A320neo: what is typed on the tablet appears on the screen of the mock MCDU', async (t) => {
+  const a320 = aircraft.find(({ key }) => key === 'a320neo')
+  assert.ok(a320)
+  const simulator = await startSimulator(t)
+  simulator.load(a320.key)
+  const tablet = await openTablet(t, await startServer(t, simulator, { mock: simulator }))
+  await tablet.says('READY')
+  const screen = tablet.page.locator('.glass pre').first()
+  const press = async (...keys: string[]) => {
+    for (const key of keys) {
+      const control = a320.controls.get(`mcdu1.${key}`)
+      assert.ok(control, key)
+      await tablet.tap(await tablet.find(control))
+    }
+  }
+  await press('init', 'a', 'b', '1', 'slash', 'c')
+  await screen.getByText(/INIT.*\nAB1\/C$/s).waitFor()
+  await press('clr', 'd', 'r1')
+  await screen.getByText(/AB1\/D\n.*NOT A REAL SCREEN$/s).waitFor()
+  await press('menu')
+  await screen.getByText('MCDU MENU').waitFor()
+})

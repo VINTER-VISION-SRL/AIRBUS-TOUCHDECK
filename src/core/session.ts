@@ -29,6 +29,7 @@ export interface Command {
 }
 
 interface Job extends PromiseWithResolvers<boolean> {
+  control: Control
   op: Op
   value: string | number | undefined
   count: number
@@ -142,7 +143,9 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
     const steps = turns ? count : 1
     const ms = steps * actions.reduce((sum, action) => sum + ('wait' in action ? action.wait : 0), STEP_MS)
 
-    const queue = this.#lanes.get(id)
+    // Plain keys share a lane with their panel, so that what is typed arrives in that order, also when a key comes twice.
+    const line = control.def.ops.join() === 'press' && ms === STEP_MS ? control.def.panel : id
+    const queue = this.#lanes.get(line)
     const last = queue?.at(-1)
     if (last?.op === op && (op === 'set' || op === 'release')) {
       last.value = value
@@ -160,12 +163,12 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
       last.ms += ms
       return last.promise
     }
-    const job: Job = { op, value, count: steps, ms, ...Promise.withResolvers<boolean>() }
+    const job: Job = { control, op, value, count: steps, ms, ...Promise.withResolvers<boolean>() }
     if (queue) queue.push(job)
     else {
       const lane = [job]
-      this.#lanes.set(id, lane)
-      void this.#drain(control, lane)
+      this.#lanes.set(line, lane)
+      void this.#drain(line, lane)
     }
     return job.promise
   }
@@ -316,9 +319,10 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
     return this.#pending.get(def.id)?.value ?? this.#states[def.id]?.value ?? null
   }
 
-  async #drain(control: Control, lane: Job[]) {
+  async #drain(line: string, lane: Job[]) {
     const epoch = this.#epoch
     for (let job = lane.shift(); job; job = lane.shift()) {
+      const { control } = job
       try {
         const sent = await this.#perform(control, job, epoch)
         job.resolve(job.op === 'set' && control.readable ? this.#confirm(control, job.value ?? '', sent) : false)
@@ -327,7 +331,7 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
       }
       await delay(STEP_MS)
     }
-    if (this.#lanes.get(control.def.id) === lane) this.#lanes.delete(control.def.id)
+    if (this.#lanes.get(line) === lane) this.#lanes.delete(line)
   }
 
   /** What the link refuses comes in plain words and is the answer for the pilot. Any other error is only for the log. */

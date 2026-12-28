@@ -8,6 +8,7 @@
  */
 import type { Aircraft } from '../core/aircraft.ts'
 import { MockAircraft } from './aircraft.ts'
+import { MockMcdu } from './mcdu.ts'
 import { SimConnectServer, type SimWrite } from './simconnect-server.ts'
 
 export interface MockSimulator {
@@ -15,6 +16,8 @@ export interface MockSimulator {
   port: number
   /** Loads the variant with this key, or no aircraft. Throws on an unknown key. */
   load(key: string | null): void
+  /** The text on the screen of each MCDU. */
+  screens(): Record<string, string>
   /** The raw number of a variable such as "L:INI_BAT1". One that nothing has set reads 0. */
   get(ref: string): number
   /** Changes this variable and nothing else. */
@@ -37,8 +40,11 @@ export async function startMockSimulator(
 ): Promise<MockSimulator> {
   const server = new SimConnectServer('TouchDeck Mock Simulator')
   let loaded: MockAircraft | undefined
+  let units: Record<string, MockMcdu> = {}
   server.on('write', (write, numbers, before) => {
     loaded?.write(write, numbers, before)
+    const [, unit = '', key = ''] = /^L:INI_(MCDU[12])_(\w+)/.exec(write.ref) ?? []
+    if (write.value) units[unit.toLowerCase()]?.press(key)
     onWrite?.(write, numbers)
   })
   return {
@@ -52,8 +58,10 @@ export async function startMockSimulator(
       const inputEvents = [...(loaded?.refs ?? [])].filter((ref) => ref.startsWith('B:')).map((ref) => ref.slice(2))
       server.setAircraft(variant ? { ...variant.example, inputEvents } : null)
       loaded?.reset()
+      units = { mcdu1: new MockMcdu(), mcdu2: new MockMcdu() }
       if (loaded) server.set('A:SIM ON GROUND,Bool', 1)
     },
+    screens: () => Object.fromEntries(Object.entries(units).map(([unit, { text }]) => [unit, text])),
     get: (ref) => server.get(ref),
     set: (ref, value) => server.set(ref, value),
     move(controlId, value) {

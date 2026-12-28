@@ -67,14 +67,15 @@ All pictures show TouchDeck's own simulated aircraft, not the real simulator.
 | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | ![Overhead panel: batteries, generators, emergency electrical power and APU](docs/images/overhead.png) Overhead, electrical | ![Overhead panel: switches for the exterior lights and the signs](docs/images/overhead-lights.png) Overhead, lights and signs |
 | ![EFIS panel of the captain: barometer, ND mode, ND range and filters](docs/images/efis.png) EFIS                           | ![Pedestal: engine masters under red guards, parking brake and cockpit door](docs/images/pedestal.png) Pedestal               |
-| ![Both MCDUs with their screens and keys. The mock screens say NOT A REAL MCDU](docs/images/mcdu.png) MCDU                  | ![ECAM control panel with the keys for the system pages](docs/images/ecam.png) ECAM control panel                             |
+| ![Both MCDUs with their screens and keys. The mock screens say NOT A REAL SCREEN](docs/images/mcdu.png) MCDU                | ![ECAM control panel with the keys for the system pages](docs/images/ecam.png) ECAM control panel                             |
 | ![Values of the engines, the fuel tanks and the APU](docs/images/displays.png) Engine and fuel values                       | ![The FCU page on a screen of 960 × 600 pixels](docs/images/small-tablet.png) FCU on an 8-inch tablet                         |
 
 ## Known limits
 
 - The names are not checked in the real simulator, see above.
-- The tablet does not show the pictures of the PFD, ND or ECAM. It shows the screen of an MCDU only while that screen is
-  popped out in the simulator, and nobody has checked yet whether the A320neo allows that.
+- The tablet does not show the pictures of the PFD, ND or ECAM. It shows the screen of an MCDU: the PC opens that
+  screen in a window of the simulator by itself. This works with a stand-in for the simulator on Windows. Nobody has seen
+  it work in MSFS 2024 yet.
 - Controls marked NO FEEDBACK can be operated, but the tablet cannot tell whether it worked.
 - Everyone in your home network can operate the panel. Do not use it in a public network.
 

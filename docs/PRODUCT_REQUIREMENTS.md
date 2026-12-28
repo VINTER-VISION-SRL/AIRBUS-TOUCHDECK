@@ -51,7 +51,7 @@ up to about five seconds later.
 ## Will not
 
 - Imitate PFD, ND, ECAM or MCDU screen pictures. MSFS offers no interface to read them. The tablet shows the MCDU only
-  as a picture of its popped-out window (see [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md)).
+  as a picture of the window that the simulator opens for it (see [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md)).
 - Contain aircraft files, cockpit textures, SDK binaries or other people's code without a matching licence.
 - Use a cloud service, an account system, analytics or a database.
 - Be used for real-world flight or training.

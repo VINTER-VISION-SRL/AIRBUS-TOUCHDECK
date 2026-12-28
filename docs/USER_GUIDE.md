@@ -81,25 +81,22 @@ https://github.com/VINTER-VISION-SRL/AIRBUS-TOUCHDECK/blob/main/docs/A320.md
 
 ## See the screens of the MCDU
 
-The tablet shows the real screen of an MCDU as soon as the simulator has opened a window for it on the PC. The keys work
-without it, too.
+Open the MCDU page. TouchDeck then brings the real screens to your tablet by itself. It needs three things: TouchDeck
+runs on the PC with the simulator, a flight is loaded, and the MCDU is switched on.
 
-1. Sit in the cockpit with the MCDU switched on.
-2. Hold the right Alt key and point at the screen of the captain's MCDU. The pointer becomes a magnifier with a plus.
-3. Click. A new window opens. On the A320neo it may show all displays of the cockpit in one picture. Then make the window
-   as large as you can, so that the tablet gets a sharp picture.
-4. Leave the window open. Other windows may cover it, but do not minimise it.
-5. Open MCDU on the tablet. Tap the screen of MCDU 1 and choose the window.
-6. Draw a frame around the screen of MCDU 1 and tap "Use this part". If the window shows nothing else, tap "Use all of
-   it".
-7. Do the same with MCDU 2. If the window shows its screen, too, choose the same window again. Else pop out the MCDU of
-   the first officer first. TouchDeck remembers both.
+To find the screen, TouchDeck types a letter on the MCDU and takes it back. Then it clicks on the screen in the cockpit
+with the right Alt key, and puts the new window behind the simulator. Do not touch the mouse of the PC in these seconds.
+All tablets and phones show the same screens.
 
-If the click does nothing, hold right Alt first, with the pointer beside the screen. Then move onto the screen and click.
-Nobody has checked yet whether the MCDU of the A320neo can be popped out in today's version of the simulator. Please tell
-us: https://github.com/VINTER-VISION-SRL/AIRBUS-TOUCHDECK/issues
+- Swipe over the screen to scroll, as with the arrow keys of the MCDU.
+- On a phone, or on a tablet that stands upright, the button at the top brings the other MCDU.
+- If TouchDeck does not find the screen, tap the small picture of the cockpit, and then the screen in it.
+- If you see the wrong window, tap the screen and choose another one.
+- If the screen is dark, turn it up with BRT. Other windows may cover the window on the PC, but do not minimise it.
+- If the simulator runs as administrator, start TouchDeck as administrator, too.
 
-If the screen on the tablet is dark, turn up its brightness with BRT.
+Nobody has tried this in the real simulator yet. Please
+[tell us how it goes](https://github.com/VINTER-VISION-SRL/AIRBUS-TOUCHDECK/issues).
 
 ## Aircraft
 

@@ -33,6 +33,8 @@ const controls = [
   },
   { ...place, id: 'a.test', label: 'TEST', type: 'button', write: ['L:TEST=1', 'wait:200', 'L:TEST=0'] },
   { ...place, id: 'a.horn', label: 'HORN', type: 'button', write: { press: 'L:HORN=1', release: 'L:HORN=0' } },
+  { ...place, id: 'a.l', label: 'L', type: 'button', write: 'L:KEY_L=1' },
+  { ...place, id: 'a.b', label: 'B', type: 'button', write: 'L:KEY_B=1' },
   { ...place, id: 'a.crank', label: 'CRANK', type: 'rotary', write: { inc: ['L:CRANK=1', 'wait:6000'] } },
   {
     ...place,
@@ -214,6 +216,19 @@ test('a fast double tap on a push-to-toggle control sends two presses', async (t
   bridge.emit('values', { 'L:BCN': 0 })
   await pass(20)
   assert.deepEqual([on.result, off.result], [true, true])
+})
+
+test('keys typed on one panel arrive in that order, also when one comes twice', async (t) => {
+  const { bridge, send, pass, ready } = setup(t)
+  ready()
+  for (const key of ['a.l', 'a.l', 'a.b', 'a.l']) send(key, 'press')
+  await pass(200)
+  assert.deepEqual(bridge.sent.splice(0), ['L:KEY_L=1', 'L:KEY_L=1', 'L:KEY_B=1', 'L:KEY_L=1'])
+
+  send('a.test', 'press') // it takes 200 ms, and no key waits for that
+  send('a.b', 'press')
+  await pass(20)
+  assert.deepEqual(bridge.sent, ['L:TEST=1', 'L:KEY_B=1'])
 })
 
 test('dragging a dial sends the first and the latest value, clicks are added up and paced', async (t) => {

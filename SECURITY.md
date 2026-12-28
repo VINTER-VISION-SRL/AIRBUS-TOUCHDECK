@@ -5,9 +5,10 @@ TouchDeck is made for a home network, not for the internet.
 ## What it trusts
 
 Everyone on your local network. There is no account and no password, and the connection is not encrypted. Whoever can
-open the page can operate the aircraft in your simulator, see the displays that you have popped out of it, and read the
-TouchDeck log, which holds the network addresses of the tablets. The page also tells the name of this PC and its address
-in every network it is in. Do not use TouchDeck on a public network.
+open the page can operate the aircraft in your simulator, see the screens of the MCDU and a picture of the simulator's
+window, make the PC click on a spot in that window, and read the TouchDeck log, which holds the network addresses of the
+tablets. The page also tells the name of this PC and its address in every network it is in. Do not use TouchDeck on a
+public network.
 
 TouchDeck listens on port 8320, or the port you choose, at every network address of the PC. **Do not forward
 or open this port in your router and do not publish it through a tunnel.** The checks below stop web pages, not people:

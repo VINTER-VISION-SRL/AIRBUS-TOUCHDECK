@@ -46,8 +46,9 @@ A family is left out only when one of its files cannot be understood; the others
 
 ## Session (`src/core/session.ts`)
 
-- One command lane per control. Repeated `set` commands collapse to the latest, `inc`/`dec` counts add up. No more than
-  five seconds of work can wait for one control; a command beyond that is refused.
+- One command lane per control. Repeated `set` commands collapse to the latest, `inc`/`dec` counts add up. Plain keys
+  share one lane with their panel, so that what is typed arrives in that order. No more than five seconds of work can
+  wait in one lane; a command beyond that is refused.
 - Every aircraft load gets a new `epoch`. A command that carries an old epoch is refused with `STALE_AIRCRAFT`, and the
   rest of a running sequence never goes to another aircraft. This rests on the simulator, which announces the change. If
   it did not, the bridge would see the new aircraft only when it asks, up to about five seconds later.

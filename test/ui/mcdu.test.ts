@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import type { OpenScreen } from '../../src/shared/mcdu.ts'
 import { MCDU_KEYS, mcdus } from './aircraft.ts'
 import {
   aircraftOf,
@@ -17,8 +18,13 @@ import {
 useBrowser()
 
 const view = mcdus()
-const open = async (mcdu = api.mcdu, pictures = api.pictures, aircraft = view) => {
-  const tablet = await openTablet()
+const open = async (
+  mcdu = api.mcdu,
+  pictures = api.pictures,
+  aircraft = view,
+  size?: { width: number; height: number },
+) => {
+  const tablet = await openTablet(size)
   Object.assign(api, { mcdu, pictures })
   await tablet.ready(aircraft, positionsOf(aircraft))
   return tablet
@@ -229,24 +235,133 @@ test('the lamps of the unit light up', async () => {
   await tablet.close()
 })
 
-test('without a window the screen says how to get one, or what the PC says about it', async () => {
-  const tablet = await open()
-  await glass(tablet).getByText('Hold the right Alt key and click the screen of this MCDU').waitFor()
-  assert.equal(await shown(tablet), null)
-  api.mcdu = { problem: 'The pictures do not work.' }
-  await glass(tablet).getByText('The pictures do not work.', { exact: true }).waitFor()
-  api.mcdu = { windows: [{ id: '7', title: 'MCDU' }] }
-  await glass(tablet).getByText('The window was closed.', { exact: true }).waitFor()
-  api.pictures = { 7: display(0) }
-  await glass(tablet).getByText('The screen is dark.').waitFor()
-  api.pictures = { 7: display(30) }
+/** Takes what the tablet wants from the PC, and answers with what the PC says next. */
+const wishes = async (tablet: Tablet) => {
+  const wanted: OpenScreen[] = []
+  await tablet.page.route('**/api/mcdu/open', (route) => {
+    wanted.push(route.request().postDataJSON())
+    return route.fulfill({ json: api.mcdu })
+  })
+  return wanted
+}
+
+test('the page asks for each screen by itself, but only once', async () => {
+  const tablet = await open({ windows: [] }, { 7: display(30) }, mcdus(true))
+  const wanted = await wishes(tablet)
+  const button = (unit: number) => glass(tablet, unit).getByRole('button', { name: 'Show the screen' })
+  await glass(tablet).getByText('The simulator is not ready.', { exact: true }).waitFor()
+  assert.deepEqual([await glass(tablet).getByRole('button').count(), wanted], [1, []])
+
+  // Another tablet has asked for the first one already.
+  const text = 'The PC looks for the screen.\nDo not touch the mouse of the PC.'
+  api.mcdu = { ready: true, windows: [], jobs: { mcdu1: { running: true, text } } }
+  await glass(tablet).getByText('Do not touch the mouse of the PC.').waitFor()
+  assert.equal(await glass(tablet).getByRole('button').count(), 0)
+  await until(async () => wanted.length > 0, 'the wish for the second screen')
+  const failed = { running: false, text: 'TouchDeck did not find the screen.' }
+  api.mcdu = { ready: true, windows: [{ id: '7', title: '' }], units: { mcdu1: '7' }, jobs: { mcdu2: failed } }
   await shows(tablet, '50 × 40: 30 30')
   assert.equal(await glass(tablet).innerText(), '')
+  await glass(tablet, 2).getByText(failed.text, { exact: true }).waitFor()
+  await tablet.pass(5_000)
+  assert.deepEqual(wanted, [{ unit: 'mcdu2' }], 'no second try')
+  await button(2).tap()
+  await until(async () => wanted.length > 1, 'the wish of the user')
+  await tablet.close()
+})
+
+test('the page does not ask for the screen of a unit without power', async () => {
+  const tablet = await open({ ready: true, cold: true, windows: [] }, {}, mcdus(true))
+  const wanted = await wishes(tablet)
+  await glass(tablet).getByText('MCDU 1 has no power.', { exact: true }).waitFor()
+  await tablet.pass(5_000)
+  assert.deepEqual([await glass(tablet).getByRole('button').count(), wanted], [1, []])
+  await tablet.close()
+})
+
+test('a screen that the PC does not find is tapped in a picture of the cockpit', async () => {
+  const text = 'TouchDeck did not find the screen.'
+  const tablet = await open({ jobs: { mcdu1: { running: false, text, cockpit: 3 } } }, {}, mcdus(true))
+  const { page } = tablet
+  const wanted = await wishes(tablet)
+  const cockpit = png(400, 200, () => 90)
+  await page.route('**/api/mcdu/cockpit?3', (route) => route.fulfill({ contentType: 'image/png', body: cockpit }))
+  const button = (name: string) => page.getByRole('button', { name })
+  const picture = page.getByRole('img', { name: 'The cockpit on the PC' })
+
+  await glass(tablet).getByText(text, { exact: true }).waitFor()
+  await button('Tap the screen of MCDU 1 in the cockpit').waitFor()
+  assert.equal(await picture.count(), 0, 'somebody else has asked for the screen')
+  await button('Show the screen of MCDU 1').tap()
+  await picture.waitFor()
+  await page.keyboard.press('a')
+  await button('Cancel').tap()
+  await picture.waitFor({ state: 'detached' })
+  assert.deepEqual([ids(tablet), wanted], [[], [{ unit: 'mcdu1' }]], 'what is typed there does not go to the MCDU')
+
+  await button('Tap the screen of MCDU 1 in the cockpit').tap()
+  await until(async () => ((await picture.boundingBox())?.width ?? 0) > 300, 'the picture')
+  const box = await picture.boundingBox()
+  assert(box && Math.abs(box.width / box.height - 2) < 0.02, 'and it is not distorted')
+  await page.touchscreen.tap(box.x + 0.25 * box.width, box.y + 0.75 * box.height)
+  await until(async () => wanted.length > 1, 'the place')
+  const { x = 0, y = 0, ...rest } = wanted[1] ?? {}
+  assert(Math.abs(x - 0.25) < 0.01 && Math.abs(y - 0.75) < 0.01, `${x} ${y}`)
+  assert.deepEqual(rest, { unit: 'mcdu1' })
+  await tablet.close()
+})
+
+test('the user can also choose the window, and each unit shows the one that the PC has for it', async () => {
+  const windows = [
+    { id: '7', title: 'MCDU F/O' },
+    { id: '8', title: '' },
+  ]
+  const tablet = await open({ windows, units: { mcdu1: '7' } }, { 7: display(70), 8: display(80) }, mcdus(true))
+  const wanted = await wishes(tablet)
+  const button = (unit: number, name: string) => glass(tablet, unit).getByRole('button', { name })
+  await shows(tablet, '50 × 40: 70 70')
+  await button(2, 'Choose a window').tap()
+  await glass(tablet, 2).getByRole('button', { name: 'None of these', pressed: true }).waitFor()
+  api.mcdu = { windows, units: { mcdu1: '7', mcdu2: '8' } }
+  await button(2, 'Window without a name').tap()
+  await shows(tablet, '50 × 40: 80 80', 2)
+  await shows(tablet, '50 × 40: 70 70')
+  assert.equal(await tablet.page.locator('.glass img').count(), 0, 'the choice is gone')
+
+  await button(1, 'Choose the window').tap()
+  await glass(tablet).getByRole('button', { name: 'MCDU F/O', pressed: true }).waitFor()
+  api.mcdu = { windows, units: { mcdu2: '8' } }
+  await button(1, 'None of these').tap()
+  await button(1, 'Show the screen').waitFor()
+  assert.deepEqual(wanted, [
+    { unit: 'mcdu2', window: '8' },
+    { unit: 'mcdu1', window: '' },
+  ])
+  // Another tablet has changed it.
+  api.mcdu = { windows, units: { mcdu1: '8', mcdu2: '7' } }
+  await shows(tablet, '50 × 40: 80 80')
+  await tablet.pass(5_000)
+  await shows(tablet, '50 × 40: 70 70', 2)
+  await tablet.close()
+})
+
+test('the screen says in words why there is no picture', async () => {
+  const tablet = await open({ units: { mcdu1: '7' } }, {})
+  await glass(tablet).getByText('The window was closed.', { exact: true }).waitFor()
+  api.mcdu = { problem: 'The pictures do not work.' }
+  await glass(tablet).getByText('The pictures do not work.', { exact: true }).waitFor()
+  assert.equal(await glass(tablet).getByRole('button').count(), 0)
+  api.mcdu = { units: { mcdu1: '7' } }
+  api.pictures = { 7: display(0) }
+  await glass(tablet).getByText('The screen of MCDU 1 is dark.').waitFor()
+  await glass(tablet).getByRole('button', { name: 'Choose a window' }).waitFor()
+  api.pictures = { 7: display(30) }
+  await shows(tablet, '50 × 40: 30 30')
   await tablet.close()
 })
 
 test('the screen shows the display without the border of its window, also while hardly anything on it is lit', async () => {
-  const tablet = await open({ windows: [{ id: '7', title: 'MCDU' }] }, { 7: display(30) })
+  const tablet = await open({ units: { mcdu1: '7' } }, { 7: display(30) })
   await shows(tablet, '50 × 40: 30 30')
   const { width, height } = (await glass(tablet).locator('canvas').boundingBox()) ?? { width: 0, height: 0 }
   const around = await glass(tablet).boundingBox()
@@ -261,13 +376,13 @@ test('the screen shows the display without the border of its window, also while 
   await shows(tablet, '50 × 40: 0 0')
   await tablet.close()
 
-  const second = await open({ windows: [{ id: '7', title: 'MCDU' }] }, { 7: word })
+  const second = await open({ units: { mcdu1: '7' } }, { 7: word })
   await shows(second, '60 × 50: 0 200')
   await second.close()
 })
 
 test('after a key the next picture comes at once, and nothing is asked for a page out of sight', async () => {
-  const tablet = await open({ windows: [{ id: '7', title: 'MCDU' }] }, { 7: display(30) })
+  const tablet = await open({ units: { mcdu1: '7' } }, { 7: display(30) })
   await shows(tablet, '50 × 40: 30 30')
   await tablet.freeze()
   await tablet.pass(500)
@@ -290,7 +405,7 @@ test('after a key the next picture comes at once, and nothing is asked for a pag
 
   await tablet.page.getByRole('button', { name: 'MCDU 2', exact: true }).tap()
   await tablet.pass(2_000)
-  await glass(tablet, 2).getByText('choose the window that shows').waitFor()
+  await glass(tablet, 2).getByRole('button', { name: 'Show the screen' }).waitFor()
   await settled()
   api.asked = []
   for (let i = 0; i < 5; i++) {
@@ -302,97 +417,107 @@ test('after a key the next picture comes at once, and nothing is asked for a pag
   await tablet.close()
 })
 
-test('of several windows each unit shows one, which the user can change and the tablet remembers', async () => {
-  const windows = [
-    { id: '7', title: 'MCDU F/O' },
-    { id: '8', title: 'Checklist' },
-    { id: '9', title: 'MCDU Cpt' },
-  ]
-  const tablet = await open({ windows }, { 7: display(70), 8: display(80), 9: display(90) }, mcdus(true))
-  const both = async (one: number | null, two: number | null) => {
-    for (const [i, grey] of [one, two].entries())
-      await shows(tablet, grey === null ? null : `50 × 40: ${grey} ${grey}`, i + 1)
-  }
-  const choose = async (unit: number, name: string) => {
-    await glass(tablet, unit).getByRole('button', { name: 'Choose the window' }).tap()
-    await glass(tablet, unit).getByRole('button', { name, exact: true }).tap()
-    if (name !== 'None of these') await tablet.page.getByRole('button', { name: 'Use all of it' }).tap()
-  }
-  await both(90, 70)
-  await choose(2, 'MCDU Cpt')
-  await both(70, 90)
-  assert.equal(await tablet.page.locator('.glass img').count(), 0, 'the choice is gone')
-  await choose(1, 'Checklist')
-  await both(80, 90)
-  await tablet.page.reload()
-  await tablet.ready(mcdus(true))
-  await both(80, 90)
-
-  // The next flight: Windows gives new numbers.
-  api.pictures = { 17: display(70), 18: display(80), 19: display(90) }
-  api.mcdu = { windows: windows.map(({ id, title }) => ({ id: `1${id}`, title })) }
-  await both(80, 90)
-
-  await choose(1, 'None of these')
-  await both(null, 90)
-  await glass(tablet).getByText('Tap here and choose').waitFor()
-  await tablet.close()
-})
-
-test('of a window with all displays each unit shows the part that the user has framed, also in the next flight', async () => {
-  const displays = (one: number, two: number) =>
-    png(200, 100, (x, y) => (y < 20 || y >= 60 || x % 100 < 20 || x % 100 >= 70 ? 0 : x < 100 ? one : two))
-  const tablet = await open({ windows: [{ id: '7', title: '' }] }, { 7: displays(70, 90) }, mcdus(true))
-  const { page } = tablet
-  const both = async (one: number, two: number) => {
-    await shows(tablet, `50 × 40: ${one} ${one}`, 1)
-    await shows(tablet, `50 × 40: ${two} ${two}`, 2)
-  }
-  const chooseWindow = async (unit: number) => {
-    await glass(tablet, unit).getByRole('button', { name: 'Choose the window' }).tap()
-    await glass(tablet, unit).getByRole('button', { name: 'Window without a name' }).tap()
-  }
-  const frame = async (unit: number, [left, top, right, bottom]: [number, number, number, number]) => {
-    await chooseWindow(unit)
-    const use = page.getByRole('button', { name: 'Use this part' })
-    assert(await use.isDisabled(), 'there is no frame yet')
-    const picture = page.getByRole('img', { name: 'The window on the PC' })
-    await page.locator('.sheet[style*="--shape"]').waitFor()
-    const box = await picture.boundingBox()
-    assert(box && Math.abs(box.width / box.height - 2) < 0.05, 'and not distorted')
-    await page.mouse.move(box.x + left * box.width, box.y + top * box.height)
-    await page.mouse.down()
-    await page.mouse.move(box.x + right * box.width, box.y + bottom * box.height, { steps: 3 })
-    await page.mouse.up()
-    await use.tap()
-  }
-
-  await glass(tablet).getByText('Tap here and choose').waitFor()
-  await chooseWindow(1)
-  await page.keyboard.press('a')
-  await page.getByRole('button', { name: 'Cancel' }).tap()
-  await glass(tablet).getByText('Tap here and choose').waitFor()
-  assert.deepEqual(ids(tablet), [], 'what is typed there does not go to the MCDU')
-
-  await frame(1, [0.05, 0.1, 0.45, 0.7])
-  await shows(tablet, '50 × 40: 70 70')
-  assert.equal(await shown(tablet, 2), null, 'the other unit does not take the window by itself')
-  await frame(2, [0.95, 0.7, 0.55, 0.1])
-  await both(70, 90)
-  await page.reload()
-  await tablet.ready(mcdus(true))
-  await both(70, 90)
-  api.pictures = { 17: displays(75, 95) }
-  api.mcdu = { windows: [{ id: '17', title: '' }] }
-  await both(75, 95)
-  await tablet.close()
-})
-
-test('the mock simulator has a screen of its own, which nobody can take for the real one', async () => {
-  const tablet = await open({ mock: true })
-  await glass(tablet).getByText('NOT A REAL MCDU').waitFor()
-  assert.match(await glass(tablet).innerText(), /MCDU 1 +MOCK\s+<LINE 1 .* LINE 6>\s+NOT A REAL MCDU/s)
+test('the mock simulator has a screen of its own, which follows the keys', async () => {
+  const mock = { mcdu1: 'DEMO MENU 1', mcdu2: 'DEMO MENU 2' }
+  const tablet = await open({ mock })
+  await glass(tablet).getByText('DEMO MENU 1').waitFor()
+  mock.mcdu1 = 'DEMO INIT 1'
+  await glass(tablet).getByText('DEMO INIT 1').waitFor()
   assert.deepEqual([...new Set(api.asked)], ['/api/mcdu'])
+  await tablet.close()
+})
+
+/** What is wrong with the place of the units that are in sight now, and how many units these are. */
+const placed = (tablet: Tablet) =>
+  tablet.page.evaluate(() => {
+    const box = (element: Element) => element.getBoundingClientRect()
+    const inside = ({ left, top, right, bottom }: DOMRect) =>
+      left > -0.5 && top > -0.5 && right < innerWidth + 0.5 && bottom < innerHeight + 0.5
+    const units = [...document.querySelectorAll('.mcdu')].filter((unit) => {
+      const { left, right } = box(unit)
+      return left > -0.5 && right < innerWidth + 0.5
+    })
+    const wrong = units.flatMap((unit) => {
+      const parts = [...unit.querySelectorAll('button, .glass')].filter((part) => part.checkVisibility())
+      const bad = parts.flatMap((part) => {
+        const place = box(part)
+        const top = document.elementFromPoint(place.x + place.width / 2, place.y + place.height / 2)
+        const name = part.getAttribute('aria-label') ?? part.textContent ?? part.className
+        return inside(place) ? (part.contains(top) ? [] : [`${name} is covered`]) : [`${name} is out of sight`]
+      })
+      const [glass, name] = [unit.querySelector('.glass'), unit.closest('.panel')?.querySelector('legend')].map(
+        (part) => part && box(part),
+      )
+      if (!glass || !name) bad.push('no screen or no name')
+      else if (name.bottom > glass.top + 0.5 && name.right > glass.left && name.left < glass.right)
+        bad.push('name on the screen')
+      for (let up: Element | null = unit; up; up = up.parentElement)
+        if (/auto|scroll/.test(getComputedStyle(up).overflowY) && up.scrollHeight > up.clientHeight + 1)
+          bad.push('scrolls')
+      return bad
+    })
+    return { units: units.length, wrong }
+  })
+
+test('the screen and every key are in sight without scrolling, on tablets and phones', async () => {
+  const sizes = [
+    ...[
+      [1180, 820],
+      [1024, 768],
+      [1180, 700],
+      [1024, 650],
+      [820, 1080],
+      [768, 930],
+    ],
+    ...[
+      [393, 660],
+      [375, 667],
+      [852, 340],
+    ],
+  ]
+  for (const [width = 0, height = 0] of sizes) {
+    const text = 'TouchDeck did not find the screen.'
+    const failed = { running: false, text, cockpit: 3 }
+    const mcdu = { ready: true, windows: [{ id: '7', title: '' }], jobs: { mcdu1: failed, mcdu2: failed } }
+    const tablet = await open(mcdu, {}, mcdus(true), { width, height })
+    await glass(tablet).getByText(text, { exact: true }).waitFor()
+    const first = await placed(tablet)
+    assert.deepEqual(first.wrong, [], `${width} × ${height}`)
+    if (first.units === 1) {
+      await tablet.page.getByRole('button', { name: 'Show MCDU 2' }).tap({ timeout: 5_000 })
+      const back = tablet.page.getByRole('button', { name: 'Show MCDU 1' })
+      await until(async () => ((await back.boundingBox())?.x ?? -1) > width / 2, `MCDU 2 at ${width} × ${height}`)
+      assert.deepEqual(await placed(tablet), { units: 1, wrong: [] }, `MCDU 2 at ${width} × ${height}`)
+    }
+    await tablet.close()
+  }
+})
+
+test('a finger that moves over the screen presses the arrow keys', async () => {
+  const mcdu = { ready: true, windows: [{ id: '7', title: '' }], units: { mcdu1: '7' } }
+  const tablet = await open(mcdu, { 7: display(90) }, mcdus(true))
+  await until(async () => (await shown(tablet)) !== null, 'a picture on MCDU 1')
+  const place = await glass(tablet).boundingBox()
+  assert(place)
+  const finger = await tablet.page.context().newCDPSession(tablet.page)
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number }[]) =>
+    finger.send('Input.dispatchTouchEvent', { type, touchPoints })
+  for (const [right = 0, down = 0] of [
+    [0, -60],
+    [0, 60],
+    [-60, 0],
+    [60, 0],
+    [5, 5],
+  ]) {
+    const at = (part: number) => [
+      { x: place.x + place.width / 2 + right * part, y: place.y + place.height / 2 + down * part },
+    ]
+    await touch('touchStart', at(0))
+    for (const part of [0.3, 0.6, 1]) await touch('touchMove', at(part))
+    await touch('touchEnd', [])
+  }
+  await until(() => tablet.commands().length === 4, 'four arrow keys')
+  assert.deepEqual(ids(tablet), ['mcdu1.up', 'mcdu1.down', 'mcdu1.right', 'mcdu1.left'])
   await tablet.close()
 })
 
