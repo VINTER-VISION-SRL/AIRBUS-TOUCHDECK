@@ -56,7 +56,7 @@ Landscape. Height is the scarce direction on a landscape tablet, so navigation s
 └──────┴──────────────────────────────────────────────────────────┘
 ```
 
-- The rail always shows the eight sections in the same place on every aircraft. A section without pages is disabled.
+- The rail always shows the nine sections in the same place on every aircraft. A section without pages is disabled.
 - One horizontal scroller holds all pages in order (`scroll-snap-type: x mandatory`). Swiping past the last page of a
   section enters the next section. The rail and the page tabs jump straight to a page.
 - Tabs name the pages of the current section. A section with one page shows its title only. An arrow at the end of the
