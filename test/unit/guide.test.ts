@@ -9,6 +9,7 @@ import {
   again,
   finish,
   type GuidePhase,
+  type GuideStep,
   isAutomatic,
   markOf,
   type Progress,
@@ -21,12 +22,12 @@ const dir = join(import.meta.dirname, '../../config/aircraft')
 const { aircraft, problems } = loadAircraft(dir)
 const guided = aircraft.filter(({ guide }) => guide)
 
-test('only the A320neo has a guide, and the tablet gets it', () => {
+test('the A320neo and the Fenix A320 have a guide, and the tablet gets it', () => {
   assert.deepEqual(
     guided.map(({ key }) => key),
-    ['a320neo'],
+    ['a320neo', 'fenix-a320'],
   )
-  for (const one of aircraft) assert.equal('guide' in describeAircraft(one, false), one === guided[0], one.key)
+  for (const one of aircraft) assert.equal('guide' in describeAircraft(one, false), guided.includes(one), one.key)
 })
 
 // What the loader leaves out would be missing without a word on the tablet.
@@ -83,12 +84,22 @@ for (const { key, guide, controls } of guided) {
   })
 }
 
+test('a step of the Fenix waits for all that the A320neo step waits for, or it is ticked by hand', () => {
+  const [neo, fenix] = guided.map(({ guide }) => guide?.phases.flatMap(({ steps }) => steps) ?? [])
+  const waits = (step?: GuideStep) => step?.controls?.filter(({ is }) => is) ?? []
+  assert.equal(neo?.length, fenix?.length)
+  neo?.forEach((step, i) => {
+    const found = waits(fenix?.[i])
+    if (found.length) assert.deepEqual(found, waits(step), step.do)
+  })
+})
+
 test('a wrong control or page is left out and reported, and the step stays', () => {
   const [a320] = guided
   assert.ok(a320)
   const controls = [{ id: 'brk.park', is: ['ON'] }, { id: 'brk.pork' }, { id: 'brk.park', is: ['UP'] }]
   const more = { id: 'eng.thr1', is: ['IDLE'] }
-  const { guide, mistakes } = checkGuide(
+  const { guide, mistakes, unread } = checkGuide(
     {
       credit: 'Nobody.',
       phases: [{ title: 'T', steps: [{ do: 'D', why: 'W.', controls: [...controls, more], panel: 'overhead/Attic' }] }],
@@ -96,13 +107,13 @@ test('a wrong control or page is left out and reported, and the step stays', () 
     a320.pages,
     (id) => a320.controls.get(id)?.def,
   )
-  assert.deepEqual(guide.phases[0]?.steps, [{ do: 'D', why: 'W.', controls: [{ id: 'brk.park', is: ['ON'] }] }])
+  assert.deepEqual(guide.phases[0]?.steps, [{ do: 'D', why: 'W.', controls: [{ id: 'brk.park' }, { id: 'eng.thr1' }] }])
   assert.deepEqual(mistakes, [
     'phase "T", step "D": unknown control "brk.pork"',
     'phase "T", step "D": "brk.park" has no position "UP"',
-    'phase "T", step "D": "eng.thr1" cannot be read',
     'phase "T", step "D": unknown page "overhead/Attic"',
   ])
+  assert.deepEqual(unread, ['phase "T", step "D": "eng.thr1" cannot be read'])
 })
 
 test('an aircraft with a mistake in its guide can still be flown', (t) => {

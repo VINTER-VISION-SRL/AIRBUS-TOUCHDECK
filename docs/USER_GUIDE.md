@@ -101,7 +101,8 @@ Nobody has tried this in the real simulator yet. Please
 ## Fly with the guide
 
 Never flown an airliner before? The section GUIDE leads you through a whole flight with the A320neo, one step at a time,
-from the dark cockpit until the aircraft is switched off again. The other aircraft have no guide yet.
+from the dark cockpit until the aircraft is switched off again. The Fenix A320 has the same guide, but you tick more
+steps by hand there: TouchDeck cannot read all of its switches yet. The other aircraft have no guide yet.
 
 1. Open GUIDE. The card shows what to do now, the position to look for, and why.
 2. Move the switch on the card, or in the cockpit. **Show me where** opens its panel and marks the switch there.

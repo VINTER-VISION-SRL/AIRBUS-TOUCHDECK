@@ -327,9 +327,9 @@
       "steps": [
         {
           "do": "Plan the flight in SimBrief",
-          "to": "A20N",
+          "to": "YOUR AIRCRAFT",
           "why": "SimBrief is a free website that works out the route, the fuel and the weights.",
-          "how": "Choose the aircraft type A20N. On the EFB enter your SimBrief pilot ID once and load the plan."
+          "how": "Choose the type A20N for the A320neo or A320 for the Fenix. On the EFB enter your SimBrief pilot ID once and load the plan."
         },
         {
           "do": "Load passengers, bags and fuel",
@@ -1183,9 +1183,9 @@
         },
         {
           "do": "Watch engine 2 until it runs",
-          "to": "AVAIL",
-          "why": "A healthy start takes about a minute and ends with the word AVAIL.",
-          "how": "About N1 20 %, N2 60 %, EGT 400 °C and fuel flow 280 kg/h at idle. If it gets too hot or stops, switch the master off.",
+          "to": "IDLE",
+          "why": "A healthy start takes about a minute. Then the numbers stand still.",
+          "how": "About N1 20 %, N2 60 %, EGT 400 °C and fuel flow 280 kg/h at idle. The A320neo also shows the word AVAIL. If it gets too hot or stops, switch the master off.",
           "controls": [
             {
               "id": "disp.eng2_n1"
@@ -1217,7 +1217,7 @@
         },
         {
           "do": "Watch engine 1 until it runs",
-          "to": "AVAIL",
+          "to": "IDLE",
           "why": "Both engines must show nearly the same numbers.",
           "how": "Look for the same idle values as on engine 2.",
           "controls": [

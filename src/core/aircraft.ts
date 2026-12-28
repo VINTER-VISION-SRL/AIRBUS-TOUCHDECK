@@ -89,13 +89,16 @@ export function loadAircraft(dir: string): { aircraft: Aircraft[]; problems: str
       const twice = keys.find((key, i) => keys.indexOf(key) < i)
       if (twice) throw new Error(`the key "${twice}" is used twice`)
       aircraft.push(...family)
-      if (!existsSync(join(dir, folder.name, 'guide.json'))) continue
+      const source = [folder.name, base].find((name) => name && existsSync(join(dir, name, 'guide.json')))
+      if (!source) continue
       try {
-        const raw = read('guide.json')
+        const raw = read('guide.json', source)
         for (const one of family) {
-          const { guide, mistakes } = checkGuide(raw, one.pages, (id) => one.controls.get(id)?.def)
+          const { guide, mistakes, unread } = checkGuide(raw, one.pages, (id) => one.controls.get(id)?.def)
           one.guide = guide
-          for (const mistake of mistakes) leaveOut(mistake, 'guide.json')
+          // A guide that was written for another aircraft may wait for what this one does not report.
+          for (const mistake of [...mistakes, ...(source === folder.name ? unread : [])])
+            leaveOut(mistake, 'guide.json')
         }
       } catch (error) {
         // Without its guide the aircraft can still be flown.
