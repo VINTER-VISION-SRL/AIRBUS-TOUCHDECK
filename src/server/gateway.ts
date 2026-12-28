@@ -59,6 +59,8 @@ export interface GatewayOptions {
   mock?: Pick<MockSimulator, 'load' | 'screens'>
   /** Only on the PC where the simulator runs. */
   screens?: Pick<McduWindows, 'list' | 'picture' | 'close'> & Partial<McduWindows>
+  /** The MCDU screens of an aircraft that hands them out as text. */
+  texts?: { list(): Screens | undefined }
 }
 
 export interface Gateway {
@@ -104,7 +106,7 @@ const isOwnPage = ({ host, origin = '' }: IncomingHttpHeaders) => URL.parse(orig
 
 /** Serves the tablet page and connects the tablets to the session. Throws when the page has not been built. */
 export function createGateway(options: GatewayOptions): Gateway {
-  const { session, aircraft, log, mode, version, uiDir, mock, screens } = options
+  const { session, aircraft, log, mode, version, uiDir, mock, screens, texts } = options
   const files = readPage(uiDir)
   const clients = new Set<Client>()
   const debugClients = new Set<Client>()
@@ -177,6 +179,8 @@ export function createGateway(options: GatewayOptions): Gateway {
   })
 
   const listScreens = async (): Promise<Screens> => {
+    const text = texts?.list()
+    if (text) return text
     if (mode === 'mock') return { mock: mock?.screens() ?? {} }
     if (screens) return screens.list()
     return { problem: 'TouchDeck can show this screen only when it runs on the Windows PC with the simulator.' }

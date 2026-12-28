@@ -98,9 +98,39 @@ All tablets and phones show the same screens.
 Nobody has tried this in the real simulator yet. Please
 [tell us how it goes](https://github.com/VINTER-VISION-SRL/AIRBUS-TOUCHDECK/issues).
 
+## Fly with the guide
+
+Never flown an airliner before? The section GUIDE leads you through a whole flight with the A320neo, one step at a time,
+from the dark cockpit until the aircraft is switched off again. The Fenix A320 has the same guide, but you tick more
+steps by hand there: TouchDeck cannot read all of its switches yet. The other aircraft have no guide yet.
+
+1. Open GUIDE. The card shows what to do now, the position to look for, and why.
+2. Move the switch on the card, or in the cockpit. **Show me where** opens its panel and marks the switch there.
+3. For a step that TouchDeck cannot do, the card says how. Do it in the simulator, and then tap **Done**.
+4. When the steps are done, tap **Next**. You can also go on while steps are still open.
+
+The guide never moves a switch by itself. The list shows who says that a step is done:
+
+| Tick             | Meaning                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------ |
+| Full, green      | The simulator reports the right position. The step opens again if the switch is moved back |
+| Outline, by hand | You tapped **Done**                                                                        |
+| Dashed, skipped  | You tapped **Skip**. Nobody has confirmed this step                                        |
+
+A finished phase keeps its ticks, because later phases move the same switches again. To repeat it, tap **Do this phase
+again**. The tablet remembers where you are, also after a reload. **Start over** clears all ticks for a new flight.
+
+Nobody has checked these switches in the real simulator yet. If you are sure that a switch is right and no tick comes,
+tap **Skip** and go on. Please [tell us which one it was](https://github.com/VINTER-VISION-SRL/AIRBUS-TOUCHDECK/issues).
+
+The steps follow the order of the A320neo checklist by Cédric Barthez
+([youtube.com/@cedBarthez](https://www.youtube.com/@cedBarthez)). The sentences are our own, and so are any mistakes. Use
+the guide for the simulator only, never for a real aircraft.
+
 ## Aircraft
 
 TouchDeck is made for the A320neo that comes with Microsoft Flight Simulator 2024. It recognises the aircraft by itself.
+It also has a first mapping for the Fenix A320, not confirmed in the real simulator. The text of its MCDU comes from the Fenix itself, so no window has to be opened for it. MobiFlight uses port 8320 too: if it runs on the same PC, start TouchDeck with another port (`TouchDeck.cmd --port 8325`).
 
 If it does not recognise an aircraft, it says so and keeps all controls locked. You can then choose a layout by hand.
 Only do that when the loaded aircraft really is that type: the commands of another type can move the wrong things. To go

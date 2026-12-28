@@ -128,7 +128,7 @@ Aircraft parked, parking brake set, engines off, external power or APU on, Touch
 |     | Do                                           | Must happen                                                       |
 | --- | -------------------------------------------- | ----------------------------------------------------------------- |
 | 1   | Look at the top of the tablet                | the name of the aircraft and **READY**                            |
-| 2   | Tap all eight sections on the left edge      | each one shows panels, nothing is empty                           |
+| 2   | Tap all nine sections on the left edge       | each one shows panels, nothing is empty                           |
 | 3   | OVHD, INT LT: `DOME`, one position further   | the switch in the cockpit moves, the light changes                |
 | 4   | Move the same switch back **in the cockpit** | the tablet follows within a second or two                         |
 | 5   | FCU, FCU: `ALT`, drag up                     | the number in the cockpit rises, then the tablet shows the same   |

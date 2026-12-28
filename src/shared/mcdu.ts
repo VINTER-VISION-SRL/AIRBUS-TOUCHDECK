@@ -1,3 +1,5 @@
+import type { McduText } from './mcdu-text.ts'
+
 /** The answer to `/api/mcdu`: the windows of the simulator that can hold the screen of an MCDU. */
 export interface Screens {
   windows?: { id: string; title: string }[]
@@ -11,6 +13,8 @@ export interface Screens {
   cold?: boolean
   /** Why there are none, in words for the user. */
   problem?: string
+  /** The aircraft hands out what its units show as text. Then no window is needed. */
+  text?: Record<string, McduText>
   /** The mock simulator has no windows, but the text of each unit. */
   mock?: Record<string, string>
 }

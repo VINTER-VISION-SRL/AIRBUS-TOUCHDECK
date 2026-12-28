@@ -1,0 +1,2517 @@
+{
+  "credit": "The order of the steps follows the A320neo checklist by Cédric Barthez (YouTube: cedBarthez). The sentences are our own. For the simulator only, never for real flying.",
+  "phases": [
+    {
+      "title": "Safety checks",
+      "steps": [
+        {
+          "do": "Set the parking brake",
+          "to": "ON",
+          "why": "The aircraft must not roll away while you work in the cockpit.",
+          "controls": [
+            {
+              "id": "brk.park",
+              "is": ["ON"]
+            }
+          ]
+        },
+        {
+          "do": "Push the speed brake lever in, disarm the spoilers",
+          "to": "RET, DISARMED",
+          "why": "Spoilers are plates on the wings that could hurt somebody when the hydraulics start.",
+          "controls": [
+            {
+              "id": "fctl.speedbrake",
+              "is": ["RET"]
+            },
+            {
+              "id": "fctl.spoilers_arm",
+              "is": ["DISARMED"]
+            }
+          ]
+        },
+        {
+          "do": "Check the flap lever and the landing gear lever",
+          "to": "0, DOWN",
+          "why": "The levers must agree with what the aircraft does now: flaps in and wheels out.",
+          "controls": [
+            {
+              "id": "fctl.flaps",
+              "is": ["0"]
+            },
+            {
+              "id": "gear.lever",
+              "is": ["DOWN"]
+            }
+          ]
+        },
+        {
+          "do": "Switch the weather radar and the wipers off",
+          "to": "OFF",
+          "why": "The radar beam can hurt people outside, and wipers do not like a dry window.",
+          "controls": [
+            {
+              "id": "wxr.sys",
+              "is": ["OFF"]
+            },
+            {
+              "id": "wxr.pws",
+              "is": ["OFF"]
+            },
+            {
+              "id": "wiper.capt",
+              "is": ["OFF"]
+            },
+            {
+              "id": "wiper.fo",
+              "is": ["OFF"]
+            }
+          ]
+        },
+        {
+          "do": "Check that both engines are switched off",
+          "to": "NORM, OFF",
+          "why": "The engines must not start when the electricity comes on.",
+          "controls": [
+            {
+              "id": "eng.mode_sel",
+              "is": ["NORM"]
+            },
+            {
+              "id": "eng.master1",
+              "is": ["OFF"]
+            },
+            {
+              "id": "eng.master2",
+              "is": ["OFF"]
+            }
+          ]
+        },
+        {
+          "do": "Set the transponder and TCAS to standby",
+          "to": "STBY",
+          "why": "The transponder answers the radar on the ground, and TCAS warns of other aircraft.",
+          "controls": [
+            {
+              "id": "atc.mode",
+              "is": ["STBY"]
+            },
+            {
+              "id": "tcas.mode",
+              "is": ["STBY"]
+            }
+          ]
+        },
+        {
+          "do": "Check that both thrust levers are at idle",
+          "to": "IDLE",
+          "why": "The thrust levers are the gas pedals, and idle is their lowest position.",
+          "how": "They stand at the mark 0. TouchDeck can move them, but it cannot see where they are.",
+          "controls": [
+            {
+              "id": "eng.thr1"
+            },
+            {
+              "id": "eng.thr2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Power up",
+      "steps": [
+        {
+          "do": "Read the voltage of both batteries",
+          "to": "25.5 V OR MORE",
+          "why": "A weak battery cannot start the APU, the small engine in the tail.",
+          "how": "Below 25.5 V: switch the batteries and external power on and let them charge for about 20 minutes.",
+          "controls": [
+            {
+              "id": "elec.bat1_volts"
+            },
+            {
+              "id": "elec.bat2_volts"
+            }
+          ]
+        },
+        {
+          "do": "Switch both batteries on",
+          "to": "AUTO",
+          "why": "The batteries give the first electricity and wake the cockpit up.",
+          "controls": [
+            {
+              "id": "elec.bat1",
+              "is": ["AUTO"]
+            },
+            {
+              "id": "elec.bat2",
+              "is": ["AUTO"]
+            }
+          ]
+        },
+        {
+          "do": "Switch external power on",
+          "to": "ON",
+          "why": "A cable from the ground unit (GPU) feeds the aircraft, so the batteries stay full.",
+          "how": "Press it only while the green word AVAIL is lit. No AVAIL: connect the ground power unit first.",
+          "controls": [
+            {
+              "id": "elec.ext_pwr",
+              "is": ["ON"]
+            },
+            {
+              "id": "ground.gpu"
+            }
+          ]
+        },
+        {
+          "do": "Switch the three navigation units on",
+          "to": "NAV",
+          "why": "These units, the ADIRS, find the position of the aircraft and need some minutes for it.",
+          "controls": [
+            {
+              "id": "adirs.ir1",
+              "is": ["NAV"]
+            },
+            {
+              "id": "adirs.ir2",
+              "is": ["NAV"]
+            },
+            {
+              "id": "adirs.ir3",
+              "is": ["NAV"]
+            }
+          ]
+        },
+        {
+          "do": "Set the navigation lights and the strobes",
+          "to": "1, AUTO",
+          "why": "Red, green and white lights tell everybody that the aircraft has power.",
+          "controls": [
+            {
+              "id": "light.nav_logo",
+              "is": ["NAV 1", "NAV 2"]
+            },
+            {
+              "id": "light.strobe",
+              "is": ["AUTO"]
+            }
+          ]
+        },
+        {
+          "do": "Let the passengers board",
+          "to": "BOARDING",
+          "why": "Boarding takes time, so it runs while you prepare the cockpit.",
+          "how": "Start it on the EFB, the tablet beside your seat in the cockpit. The front left door can also be opened here.",
+          "controls": [
+            {
+              "id": "ground.door_1l"
+            }
+          ]
+        },
+        {
+          "do": "Check the pressure that holds the brakes",
+          "to": "ACCU IN THE GREEN",
+          "why": "With the pumps off, a pressure tank (accumulator) keeps the parking brake set.",
+          "how": "The ACCU needle must be in the green band. Test: chocks placed, parking brake off, press both pedals, both BRAKES needles rise, parking brake on again.",
+          "controls": [
+            {
+              "id": "brk.accu"
+            },
+            {
+              "id": "brk.press_l"
+            },
+            {
+              "id": "brk.press_r"
+            },
+            {
+              "id": "ground.chocks"
+            },
+            {
+              "id": "brk.park"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "APU start",
+      "steps": [
+        {
+          "do": "Test the fire warning of the APU",
+          "to": "RED LIGHT, CHIME",
+          "why": "A fire in the small engine in the tail must never go unseen.",
+          "how": "Hold the TEST button. The red light, SQUIB and DISCH must come on, and a chime must sound.",
+          "controls": [
+            {
+              "id": "fire.apu_test"
+            }
+          ]
+        },
+        {
+          "do": "Switch the APU master on",
+          "to": "ON",
+          "why": "This opens the air inlet of the APU and lets it check itself.",
+          "how": "With external power you may do this whole phase later, shortly before pushback.",
+          "controls": [
+            {
+              "id": "apu.master",
+              "is": ["ON"]
+            }
+          ]
+        },
+        {
+          "do": "Start the APU",
+          "to": "AVAIL",
+          "why": "The APU gives electricity and air without any help from the ground.",
+          "how": "Wait 3 seconds after the master switch, press START and wait about a minute until the green word AVAIL appears.",
+          "controls": [
+            {
+              "id": "apu.start"
+            }
+          ]
+        },
+        {
+          "do": "Open the air of the APU",
+          "to": "ON",
+          "why": "Bleed air is hot compressed air: it cools the cabin and later turns the engines.",
+          "how": "Let the APU run for up to 3 minutes before you press it.",
+          "controls": [
+            {
+              "id": "air.apu_bleed",
+              "is": ["ON"]
+            }
+          ]
+        },
+        {
+          "do": "Check the air conditioning",
+          "to": "ON, AUTO, NORM",
+          "why": "Two packs turn the bleed air into cool and dry air for the cabin.",
+          "how": "A dark button is the normal position here. Turn the three temperature knobs to the middle, about 24 °C.",
+          "controls": [
+            {
+              "id": "air.pack1",
+              "is": ["ON"]
+            },
+            {
+              "id": "air.pack2",
+              "is": ["ON"]
+            },
+            {
+              "id": "air.hot_air",
+              "is": ["ON"]
+            },
+            {
+              "id": "air.eng1_bleed",
+              "is": ["ON"]
+            },
+            {
+              "id": "air.eng2_bleed",
+              "is": ["ON"]
+            },
+            {
+              "id": "air.x_bleed",
+              "is": ["AUTO"]
+            },
+            {
+              "id": "air.pack_flow",
+              "is": ["NORM"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Flight plan and loading",
+      "steps": [
+        {
+          "do": "Plan the flight in SimBrief",
+          "to": "YOUR AIRCRAFT",
+          "why": "SimBrief is a free website that works out the route, the fuel and the weights.",
+          "how": "Choose the type A20N for the A320neo or A320 for the Fenix. On the EFB enter your SimBrief pilot ID once and load the plan."
+        },
+        {
+          "do": "Load passengers, bags and fuel",
+          "to": "AS PLANNED",
+          "why": "The weights must agree with the plan, or the take-off speeds will be wrong.",
+          "how": "Do this on the EFB, the tablet beside your seat. Take the numbers from the SimBrief plan."
+        }
+      ]
+    },
+    {
+      "title": "Overhead panel, part 1",
+      "steps": [
+        {
+          "do": "Check the seven flight computers",
+          "to": "ON, NO LIGHT",
+          "why": "They turn the movement of your sidestick into movements of the wings and the tail.",
+          "how": "A dark button means that the computer is on and healthy.",
+          "controls": [
+            {
+              "id": "fctl.elac1",
+              "is": ["ON"]
+            },
+            {
+              "id": "fctl.elac2",
+              "is": ["ON"]
+            },
+            {
+              "id": "fctl.sec1",
+              "is": ["ON"]
+            },
+            {
+              "id": "fctl.sec2",
+              "is": ["ON"]
+            },
+            {
+              "id": "fctl.sec3",
+              "is": ["ON"]
+            },
+            {
+              "id": "fctl.fac1",
+              "is": ["ON"]
+            },
+            {
+              "id": "fctl.fac2",
+              "is": ["ON"]
+            }
+          ]
+        },
+        {
+          "do": "Check the ground warning system",
+          "to": "ON, FLAP 3 OFF",
+          "why": "GPWS is the voice that warns you when the ground comes too close.",
+          "how": "Five dark buttons are right. LDG FLAP 3 is only for a landing with flaps 3.",
+          "controls": [
+            {
+              "id": "gpws.terr",
+              "is": ["ON"]
+            },
+            {
+              "id": "gpws.sys",
+              "is": ["ON"]
+            },
+            {
+              "id": "gpws.gs_mode",
+              "is": ["ON"]
+            },
+            {
+              "id": "gpws.flap_mode",
+              "is": ["ON"]
+            },
+            {
+              "id": "gpws.ldg_flap3",
+              "is": ["OFF"]
+            }
+          ]
+        },
+        {
+          "do": "Check oxygen, recorder and evacuation signal",
+          "to": "ON, ON, CAPT",
+          "why": "Oxygen for your masks must be ready, and the recorder must run before the flight.",
+          "controls": [
+            {
+              "id": "oxy.crew_supply",
+              "is": ["ON"]
+            },
+            {
+              "id": "rcdr.gnd_ctl",
+              "is": ["ON"]
+            },
+            {
+              "id": "evac.capt_purs",
+              "is": ["CAPT"]
+            }
+          ]
+        },
+        {
+          "do": "Switch the outside lights off",
+          "to": "OFF, RETRACT",
+          "why": "The red beacon means danger, so it stays off until the engines are about to start.",
+          "controls": [
+            {
+              "id": "light.beacon",
+              "is": ["OFF"]
+            },
+            {
+              "id": "light.wing",
+              "is": ["OFF"]
+            },
+            {
+              "id": "light.rwy_turn_off",
+              "is": ["OFF"]
+            },
+            {
+              "id": "light.nose",
+              "is": ["OFF"]
+            },
+            {
+              "id": "light.landing_l",
+              "is": ["RETRACT"]
+            },
+            {
+              "id": "light.landing_r",
+              "is": ["RETRACT"]
+            }
+          ]
+        },
+        {
+          "do": "Set the signs for the passengers",
+          "to": "ON, AUTO, ARM",
+          "why": "The seat belt sign is on, and the exit lights wait for a power failure.",
+          "controls": [
+            {
+              "id": "signs.seat_belts",
+              "is": ["ON"]
+            },
+            {
+              "id": "signs.no_smoking",
+              "is": ["AUTO"]
+            },
+            {
+              "id": "signs.emer_exit",
+              "is": ["ARM"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Overhead panel, part 2",
+      "steps": [
+        {
+          "do": "Check that the ice protection is off",
+          "to": "OFF, AUTO",
+          "why": "Heat against ice is needed only in cold and wet air.",
+          "controls": [
+            {
+              "id": "ice.wing",
+              "is": ["OFF"]
+            },
+            {
+              "id": "ice.eng1",
+              "is": ["OFF"]
+            },
+            {
+              "id": "ice.eng2",
+              "is": ["OFF"]
+            },
+            {
+              "id": "ice.probe_window",
+              "is": ["AUTO"]
+            }
+          ]
+        },
+        {
+          "do": "Check the cabin pressure control",
+          "to": "AUTO",
+          "why": "The aircraft then keeps the air in the cabin comfortable by itself.",
+          "how": "LDG ELEV, the knob beside it, must stand at AUTO too. Turn it with the mouse in the simulator.",
+          "controls": [
+            {
+              "id": "press.mode_sel",
+              "is": ["AUTO"]
+            }
+          ]
+        },
+        {
+          "do": "Check the electrical panel",
+          "to": "ON, AUTO, NORM",
+          "why": "The generators feed the aircraft as soon as the engines run.",
+          "how": "An amber FAULT in GEN 1 and GEN 2 is normal while the engines are off.",
+          "controls": [
+            {
+              "id": "elec.gen1",
+              "is": ["ON"]
+            },
+            {
+              "id": "elec.gen2",
+              "is": ["ON"]
+            },
+            {
+              "id": "elec.apu_gen",
+              "is": ["ON"]
+            },
+            {
+              "id": "elec.commercial",
+              "is": ["ON"]
+            },
+            {
+              "id": "elec.bus_tie",
+              "is": ["AUTO"]
+            },
+            {
+              "id": "elec.galy_cab",
+              "is": ["AUTO"]
+            },
+            {
+              "id": "elec.ac_ess_feed",
+              "is": ["NORM"]
+            }
+          ]
+        },
+        {
+          "do": "Check how fast the batteries charge",
+          "to": "BELOW 60 A",
+          "why": "A battery that takes much current for long is nearly empty.",
+          "how": "Only with external or APU power: open the ELEC page and switch both batteries off and on again. After 10 seconds the current must be below 60 A and fall.",
+          "controls": [
+            {
+              "id": "elec.bat1"
+            },
+            {
+              "id": "elec.bat2"
+            },
+            {
+              "id": "ecam.elec"
+            }
+          ]
+        },
+        {
+          "do": "Switch the fuel pumps on",
+          "to": "ON, AUTO",
+          "why": "The pumps push the fuel from the tanks to the engines.",
+          "controls": [
+            {
+              "id": "fuel.l_tk1",
+              "is": ["ON"]
+            },
+            {
+              "id": "fuel.l_tk2",
+              "is": ["ON"]
+            },
+            {
+              "id": "fuel.ctr_tk1",
+              "is": ["ON"]
+            },
+            {
+              "id": "fuel.ctr_tk2",
+              "is": ["ON"]
+            },
+            {
+              "id": "fuel.r_tk1",
+              "is": ["ON"]
+            },
+            {
+              "id": "fuel.r_tk2",
+              "is": ["ON"]
+            },
+            {
+              "id": "fuel.mode_sel",
+              "is": ["AUTO"]
+            },
+            {
+              "id": "fuel.x_feed",
+              "is": ["OFF"]
+            }
+          ]
+        },
+        {
+          "do": "Check the hydraulic pumps",
+          "to": "ON, AUTO",
+          "why": "Oil under pressure moves the landing gear, the brakes and the flaps.",
+          "controls": [
+            {
+              "id": "hyd.eng1_pump",
+              "is": ["ON"]
+            },
+            {
+              "id": "hyd.eng2_pump",
+              "is": ["ON"]
+            },
+            {
+              "id": "hyd.blue_elec",
+              "is": ["AUTO"]
+            },
+            {
+              "id": "hyd.ptu",
+              "is": ["AUTO"]
+            },
+            {
+              "id": "hyd.yellow_elec",
+              "is": ["AUTO"]
+            }
+          ]
+        },
+        {
+          "do": "Test the fire warnings of the engines and the cargo",
+          "to": "RED LIGHT, SMOKE",
+          "why": "Each test proves that the fire and smoke sensors still work.",
+          "how": "Hold each TEST button and watch the lights. The engines bring a red light and a chime, the cargo test brings SMOKE.",
+          "controls": [
+            {
+              "id": "fire.eng1_test"
+            },
+            {
+              "id": "fire.eng2_test"
+            },
+            {
+              "id": "cargo.smoke_test"
+            }
+          ]
+        },
+        {
+          "do": "Check the fans and the cabin announcements",
+          "to": "AUTO, ON",
+          "why": "Fans cool the electronics, and PA lets you hear the announcements to the passengers.",
+          "controls": [
+            {
+              "id": "vent.blower",
+              "is": ["AUTO"]
+            },
+            {
+              "id": "vent.extract",
+              "is": ["AUTO"]
+            },
+            {
+              "id": "air.cab_fans",
+              "is": ["ON"]
+            },
+            {
+              "id": "radio.acp3_pa_rcv",
+              "is": ["ON"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Main panel and pedestal",
+      "steps": [
+        {
+          "do": "Set the brightness of the screens and lights",
+          "to": "AS YOU LIKE",
+          "why": "You must be able to read every screen by day and by night.",
+          "how": "Turn the small knobs beside the screens with the mouse. Turn the loudspeaker a little past the middle.",
+          "controls": [
+            {
+              "id": "light.dome"
+            }
+          ]
+        },
+        {
+          "do": "Look at the flight displays and the standby display",
+          "to": "NO RED FLAGS",
+          "why": "The PFD shows speed, height and attitude, and the small ISIS is its spare.",
+          "how": "After the alignment no red words may be left. Speed and height of PFD and ISIS must agree. The knob sets the air pressure of the ISIS.",
+          "controls": [
+            {
+              "id": "isis.baro"
+            }
+          ]
+        },
+        {
+          "do": "Check auto brake, anti-skid and the clock",
+          "to": "OFF, ON, GPS",
+          "why": "Anti-skid keeps the wheels from sliding, and the auto brake is chosen later.",
+          "controls": [
+            {
+              "id": "brk.auto_lo",
+              "is": ["OFF"]
+            },
+            {
+              "id": "brk.auto_med",
+              "is": ["OFF"]
+            },
+            {
+              "id": "brk.auto_max",
+              "is": ["OFF"]
+            },
+            {
+              "id": "brk.fan",
+              "is": ["OFF"]
+            },
+            {
+              "id": "brk.antiskid",
+              "is": ["ON"]
+            },
+            {
+              "id": "clock.gps",
+              "is": ["GPS"]
+            }
+          ]
+        },
+        {
+          "do": "Set the four source switches to normal",
+          "to": "NORM",
+          "why": "With them one pilot can borrow the data of the other when something breaks.",
+          "controls": [
+            {
+              "id": "switch.att_hdg",
+              "is": ["NORM"]
+            },
+            {
+              "id": "switch.air_data",
+              "is": ["NORM"]
+            },
+            {
+              "id": "switch.eis_dmc",
+              "is": ["NORM"]
+            },
+            {
+              "id": "switch.ecam_nd",
+              "is": ["NORM"]
+            }
+          ]
+        },
+        {
+          "do": "Choose radio VHF 1 and transponder 1",
+          "to": "VHF1, 1, STBY",
+          "why": "VHF 1 is the radio for air traffic control.",
+          "controls": [
+            {
+              "id": "radio.acp1_tx",
+              "is": ["VHF1"]
+            },
+            {
+              "id": "radio.acp1_vhf1_rcv",
+              "is": ["ON"]
+            },
+            {
+              "id": "atc.system",
+              "is": ["1"]
+            },
+            {
+              "id": "atc.mode",
+              "is": ["STBY"]
+            },
+            {
+              "id": "tcas.mode",
+              "is": ["STBY"]
+            }
+          ]
+        },
+        {
+          "do": "Close the cockpit door",
+          "to": "CLOSED",
+          "why": "The door stays closed and locked during the whole flight.",
+          "controls": [
+            {
+              "id": "door.ckpt_leaf",
+              "is": ["CLOSED"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "MCDU, route",
+      "steps": [
+        {
+          "do": "Open DATA and check the aircraft status",
+          "to": "DATES VALID",
+          "why": "The MCDU is the computer that flies your route, and its map must be up to date.",
+          "how": "DATA, A/C STATUS: today lies between the two dates. Delete old stored waypoints and check that no radio beacon is deselected.",
+          "panel": "mcdu/MCDU"
+        },
+        {
+          "do": "Load the flight plan in INIT",
+          "to": "FROM/TO",
+          "why": "INIT is the page where the computer learns the airports and the weights.",
+          "how": "INIT REQUEST loads the SimBrief plan, or type FROM/TO yourself. Check ALTN, FLT NBR, COST INDEX and CRZ FL. The pilot ID goes once into MCDU MENU, ATSU.",
+          "panel": "mcdu/MCDU"
+        },
+        {
+          "do": "Load the winds",
+          "to": "WIND",
+          "why": "Wind changes the flight time and the fuel, so the computer wants to know it.",
+          "how": "On the INIT page open WIND, ask for the winds of the plan and insert them. Without SimBrief leave this out.",
+          "panel": "mcdu/MCDU"
+        },
+        {
+          "do": "Choose the departure runway and route",
+          "to": "RWY, SID",
+          "why": "A SID is the fixed way from the runway to the airway.",
+          "how": "F-PLN, key beside the departure airport, DEPARTURE. Choose runway, SID and transition, then INSERT.",
+          "panel": "mcdu/MCDU"
+        },
+        {
+          "do": "Choose the arrival and the approach",
+          "to": "APPR, STAR",
+          "why": "A STAR is the fixed way from the airway to the approach.",
+          "how": "F-PLN, key beside the destination, ARRIVAL. Choose approach, STAR and VIA, then INSERT. You can change it in the air.",
+          "panel": "mcdu/MCDU"
+        },
+        {
+          "do": "Check the whole route",
+          "to": "NO GAPS",
+          "why": "At a gap in the route the autopilot flies straight on without a plan.",
+          "how": "Scroll through F-PLN and compare it with your plan. Remove a F-PLN DISCONTINUITY with CLR where the route must go on. Check distance, heights and speeds.",
+          "panel": "mcdu/MCDU"
+        }
+      ]
+    },
+    {
+      "title": "MCDU, fuel and speeds",
+      "steps": [
+        {
+          "do": "Copy the route to the second flight plan",
+          "to": "SEC F-PLN",
+          "why": "It is your spare plan for the case that an engine fails after take-off.",
+          "how": "SEC F-PLN, COPY ACTIVE. Then change it to the way that you would fly back with one engine.",
+          "panel": "mcdu/MCDU"
+        },
+        {
+          "do": "Check the radio beacons",
+          "to": "RAD NAV, PROG",
+          "why": "Radio beacons prove that the computer knows the right position.",
+          "how": "RAD NAV: the beacons tune themselves. PROG: a point in BRG/DIST shows you its distance. FIX INFO is optional.",
+          "panel": "mcdu/MCDU"
+        },
+        {
+          "do": "Enter the weights and the fuel",
+          "to": "ZFW, BLOCK",
+          "why": "The computer needs the weight to work out speeds, heights and fuel.",
+          "how": "INIT, arrow right: ZFW (weight without fuel) with ZFWCG (its balance), then BLOCK (all fuel). The highest ZFW is 64,300 kg (141,757 lb).",
+          "panel": "mcdu/MCDU"
+        },
+        {
+          "do": "Calculate the take-off",
+          "to": "V1, VR, V2",
+          "why": "Runway, wind and weight decide how fast you must be to fly.",
+          "how": "Open the take-off calculator on the EFB. Fill in runway, weather and weight, and keep the result for the next step."
+        },
+        {
+          "do": "Enter the take-off speeds",
+          "to": "PERF",
+          "why": "V1 is the last speed to stop, VR lifts the nose, and V2 is the safe climb speed.",
+          "how": "PERF, TAKE OFF: type V1, VR and V2, the flaps with THS (trim of the tail) and FLEX TO, a temperature that reduces the thrust.",
+          "panel": "mcdu/MCDU"
+        },
+        {
+          "do": "Check the heights for thrust and speed",
+          "to": "THR RED, ACC",
+          "why": "At these heights the aircraft first reduces the thrust and then flies faster.",
+          "how": "Usual: airport height plus 1,500 ft and plus 3,000 ft, or plus 1,000 ft for both. TRANS ALT: 18,000 ft for the air traffic control of the simulator. Check ENG OUT ACC too.",
+          "panel": "mcdu/MCDU"
+        }
+      ]
+    },
+    {
+      "title": "Autopilot panel and map",
+      "steps": [
+        {
+          "do": "Ask for the route clearance",
+          "to": "IFR CLEARANCE",
+          "why": "Air traffic control must agree to your route before you move.",
+          "how": "Open the ATC window of the simulator, ask for the IFR clearance and read it back. Note the squawk, your four-digit code."
+        },
+        {
+          "do": "Set the air pressure on both sides",
+          "to": "QNH",
+          "why": "QNH is the air pressure of today, and without it your height is wrong.",
+          "how": "Take the number from the weather report of the airport and turn both knobs to it.",
+          "controls": [
+            {
+              "id": "efis.capt.baro"
+            },
+            {
+              "id": "efis.fo.baro"
+            }
+          ]
+        },
+        {
+          "do": "Set the first altitude",
+          "to": "AS CLEARED",
+          "why": "The autopilot will not climb higher than this number.",
+          "how": "Turn the ALT knob to the height that air traffic control gave you.",
+          "controls": [
+            {
+              "id": "fcu.alt"
+            },
+            {
+              "id": "fcu.alt_step"
+            }
+          ]
+        },
+        {
+          "do": "Check that speed and heading show dashes",
+          "to": "--- WITH A DOT",
+          "why": "Dashes mean that the computer flies your route from the MCDU.",
+          "how": "If a number shows, push the knob. Turn the heading knob only if air traffic control gives you a heading.",
+          "controls": [
+            {
+              "id": "fcu.spd"
+            },
+            {
+              "id": "fcu.hdg"
+            }
+          ]
+        },
+        {
+          "do": "Switch the flight directors on, LS off",
+          "to": "FD ON, LS OFF",
+          "why": "FD draws the bars to follow, and LS, the landing beam, is needed only later.",
+          "controls": [
+            {
+              "id": "efis.capt.fd",
+              "is": ["ON"]
+            },
+            {
+              "id": "efis.fo.fd",
+              "is": ["ON"]
+            },
+            {
+              "id": "efis.capt.ls",
+              "is": ["OFF"]
+            },
+            {
+              "id": "efis.fo.ls",
+              "is": ["OFF"]
+            }
+          ]
+        },
+        {
+          "do": "Set up the map",
+          "to": "CSTR, ARC, 10",
+          "why": "The map (ND) shows the route in front of you and the limits at each point.",
+          "controls": [
+            {
+              "id": "efis.capt.cstr",
+              "is": ["ON"]
+            },
+            {
+              "id": "efis.capt.nd_mode",
+              "is": ["ARC"]
+            },
+            {
+              "id": "efis.capt.nd_range",
+              "is": ["10"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Before pushback",
+      "steps": [
+        {
+          "do": "Switch the transponder on",
+          "to": "AUTO, ON",
+          "why": "From now on air traffic control can see you on its radar.",
+          "controls": [
+            {
+              "id": "atc.mode",
+              "is": ["AUTO"]
+            },
+            {
+              "id": "atc.alt_rptg",
+              "is": ["ON"]
+            }
+          ]
+        },
+        {
+          "do": "Enter the squawk code",
+          "to": "4 DIGITS",
+          "why": "With this number air traffic control finds you on the radar.",
+          "how": "Press the four digits of your clearance. The air traffic control of the simulator may already have set them.",
+          "controls": [
+            {
+              "id": "atc.code"
+            },
+            {
+              "id": "atc.key_1"
+            },
+            {
+              "id": "atc.key_2"
+            },
+            {
+              "id": "atc.key_3"
+            },
+            {
+              "id": "atc.key_4"
+            },
+            {
+              "id": "atc.key_5"
+            },
+            {
+              "id": "atc.key_6"
+            },
+            {
+              "id": "atc.key_7"
+            },
+            {
+              "id": "atc.key_0"
+            },
+            {
+              "id": "atc.key_clr"
+            }
+          ]
+        },
+        {
+          "do": "Open F-PLN on the left MCDU and PERF on the right",
+          "to": "F-PLN, PERF",
+          "why": "So you see the route and the take-off speeds without pressing a key.",
+          "how": "Press F-PLN on one MCDU and PERF on the other.",
+          "panel": "mcdu/MCDU"
+        },
+        {
+          "do": "Change from external power to the APU",
+          "to": "ON, EXT PWR OFF",
+          "why": "The cable to the ground must go before the aircraft moves.",
+          "how": "First the word AVAIL must be lit on the APU. No APU yet: do the phase APU start now. Then remove the ground power unit.",
+          "controls": [
+            {
+              "id": "apu.master",
+              "is": ["ON"]
+            },
+            {
+              "id": "air.apu_bleed",
+              "is": ["ON"]
+            },
+            {
+              "id": "elec.ext_pwr",
+              "is": ["OFF"]
+            },
+            {
+              "id": "ground.gpu"
+            }
+          ]
+        },
+        {
+          "do": "Close all doors and take the chocks away",
+          "to": "CLOSED, REMOVED",
+          "why": "Chocks are the blocks at the wheels, and nothing may touch the aircraft any more.",
+          "controls": [
+            {
+              "id": "ground.door_1l",
+              "is": ["CLOSED"]
+            },
+            {
+              "id": "ground.door_1r",
+              "is": ["CLOSED"]
+            },
+            {
+              "id": "ground.door_2l",
+              "is": ["CLOSED"]
+            },
+            {
+              "id": "ground.door_2r",
+              "is": ["CLOSED"]
+            },
+            {
+              "id": "ground.door_cargo_fwd",
+              "is": ["CLOSED"]
+            },
+            {
+              "id": "ground.door_cargo_aft",
+              "is": ["CLOSED"]
+            },
+            {
+              "id": "ground.door_bulk",
+              "is": ["CLOSED"]
+            },
+            {
+              "id": "ground.chocks",
+              "is": ["REMOVED"]
+            }
+          ]
+        },
+        {
+          "do": "Check the fuel and the oil",
+          "to": "AS PLANNED",
+          "why": "The fuel on board must be the fuel of your plan, and no engine may be short of oil.",
+          "how": "The engine computers sleep. Switch both FADEC GND PWR on for a moment to see the oil on the screens, then off again.",
+          "controls": [
+            {
+              "id": "disp.eng1_oil_qty"
+            },
+            {
+              "id": "disp.eng2_oil_qty"
+            },
+            {
+              "id": "eng.fadec_gnd1"
+            },
+            {
+              "id": "eng.fadec_gnd2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Pushback, engine start",
+      "steps": [
+        {
+          "do": "Switch the beacon on",
+          "to": "ON",
+          "why": "The red flashing light says: the engines will start, stay away.",
+          "controls": [
+            {
+              "id": "light.beacon",
+              "is": ["ON"]
+            }
+          ]
+        },
+        {
+          "do": "Ask for pushback, then release the parking brake",
+          "to": "BRAKE OFF",
+          "why": "A tug pushes you backwards, and it cannot do that with the brake on.",
+          "how": "Press the pushback button here or ask in the ATC window. Release the brake when the tug is connected.",
+          "controls": [
+            {
+              "id": "ground.pushback"
+            },
+            {
+              "id": "brk.park"
+            }
+          ]
+        },
+        {
+          "do": "Turn the engine mode selector to start",
+          "to": "IGN/START",
+          "why": "It wakes the engines up and shows their numbers on the middle screen.",
+          "controls": [
+            {
+              "id": "eng.mode_sel",
+              "is": ["IGN/START"]
+            }
+          ]
+        },
+        {
+          "do": "Switch engine 2 on",
+          "to": "ON",
+          "why": "The right engine starts first, because it also feeds the parking brake.",
+          "how": "Both thrust levers must be at idle.",
+          "controls": [
+            {
+              "id": "eng.master2",
+              "is": ["ON"]
+            }
+          ]
+        },
+        {
+          "do": "Watch engine 2 until it runs",
+          "to": "IDLE",
+          "why": "A healthy start takes about a minute. Then the numbers stand still.",
+          "how": "About N1 20 %, N2 60 %, EGT 400 °C and fuel flow 280 kg/h at idle. The A320neo also shows the word AVAIL. If it gets too hot or stops, switch the master off.",
+          "controls": [
+            {
+              "id": "disp.eng2_n1"
+            },
+            {
+              "id": "disp.eng2_n2"
+            },
+            {
+              "id": "disp.eng2_egt"
+            },
+            {
+              "id": "disp.eng2_ff"
+            },
+            {
+              "id": "disp.eng2_avail"
+            }
+          ]
+        },
+        {
+          "do": "Switch engine 1 on",
+          "to": "ON",
+          "why": "The left engine follows when the right one runs steadily.",
+          "controls": [
+            {
+              "id": "eng.master1",
+              "is": ["ON"]
+            }
+          ]
+        },
+        {
+          "do": "Watch engine 1 until it runs",
+          "to": "IDLE",
+          "why": "Both engines must show nearly the same numbers.",
+          "how": "Look for the same idle values as on engine 2.",
+          "controls": [
+            {
+              "id": "disp.eng1_n1"
+            },
+            {
+              "id": "disp.eng1_n2"
+            },
+            {
+              "id": "disp.eng1_egt"
+            },
+            {
+              "id": "disp.eng1_ff"
+            },
+            {
+              "id": "disp.eng1_avail"
+            }
+          ]
+        },
+        {
+          "do": "Set the parking brake after the pushback",
+          "to": "ON",
+          "why": "The tug drives away, and nothing else holds the aircraft.",
+          "controls": [
+            {
+              "id": "brk.park",
+              "is": ["ON"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "After engine start",
+      "steps": [
+        {
+          "do": "Turn the engine mode selector back to normal",
+          "to": "NORM",
+          "why": "The start is over, and the screens show their normal pages again.",
+          "controls": [
+            {
+              "id": "eng.mode_sel",
+              "is": ["NORM"]
+            }
+          ]
+        },
+        {
+          "do": "Switch the APU off",
+          "to": "OFF",
+          "why": "The engines now make electricity and air by themselves.",
+          "how": "First APU BLEED, then the master switch. The APU cools down and stops a little later.",
+          "controls": [
+            {
+              "id": "air.apu_bleed",
+              "is": ["OFF"]
+            },
+            {
+              "id": "apu.master",
+              "is": ["OFF"]
+            }
+          ]
+        },
+        {
+          "do": "Decide about the engine anti-ice",
+          "to": "AS NEEDED",
+          "why": "Fog, rain, snow or clouds at 10 °C or less can put ice on the engines.",
+          "how": "Cold and wet: switch both on. Otherwise leave them off.",
+          "controls": [
+            {
+              "id": "ice.eng1"
+            },
+            {
+              "id": "ice.eng2"
+            }
+          ]
+        },
+        {
+          "do": "Set the auto brake to MAX",
+          "to": "MAX",
+          "why": "If you must stop during the take-off, the aircraft brakes with full force by itself.",
+          "controls": [
+            {
+              "id": "brk.auto_max",
+              "is": ["ON"]
+            }
+          ]
+        },
+        {
+          "do": "Set the flaps for take-off and arm the spoilers",
+          "to": "1 TO 3, ARMED",
+          "why": "Flaps carry you at low speed, and spoilers help you to stop.",
+          "how": "Take the flap position of your take-off calculation.",
+          "controls": [
+            {
+              "id": "fctl.flaps",
+              "is": ["1", "2", "3"]
+            },
+            {
+              "id": "fctl.spoilers_arm",
+              "is": ["ARMED"]
+            }
+          ]
+        },
+        {
+          "do": "Set both trims",
+          "to": "RUDDER 0, THS",
+          "why": "Trim is the resting position of the tail, and a wrong one makes the take-off hard.",
+          "how": "Press RESET until the rudder trim shows 0. Turn the pitch trim wheel to the THS value of the PERF page.",
+          "controls": [
+            {
+              "id": "trim.rudder_reset"
+            },
+            {
+              "id": "trim.rudder_angle"
+            },
+            {
+              "id": "trim.pitch"
+            }
+          ]
+        },
+        {
+          "do": "Read the ECAM and move all flight controls once",
+          "to": "NO FAULTS, FREE",
+          "why": "The ECAM, the two middle screens, tells you about every fault.",
+          "how": "STS: nothing amber may be there. F/CTL: move the sidestick and the pedals fully and watch the wings and the tail follow.",
+          "controls": [
+            {
+              "id": "ecam.sts"
+            },
+            {
+              "id": "ecam.fctl"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Before taxi",
+      "steps": [
+        {
+          "do": "Ask for the taxi clearance",
+          "to": "TAXI CLEARANCE",
+          "why": "The ground controller tells you which way leads to your runway.",
+          "how": "Use the ATC window of the simulator. The assistance options can draw the way on the ground."
+        },
+        {
+          "do": "Switch the taxi light on",
+          "to": "TAXI, AUTO",
+          "why": "It shows you the way and tells others that you are moving.",
+          "how": "At night switch RWY TURN OFF on too.",
+          "controls": [
+            {
+              "id": "light.nose",
+              "is": ["TAXI"]
+            },
+            {
+              "id": "light.strobe",
+              "is": ["AUTO"]
+            },
+            {
+              "id": "light.rwy_turn_off"
+            }
+          ]
+        },
+        {
+          "do": "Release the parking brake",
+          "to": "OFF",
+          "why": "Now only the brake pedals hold the aircraft.",
+          "how": "Both BRAKES needles must fall to zero.",
+          "controls": [
+            {
+              "id": "brk.park",
+              "is": ["OFF"]
+            },
+            {
+              "id": "brk.press_l"
+            },
+            {
+              "id": "brk.press_r"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Taxi",
+      "steps": [
+        {
+          "do": "Start to roll and test the brakes",
+          "to": "MAX 40 % N1",
+          "why": "A short test shows that the brakes work before you need them.",
+          "how": "Push the levers a little, never above 40 % N1, and pull them back to idle when you roll. Then press the brake pedals gently once.",
+          "controls": [
+            {
+              "id": "eng.thr1"
+            },
+            {
+              "id": "eng.thr2"
+            }
+          ]
+        },
+        {
+          "do": "Taxi slowly to the runway",
+          "to": "MAX 20 KT",
+          "why": "The aircraft is heavy and needs a long way to stop.",
+          "how": "Straight on 20 knots, never more than 30. In curves 10 knots. The map shows your ground speed as GS."
+        },
+        {
+          "do": "Switch on weather radar, wind shear and TCAS",
+          "to": "ON, AUTO, TA/RA",
+          "why": "They warn you of storms, sudden wind changes and other aircraft.",
+          "controls": [
+            {
+              "id": "wxr.sys",
+              "is": ["SYS 1", "SYS 2"]
+            },
+            {
+              "id": "wxr.pws",
+              "is": ["AUTO"]
+            },
+            {
+              "id": "tcas.mode",
+              "is": ["TA/RA"]
+            },
+            {
+              "id": "tcas.traffic",
+              "is": ["ALL", "ABV"]
+            }
+          ]
+        },
+        {
+          "do": "Press T.O CONFIG",
+          "to": "NORMAL",
+          "why": "The aircraft checks itself and tells you if something is wrong for the take-off.",
+          "how": "The word NORMAL must appear. Something amber or red: correct it and press again.",
+          "controls": [
+            {
+              "id": "ecam.to_config"
+            },
+            {
+              "id": "ecam.to_config_ready"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Holding point",
+      "steps": [
+        {
+          "do": "Take a last look before the runway",
+          "to": "FLAPS, SPEEDS, CODE",
+          "why": "This is the last quiet moment to find a mistake.",
+          "how": "Compare flaps, speeds and squawk with your notes. Ice: anti-ice on. Heavy rain: mode selector to IGN/START. Packs off only if your calculation says so.",
+          "controls": [
+            {
+              "id": "ice.eng1"
+            },
+            {
+              "id": "ice.eng2"
+            },
+            {
+              "id": "eng.mode_sel"
+            },
+            {
+              "id": "air.pack1"
+            },
+            {
+              "id": "air.pack2"
+            }
+          ]
+        },
+        {
+          "do": "Ask for the take-off clearance",
+          "to": "CLEARED",
+          "why": "Nobody rolls onto a runway without the word of the tower.",
+          "how": "Use the ATC window of the simulator, and look left and right before you roll on."
+        }
+      ]
+    },
+    {
+      "title": "Line-up",
+      "steps": [
+        {
+          "do": "Switch the lights on for take-off",
+          "to": "T.O, ON",
+          "why": "Everybody must see an aircraft on the runway.",
+          "controls": [
+            {
+              "id": "light.nose",
+              "is": ["T.O"]
+            },
+            {
+              "id": "light.landing_l",
+              "is": ["ON"]
+            },
+            {
+              "id": "light.landing_r",
+              "is": ["ON"]
+            },
+            {
+              "id": "light.strobe",
+              "is": ["ON"]
+            }
+          ]
+        },
+        {
+          "do": "Compare the runway number with your heading",
+          "to": "SAME NUMBER",
+          "why": "Runway 25 points to about 250 degrees, so a wrong runway shows at once.",
+          "how": "Read the heading at the bottom of the PFD when you stand on the middle line."
+        }
+      ]
+    },
+    {
+      "title": "Take-off",
+      "steps": [
+        {
+          "do": "Read this phase once, then hold the brakes",
+          "to": "50 % N1",
+          "why": "A take-off is quick, so know the next steps before you start.",
+          "how": "Press the brake pedals, push the levers to about 50 % N1 and wait until both engines show the same.",
+          "controls": [
+            {
+              "id": "eng.thr1"
+            },
+            {
+              "id": "eng.thr2"
+            }
+          ]
+        },
+        {
+          "do": "Release the brakes and set take-off thrust",
+          "to": "FLX/MCT OR TOGA",
+          "why": "FLX is a little less thrust that spares the engines, and TOGA is everything.",
+          "how": "Levers to FLX/MCT if you entered a FLEX temperature, otherwise fully forward to TOGA.",
+          "controls": [
+            {
+              "id": "eng.thr1"
+            },
+            {
+              "id": "eng.thr2"
+            },
+            {
+              "id": "eng.thr_detent"
+            }
+          ]
+        },
+        {
+          "do": "Keep the nose down and steer with the pedals",
+          "to": "80 KT, 100 KT",
+          "why": "The nose wheel must stay on the ground while you get faster.",
+          "how": "Push the sidestick half forward until 80 knots, then let it come back to the middle until 100 knots. Tailwind or crosswind above 20 knots: push it fully."
+        },
+        {
+          "do": "Pull gently at VR",
+          "to": "10 TO 15°",
+          "why": "VR is the speed at which the wings can carry the aircraft.",
+          "how": "Pull the sidestick softly, hold the nose 10 to 15 degrees up and follow the green bars."
+        },
+        {
+          "do": "Bring the landing gear up",
+          "to": "UP",
+          "why": "The wheels slow the aircraft down in the air.",
+          "how": "Only when the aircraft climbs steadily.",
+          "controls": [
+            {
+              "id": "gear.lever",
+              "is": ["UP"]
+            }
+          ]
+        },
+        {
+          "do": "Switch the autopilot on",
+          "to": "AP1",
+          "why": "It flies the route from the MCDU and gives you time to think.",
+          "how": "From 100 ft above the ground. Then let go of the sidestick.",
+          "controls": [
+            {
+              "id": "fcu.ap1",
+              "is": ["ON"]
+            }
+          ]
+        },
+        {
+          "do": "Pull the thrust levers back to CL",
+          "to": "CL",
+          "why": "In this notch the computer controls the thrust until the landing.",
+          "how": "Do it when LVR CLB flashes on the PFD.",
+          "controls": [
+            {
+              "id": "eng.thr1"
+            },
+            {
+              "id": "eng.thr2"
+            },
+            {
+              "id": "eng.thr_detent"
+            }
+          ]
+        },
+        {
+          "do": "Bring the flaps in",
+          "to": "0",
+          "why": "Flaps are for slow flight and must be in before the aircraft gets fast.",
+          "how": "One position at a time: 1 at the green F on the speed scale, 0 at the green S.",
+          "controls": [
+            {
+              "id": "fctl.flaps",
+              "is": ["0"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Climb",
+      "steps": [
+        {
+          "do": "Check gear, flaps, spoilers and packs",
+          "to": "UP, 0, DISARMED, ON",
+          "why": "Nothing may stick out of the aircraft when it flies fast.",
+          "controls": [
+            {
+              "id": "gear.lever",
+              "is": ["UP"]
+            },
+            {
+              "id": "fctl.flaps",
+              "is": ["0"]
+            },
+            {
+              "id": "fctl.spoilers_arm",
+              "is": ["DISARMED"]
+            },
+            {
+              "id": "air.pack1",
+              "is": ["ON"]
+            },
+            {
+              "id": "air.pack2",
+              "is": ["ON"]
+            }
+          ]
+        },
+        {
+          "do": "Use the anti-ice in cold clouds",
+          "to": "AS NEEDED",
+          "why": "Ice on the engines and the wings costs thrust and lift.",
+          "how": "Clouds between +10 °C and -40 °C: engine anti-ice on. Ice on the wings: wing anti-ice on too. Off again in clear air.",
+          "controls": [
+            {
+              "id": "ice.eng1"
+            },
+            {
+              "id": "ice.eng2"
+            },
+            {
+              "id": "ice.wing"
+            }
+          ]
+        },
+        {
+          "do": "Switch the lights off at 10,000 ft",
+          "to": "RETRACT, OFF",
+          "why": "Above this height you may fly faster than 250 knots and need no landing lights.",
+          "how": "The seat belt sign may go off when the air is calm.",
+          "controls": [
+            {
+              "id": "light.landing_l",
+              "is": ["RETRACT"]
+            },
+            {
+              "id": "light.landing_r",
+              "is": ["RETRACT"]
+            },
+            {
+              "id": "light.nose",
+              "is": ["OFF"]
+            },
+            {
+              "id": "light.rwy_turn_off",
+              "is": ["OFF"]
+            },
+            {
+              "id": "signs.seat_belts"
+            }
+          ]
+        },
+        {
+          "do": "Change to the standard air pressure",
+          "to": "STD",
+          "why": "High up everybody uses the same pressure, so all heights agree.",
+          "how": "At the transition altitude: 18,000 ft for the air traffic control of the simulator, often much lower in Europe.",
+          "controls": [
+            {
+              "id": "efis.capt.baro_mode",
+              "is": ["STD"]
+            },
+            {
+              "id": "efis.fo.baro_mode",
+              "is": ["STD"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Cruise",
+      "steps": [
+        {
+          "do": "Read the green words at the top of the PFD",
+          "to": "ALT CRZ, NAV",
+          "why": "They say what the autopilot does now: hold the height and follow the route.",
+          "how": "Both must stand there in green. NAV missing: push the HDG knob.",
+          "controls": [
+            {
+              "id": "fcu.hdg"
+            }
+          ]
+        },
+        {
+          "do": "Look after the cabin and the ice",
+          "to": "BELOW 8,000 FT",
+          "why": "The air in the cabin must feel like on a mountain, never thinner.",
+          "how": "Open the PRESS page: the cabin altitude stays below about 8,000 ft. Engine anti-ice on in clouds above -40 °C.",
+          "controls": [
+            {
+              "id": "ecam.press"
+            },
+            {
+              "id": "ice.eng1"
+            },
+            {
+              "id": "ice.eng2"
+            }
+          ]
+        },
+        {
+          "do": "Follow the route and wait for T/D",
+          "to": "T/D",
+          "why": "T/D is the point on the map where the descent must begin.",
+          "how": "Start the next phase 10 to 15 minutes before it."
+        }
+      ]
+    },
+    {
+      "title": "Descent preparation",
+      "steps": [
+        {
+          "do": "Check the arrival in the flight plan",
+          "to": "STAR, APPR",
+          "why": "Runway, heights and speeds of the arrival may have changed.",
+          "how": "F-PLN: compare STAR and approach with the weather and your chart. Look at heights, speeds and the way after a missed approach.",
+          "panel": "mcdu/MCDU"
+        },
+        {
+          "do": "Check the landing beam and the position",
+          "to": "ILS, HIGH",
+          "why": "The ILS is a radio beam that leads you down to the runway.",
+          "how": "RAD NAV: the ILS of your runway must stand there. PROG: GPS PRIMARY and accuracy HIGH.",
+          "panel": "mcdu/MCDU"
+        },
+        {
+          "do": "Set the speed of the descent",
+          "to": "280 TO 300 KT",
+          "why": "The computer plans the way down with this speed.",
+          "how": "PERF, DES page: 280 to 300 knots. The cabin should go down with about 350 ft per minute.",
+          "panel": "mcdu/MCDU"
+        },
+        {
+          "do": "Enter the weather and the minimum",
+          "to": "PERF APPR",
+          "why": "The minimum is the height at which you must see the runway.",
+          "how": "PERF, APPR page: QNH, temperature, wind, minimum (BARO or RADIO) and LDG CONF FULL. Then check the heights on the GO AROUND page.",
+          "panel": "mcdu/MCDU"
+        },
+        {
+          "do": "Check the fuel and the landing weight",
+          "to": "MAX 67,400 KG",
+          "why": "A heavier aircraft needs more runway and can damage the wheels.",
+          "how": "FUEL PRED shows the fuel left at the destination. The highest landing weight is 67,400 kg (148,591 lb).",
+          "panel": "mcdu/MCDU"
+        },
+        {
+          "do": "Work out when to go down",
+          "to": "3 MILES PER 1,000 FT",
+          "why": "With this rule you notice in time when you are too high.",
+          "how": "Thousands of feet to lose times 3 gives the miles you need. Ground speed times 5 gives the feet per minute."
+        }
+      ]
+    },
+    {
+      "title": "Descent",
+      "steps": [
+        {
+          "do": "Set the lower altitude and start down",
+          "to": "PUSH ALT",
+          "why": "A push on the knob lets the computer fly the planned way down.",
+          "how": "After the clearance turn ALT to the new height and push it at T/D. DES must appear on the PFD.",
+          "controls": [
+            {
+              "id": "fcu.alt"
+            }
+          ]
+        },
+        {
+          "do": "Watch for ice and heavy rain",
+          "to": "AS NEEDED",
+          "why": "Bad weather can put out an engine that runs at idle.",
+          "how": "Cold clouds: engine anti-ice on. Heavy rain or strong turbulence: mode selector to IGN/START.",
+          "controls": [
+            {
+              "id": "ice.eng1"
+            },
+            {
+              "id": "ice.eng2"
+            },
+            {
+              "id": "eng.mode_sel"
+            }
+          ]
+        },
+        {
+          "do": "Change back to the local air pressure",
+          "to": "QNH",
+          "why": "Near the ground your height must agree with the airport again.",
+          "how": "At the transition level, or when you are cleared to a height in feet. Set the QNH of the destination on both sides.",
+          "controls": [
+            {
+              "id": "efis.capt.baro_mode"
+            },
+            {
+              "id": "efis.capt.baro"
+            },
+            {
+              "id": "efis.fo.baro_mode"
+            },
+            {
+              "id": "efis.fo.baro"
+            }
+          ]
+        },
+        {
+          "do": "Switch lights, signs and TERR on at 10,000 ft",
+          "to": "ON",
+          "why": "There are more aircraft down here, and TERR shows the mountains on your map.",
+          "controls": [
+            {
+              "id": "light.landing_l",
+              "is": ["ON"]
+            },
+            {
+              "id": "light.landing_r",
+              "is": ["ON"]
+            },
+            {
+              "id": "light.nose",
+              "is": ["T.O"]
+            },
+            {
+              "id": "signs.seat_belts",
+              "is": ["ON"]
+            },
+            {
+              "id": "efis.capt.terr",
+              "is": ["ON"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Approach",
+      "steps": [
+        {
+          "do": "Switch the landing beam display on",
+          "to": "LS ON",
+          "why": "LS shows the beam of the ILS as small pink marks on the PFD.",
+          "controls": [
+            {
+              "id": "efis.capt.ls",
+              "is": ["ON"]
+            },
+            {
+              "id": "efis.fo.ls",
+              "is": ["ON"]
+            }
+          ]
+        },
+        {
+          "do": "Tell the computer that the approach begins",
+          "to": "ACTIVATE APPR",
+          "why": "The aircraft then slows down to the right speed by itself.",
+          "how": "PERF, APPR page: ACTIVATE APPR PHASE, then CONFIRM, about 15 miles before the runway. Check the minimum once more.",
+          "panel": "mcdu/MCDU"
+        },
+        {
+          "do": "Choose the auto brake for the landing",
+          "to": "LO OR MED",
+          "why": "The aircraft then brakes by itself as soon as the wheels touch.",
+          "how": "LO for a long dry runway, MED for a wet or short one.",
+          "controls": [
+            {
+              "id": "brk.auto_lo"
+            },
+            {
+              "id": "brk.auto_med"
+            }
+          ]
+        },
+        {
+          "do": "Arm the spoilers",
+          "to": "ARMED",
+          "why": "The plates on the wings then open by themselves at touchdown.",
+          "controls": [
+            {
+              "id": "fctl.spoilers_arm",
+              "is": ["ARMED"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Final approach (ILS)",
+      "steps": [
+        {
+          "do": "Let the autopilot catch the landing beam",
+          "to": "APPR",
+          "why": "APPR makes the autopilot follow the beam down to the runway.",
+          "how": "Only after the clearance for the approach.",
+          "controls": [
+            {
+              "id": "fcu.appr",
+              "is": ["ON"]
+            }
+          ]
+        },
+        {
+          "do": "Set flaps 1, then flaps 2",
+          "to": "2",
+          "why": "The slower you fly, the more flaps the wings need.",
+          "how": "Flaps 1 below 230 knots, flaps 2 below 200 knots.",
+          "controls": [
+            {
+              "id": "fctl.flaps",
+              "is": ["2", "3", "FULL"]
+            }
+          ]
+        },
+        {
+          "do": "Bring the landing gear down",
+          "to": "DOWN",
+          "why": "Three green lights show that all wheels are out and locked.",
+          "how": "Below 250 knots, about 2,000 ft above the ground.",
+          "controls": [
+            {
+              "id": "gear.lever",
+              "is": ["DOWN"]
+            }
+          ]
+        },
+        {
+          "do": "Set flaps 3, then flaps FULL",
+          "to": "FULL",
+          "why": "Full flaps allow the slowest and shortest landing.",
+          "how": "Flaps 3 below 185 knots, FULL below 177 knots.",
+          "controls": [
+            {
+              "id": "fctl.flaps",
+              "is": ["FULL"]
+            }
+          ]
+        },
+        {
+          "do": "Check at 1,000 ft: is everything stable?",
+          "to": "STABLE",
+          "why": "A calm approach makes a good landing, and a restless one must be stopped.",
+          "how": "Wheels down, flaps FULL, right speed, on the beam. If one of them is missing, go around: open the phase Go-around."
+        },
+        {
+          "do": "Switch the autopilot off",
+          "to": "OFF",
+          "why": "You make the landing yourself, by hand.",
+          "how": "At about 500 ft with the runway in sight. Keep your eyes outside.",
+          "controls": [
+            {
+              "id": "fcu.ap1",
+              "is": ["OFF"]
+            },
+            {
+              "id": "fcu.ap2",
+              "is": ["OFF"]
+            }
+          ]
+        },
+        {
+          "do": "Look for the runway at the minimum",
+          "to": "LAND OR GO AROUND",
+          "why": "Below this height you must see the place where you touch down.",
+          "how": "Runway in sight: go on. No runway: push the levers to TOGA and open the phase Go-around."
+        }
+      ]
+    },
+    {
+      "title": "Landing",
+      "steps": [
+        {
+          "do": "Raise the nose a little and pull the levers to idle",
+          "to": "IDLE AT 30 FT",
+          "why": "The voice calls RETARD, and the aircraft sinks softly onto its wheels.",
+          "how": "At 30 ft pull the sidestick gently, look at the far end of the runway and pull both levers to idle.",
+          "controls": [
+            {
+              "id": "eng.thr1"
+            },
+            {
+              "id": "eng.thr2"
+            }
+          ]
+        },
+        {
+          "do": "Use the reverse thrust",
+          "to": "REV UNTIL 70 KT",
+          "why": "The engines now blow forwards and help the brakes.",
+          "how": "Check that the spoilers are out, then pull the levers into reverse. Back to idle at 70 to 80 knots."
+        },
+        {
+          "do": "Take over the brakes and leave the runway",
+          "to": "BELOW 20 KT",
+          "why": "A press on the pedals switches the auto brake off.",
+          "how": "Press both brake pedals before 20 knots and turn off at the next taxiway."
+        }
+      ]
+    },
+    {
+      "title": "Go-around, if needed",
+      "steps": [
+        {
+          "do": "Thrust levers to TOGA, nose up",
+          "to": "TOGA, 15°",
+          "why": "Going around is normal and safe, and you simply try again.",
+          "how": "Only if the landing did not work. After a normal landing tap Next now. Nose 15 degrees up, follow the green bars.",
+          "controls": [
+            {
+              "id": "eng.thr1"
+            },
+            {
+              "id": "eng.thr2"
+            },
+            {
+              "id": "eng.thr_detent"
+            }
+          ]
+        },
+        {
+          "do": "Flaps one position up, then the gear up",
+          "to": "1 UP, GEAR UP",
+          "why": "With less drag the aircraft climbs better.",
+          "how": "From FULL to 3, or from 3 to 2. The gear comes up when you climb.",
+          "controls": [
+            {
+              "id": "fctl.flaps",
+              "is": ["3", "2", "1", "0"]
+            },
+            {
+              "id": "gear.lever",
+              "is": ["UP"]
+            }
+          ]
+        },
+        {
+          "do": "Pull the thrust levers back to CL",
+          "to": "CL",
+          "why": "The computer takes over the thrust again.",
+          "how": "Do it when LVR CLB flashes. If TOGA LK shows, switch the autothrust (A/THR) off and on again.",
+          "controls": [
+            {
+              "id": "eng.thr1"
+            },
+            {
+              "id": "eng.thr2"
+            },
+            {
+              "id": "fcu.athr"
+            }
+          ]
+        },
+        {
+          "do": "Flaps in and lights off",
+          "to": "0, OFF",
+          "why": "The aircraft can speed up and fly back to the start of the approach.",
+          "how": "1 at the green F on the speed scale, 0 at the green S.",
+          "controls": [
+            {
+              "id": "fctl.flaps",
+              "is": ["0"]
+            },
+            {
+              "id": "light.nose",
+              "is": ["OFF"]
+            },
+            {
+              "id": "light.rwy_turn_off",
+              "is": ["OFF"]
+            }
+          ]
+        },
+        {
+          "do": "Prepare the next try",
+          "to": "APPR PHASE",
+          "why": "The computer needs to know that a new approach begins.",
+          "how": "PERF: ACTIVATE APPR PHASE. Then choose the phase Approach at the top of this page and tap Do this phase again.",
+          "panel": "mcdu/MCDU"
+        }
+      ]
+    },
+    {
+      "title": "After landing",
+      "steps": [
+        {
+          "do": "Flaps and spoilers in, auto brake off",
+          "to": "0, DISARMED, OFF",
+          "why": "The wings must be clean before you reach the parking position.",
+          "how": "Only when you have left the runway.",
+          "controls": [
+            {
+              "id": "fctl.flaps",
+              "is": ["0"]
+            },
+            {
+              "id": "fctl.spoilers_arm",
+              "is": ["DISARMED"]
+            },
+            {
+              "id": "fctl.speedbrake",
+              "is": ["RET"]
+            },
+            {
+              "id": "brk.auto_lo",
+              "is": ["OFF"]
+            },
+            {
+              "id": "brk.auto_med",
+              "is": ["OFF"]
+            },
+            {
+              "id": "brk.auto_max",
+              "is": ["OFF"]
+            }
+          ]
+        },
+        {
+          "do": "Switch FD, LS and TERR off",
+          "to": "OFF",
+          "why": "You do not need the flight bars and the landing beam on the ground.",
+          "controls": [
+            {
+              "id": "efis.capt.fd",
+              "is": ["OFF"]
+            },
+            {
+              "id": "efis.fo.fd",
+              "is": ["OFF"]
+            },
+            {
+              "id": "efis.capt.ls",
+              "is": ["OFF"]
+            },
+            {
+              "id": "efis.fo.ls",
+              "is": ["OFF"]
+            },
+            {
+              "id": "efis.capt.terr",
+              "is": ["OFF"]
+            }
+          ]
+        },
+        {
+          "do": "Radar off, transponder and TCAS to standby",
+          "to": "OFF, STBY",
+          "why": "The radar beam must not hit the people on the ground.",
+          "controls": [
+            {
+              "id": "wxr.sys",
+              "is": ["OFF"]
+            },
+            {
+              "id": "wxr.pws",
+              "is": ["OFF"]
+            },
+            {
+              "id": "atc.mode",
+              "is": ["STBY"]
+            },
+            {
+              "id": "tcas.mode",
+              "is": ["STBY"]
+            }
+          ]
+        },
+        {
+          "do": "Switch the APU master on",
+          "to": "ON",
+          "why": "The APU must be ready before the engines stop.",
+          "how": "You may skip the APU if external power waits at the parking position.",
+          "controls": [
+            {
+              "id": "apu.master",
+              "is": ["ON"]
+            }
+          ]
+        },
+        {
+          "do": "Landing lights and strobes off, taxi light on",
+          "to": "OFF, TAXI",
+          "why": "The strong lights would blind the people on the ground.",
+          "controls": [
+            {
+              "id": "light.strobe",
+              "is": ["OFF", "AUTO"]
+            },
+            {
+              "id": "light.landing_l",
+              "is": ["OFF", "RETRACT"]
+            },
+            {
+              "id": "light.landing_r",
+              "is": ["OFF", "RETRACT"]
+            },
+            {
+              "id": "light.nose",
+              "is": ["TAXI"]
+            },
+            {
+              "id": "light.rwy_turn_off"
+            }
+          ]
+        },
+        {
+          "do": "Start the APU and open its air",
+          "to": "AVAIL, ON",
+          "why": "The cabin keeps its air when the engines stop.",
+          "how": "Press START, wait for the green word AVAIL, then switch APU BLEED on.",
+          "controls": [
+            {
+              "id": "apu.start"
+            },
+            {
+              "id": "air.apu_bleed",
+              "is": ["ON"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Parking",
+      "steps": [
+        {
+          "do": "Set the parking brake",
+          "to": "ON",
+          "why": "The aircraft must stand still before the engines stop.",
+          "controls": [
+            {
+              "id": "brk.park",
+              "is": ["ON"]
+            }
+          ]
+        },
+        {
+          "do": "Switch the nose light and the anti-ice off",
+          "to": "OFF",
+          "why": "The light would blind the people who wait for you.",
+          "controls": [
+            {
+              "id": "light.nose",
+              "is": ["OFF"]
+            },
+            {
+              "id": "ice.wing",
+              "is": ["OFF"]
+            },
+            {
+              "id": "ice.eng1",
+              "is": ["OFF"]
+            },
+            {
+              "id": "ice.eng2",
+              "is": ["OFF"]
+            }
+          ]
+        },
+        {
+          "do": "Switch both engines off, then the beacon",
+          "to": "OFF",
+          "why": "When the red light is off, everybody knows that they may come near.",
+          "how": "First make sure that the APU or external power is there. Let the engines cool at idle for 3 minutes.",
+          "controls": [
+            {
+              "id": "eng.master1",
+              "is": ["OFF"]
+            },
+            {
+              "id": "eng.master2",
+              "is": ["OFF"]
+            },
+            {
+              "id": "light.beacon",
+              "is": ["OFF"]
+            }
+          ]
+        },
+        {
+          "do": "Switch the signs off",
+          "to": "OFF",
+          "why": "The passengers may now stand up and leave.",
+          "controls": [
+            {
+              "id": "signs.seat_belts",
+              "is": ["OFF"]
+            },
+            {
+              "id": "signs.no_smoking",
+              "is": ["OFF"]
+            }
+          ]
+        },
+        {
+          "do": "Switch the fuel pumps and the brake fan off",
+          "to": "OFF",
+          "why": "The engines stand still, so nobody needs the fuel.",
+          "how": "Leave BRK FAN on as long as the brakes are hot.",
+          "controls": [
+            {
+              "id": "fuel.l_tk1",
+              "is": ["OFF"]
+            },
+            {
+              "id": "fuel.l_tk2",
+              "is": ["OFF"]
+            },
+            {
+              "id": "fuel.ctr_tk1",
+              "is": ["OFF"]
+            },
+            {
+              "id": "fuel.ctr_tk2",
+              "is": ["OFF"]
+            },
+            {
+              "id": "fuel.r_tk1",
+              "is": ["OFF"]
+            },
+            {
+              "id": "fuel.r_tk2",
+              "is": ["OFF"]
+            },
+            {
+              "id": "brk.fan",
+              "is": ["OFF"]
+            }
+          ]
+        },
+        {
+          "do": "Connect external power",
+          "to": "ON",
+          "why": "Then the APU can rest.",
+          "how": "Connect the ground power unit, wait for AVAIL and press EXT PWR. Stay on the APU if you like and tap Skip.",
+          "controls": [
+            {
+              "id": "elec.ext_pwr",
+              "is": ["ON"]
+            },
+            {
+              "id": "ground.gpu"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Securing the aircraft",
+      "steps": [
+        {
+          "do": "Check the parking brake, switch the oxygen off",
+          "to": "ON, OFF",
+          "why": "The aircraft now stands alone, maybe for the whole night.",
+          "controls": [
+            {
+              "id": "brk.park",
+              "is": ["ON"]
+            },
+            {
+              "id": "oxy.crew_supply",
+              "is": ["OFF"]
+            }
+          ]
+        },
+        {
+          "do": "Switch the three navigation units off",
+          "to": "OFF",
+          "why": "They are needed again only for the next flight.",
+          "controls": [
+            {
+              "id": "adirs.ir1",
+              "is": ["OFF"]
+            },
+            {
+              "id": "adirs.ir2",
+              "is": ["OFF"]
+            },
+            {
+              "id": "adirs.ir3",
+              "is": ["OFF"]
+            }
+          ]
+        },
+        {
+          "do": "Switch the APU off",
+          "to": "OFF",
+          "why": "First its air goes off, then the engine itself.",
+          "controls": [
+            {
+              "id": "air.apu_bleed",
+              "is": ["OFF"]
+            },
+            {
+              "id": "apu.master",
+              "is": ["OFF"]
+            }
+          ]
+        },
+        {
+          "do": "Switch the last lights and signs off",
+          "to": "OFF",
+          "why": "They would only empty the batteries.",
+          "controls": [
+            {
+              "id": "signs.emer_exit",
+              "is": ["OFF"]
+            },
+            {
+              "id": "light.nav_logo",
+              "is": ["OFF"]
+            },
+            {
+              "id": "light.strobe",
+              "is": ["OFF"]
+            },
+            {
+              "id": "light.wing",
+              "is": ["OFF"]
+            },
+            {
+              "id": "light.dome",
+              "is": ["OFF"]
+            }
+          ]
+        },
+        {
+          "do": "Switch external power off",
+          "to": "OFF",
+          "why": "The batteries carry the aircraft for the last moment.",
+          "controls": [
+            {
+              "id": "elec.ext_pwr",
+              "is": ["OFF"]
+            },
+            {
+              "id": "ground.gpu"
+            }
+          ]
+        },
+        {
+          "do": "Switch both batteries off",
+          "to": "OFF",
+          "why": "The cockpit goes dark, and your flight is over.",
+          "how": "Wait about 2 minutes after the word AVAIL of the APU has gone out.",
+          "controls": [
+            {
+              "id": "elec.bat1",
+              "is": ["OFF"]
+            },
+            {
+              "id": "elec.bat2",
+              "is": ["OFF"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

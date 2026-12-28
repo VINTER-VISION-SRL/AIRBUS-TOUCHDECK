@@ -144,7 +144,8 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
     const ms = steps * actions.reduce((sum, action) => sum + ('wait' in action ? action.wait : 0), STEP_MS)
 
     // Plain keys share a lane with their panel, so that what is typed arrives in that order, also when a key comes twice.
-    const line = control.def.ops.join() === 'press' && ms === STEP_MS ? control.def.panel : id
+    const key = control.def.section === 'mcdu' || ms === STEP_MS
+    const line = control.def.ops.join() === 'press' && key ? control.def.panel : id
     const queue = this.#lanes.get(line)
     const last = queue?.at(-1)
     if (last?.op === op && (op === 'set' || op === 'release')) {
@@ -155,7 +156,9 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
 
     const waiting = queue?.reduce((sum, job) => sum + job.ms, ms) ?? ms
     // A single step may start at once, however long it takes. A release always gets through: no button may stay down.
-    if (waiting > MAX_WAITING_MS && (queue || steps > 1) && op !== 'release')
+    // A whole typed line takes longer where the aircraft wants each key held a moment.
+    const most = control.def.section === 'mcdu' ? 2 * MAX_WAITING_MS : MAX_WAITING_MS
+    if (waiting > most && (queue || steps > 1) && op !== 'release')
       throw new CommandError('NOT_READY', `Too many commands for ${control.def.label} at once, try again in a moment`)
 
     if (turns && last?.op === op) {
@@ -334,10 +337,21 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
     if (this.#lanes.get(line) === lane) this.#lanes.delete(line)
   }
 
+  /** A counted write is made from the value that was read last. */
+  #write(action: Exclude<SimAction, { wait: number }>): void {
+    let write = action
+    if (action.add !== undefined) {
+      const value = (this.#raw.get(action.ref) ?? 0) + action.add
+      this.#raw.set(action.ref, value) // the next count must not wait for the report of this one
+      write = { ref: action.ref, value }
+    }
+    this.#bridge.execute(write as Parameters<Bridge['execute']>[0])
+  }
+
   /** What the link refuses comes in plain words and is the answer for the pilot. Any other error is only for the log. */
   #execute(action: Exclude<SimAction, { wait: number }>): void {
     try {
-      this.#bridge.execute(action)
+      this.#write(action)
     } catch (error) {
       throw error instanceof BridgeError ? new CommandError('SIMULATOR_ERROR', error.message) : error
     }
@@ -347,7 +361,7 @@ export class Session extends EventEmitter<{ message: [ServerMessage] }> {
   #letGo() {
     for (const [{ def }, actions] of this.#held)
       try {
-        for (const action of actions) if ('ref' in action) this.#bridge.execute(action)
+        for (const action of actions) if ('ref' in action) this.#write(action)
       } catch (error) {
         log.write('warn', 'control', `${def.id} was not released: ${(error as Error).message}`)
       }

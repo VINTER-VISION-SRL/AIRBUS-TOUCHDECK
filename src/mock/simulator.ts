@@ -8,6 +8,7 @@
  */
 import type { Aircraft } from '../core/aircraft.ts'
 import { MockAircraft } from './aircraft.ts'
+import { fenixKey, startFenixService } from './fenix.ts'
 import { MockMcdu } from './mcdu.ts'
 import { SimConnectServer, type SimWrite } from './simconnect-server.ts'
 
@@ -18,6 +19,8 @@ export interface MockSimulator {
   load(key: string | null): void
   /** The text on the screen of each MCDU. */
   screens(): Record<string, string>
+  /** Where the simulated Fenix hands out these screens. */
+  mcduService: string
   /** The raw number of a variable such as "L:INI_BAT1". One that nothing has set reads 0. */
   get(ref: string): number
   /** Changes this variable and nothing else. */
@@ -41,10 +44,15 @@ export async function startMockSimulator(
   const server = new SimConnectServer('TouchDeck Mock Simulator')
   let loaded: MockAircraft | undefined
   let units: Record<string, MockMcdu> = {}
+  const service = await startFenixService(() => Object.values(units).map(({ text }) => text))
   server.on('write', (write, numbers, before) => {
     loaded?.write(write, numbers, before)
-    const [, unit = '', key = ''] = /^L:INI_(MCDU[12])_(\w+)/.exec(write.ref) ?? []
-    if (write.value) units[unit.toLowerCase()]?.press(key)
+    const [unit = '', key = ''] = fenixKey(write.ref) ?? /^L:INI_(MCDU[12])_(\w+)/.exec(write.ref)?.slice(1) ?? []
+    const mcdu = units[unit.toLowerCase()]
+    if (write.value && mcdu) {
+      mcdu.press(key)
+      service.changed()
+    }
     onWrite?.(write, numbers)
   })
   return {
@@ -59,8 +67,10 @@ export async function startMockSimulator(
       server.setAircraft(variant ? { ...variant.example, inputEvents } : null)
       loaded?.reset()
       units = { mcdu1: new MockMcdu(), mcdu2: new MockMcdu() }
+      service.changed()
       if (loaded) server.set('A:SIM ON GROUND,Bool', 1)
     },
+    mcduService: service.address,
     screens: () => Object.fromEntries(Object.entries(units).map(([unit, { text }]) => [unit, text])),
     get: (ref) => server.get(ref),
     set: (ref, value) => server.set(ref, value),
@@ -71,6 +81,7 @@ export async function startMockSimulator(
     dropClients: () => server.dropClients(),
     async stop() {
       loaded?.stop()
+      service.close()
       await server.close()
     },
   }

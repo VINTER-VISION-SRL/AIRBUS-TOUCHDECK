@@ -9,6 +9,7 @@ import { loadAircraft } from '../core/aircraft.ts'
 import { formatEntry, log, printable } from '../core/log.ts'
 import { Session } from '../core/session.ts'
 import { startMockSimulator } from '../mock/simulator.ts'
+import { createMcduTexts } from './fenix-mcdu.ts'
 import { createGateway, type Gateway } from './gateway.ts'
 import { createMcduWindows, stateOf } from './mcdu.ts'
 import { createCamera } from './mcdu-camera.ts'
@@ -79,7 +80,24 @@ export async function run(argv: string[]): Promise<void> {
   // Windows gives only pictures of the windows on the same PC.
   const here = process.platform === 'win32' && !mock && !options.simHost
   const screens = here ? createMcduWindows(log, { press, state, views: createCamera(connect) }) : undefined
-  const gateway = createGateway({ ...about, session, aircraft, log, uiDir: join(root, 'dist/ui'), mock, screens })
+  // The simulated Fenix has a service of its own: the mock must never show the screens of a real one.
+  const service = mock ? mock.mcduService : `ws://${options.simHost || 'localhost'}:8083/graphql/`
+  const texts = createMcduTexts((text) => log.write('info', 'mcdu', text), service)
+  cleanup.defer(() => texts.close())
+  session.on('message', (message) => {
+    if (message.type !== 'aircraft') return
+    texts.follow(aircraft.some(({ key, mcduText }) => key === message.aircraft?.key && mcduText === 'fenix'))
+  })
+  const gateway = createGateway({
+    ...about,
+    session,
+    aircraft,
+    log,
+    uiDir: join(root, 'dist/ui'),
+    mock,
+    screens,
+    texts,
+  })
   const port = await listen(gateway, options.port)
   cleanup.defer(() => session.stop())
   cleanup.defer(() => gateway.close())

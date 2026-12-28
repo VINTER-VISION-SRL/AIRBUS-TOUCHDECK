@@ -24,6 +24,8 @@ interface Step {
   ref: string
   key: string
   numbers: (number | null)[]
+  /** The write counts the variable up or down by this. */
+  add?: number
 }
 
 interface Operation {
@@ -63,6 +65,7 @@ function operationsOf(control: Control): Operation[] {
       // '' is no position, so a toggle never finds itself there already.
       return control.plan(op, value, '').flatMap((action) => {
         if ('wait' in action) return []
+        if (action.add !== undefined) return [{ ref: action.ref, key: keyOf(action.ref), numbers: [], add: action.add }]
         return [{ ref: action.ref, key: keyOf(action.ref), numbers: action.args ?? [action.value ?? 0] }]
       })
     } catch {
@@ -131,7 +134,8 @@ export class MockAircraft {
       this.refs.add(ref)
       if (!key.startsWith('K:')) this.#momentary.add(key)
     }
-    for (const { key, numbers } of steps) if (numbers.some((n) => !n)) this.#momentary.delete(key)
+    // A counter keeps its number.
+    for (const { key, numbers, add } of steps) if (add || numbers.some((n) => !n)) this.#momentary.delete(key)
     for (const control of controls.values()) {
       for (const ref of control.refs) {
         const key = keyOf(ref)
@@ -174,7 +178,9 @@ export class MockAircraft {
       )
     }
     const past = this.#after(before === undefined ? [] : [[ref, before]])
-    const finished = this.#operations.filter((operation) => this.#advance(operation, key, numbers, past))
+    const finished = this.#operations.filter((operation) =>
+      this.#advance(operation, key, numbers, past, (value ?? 0) - (before ?? 0)),
+    )
     // The end of a long sequence can look like a short one, so the longest counts.
     finished.sort((a, b) => a.steps.length - b.steps.length)
     const moved = new Map(finished.map((operation) => [operation.control, operation]))
@@ -204,12 +210,14 @@ export class MockAircraft {
   }
 
   /** Follows an operation through its writes. True when this was the last one. */
-  #advance(operation: Operation, key: string, sent: number[], past: Get): boolean {
+  #advance(operation: Operation, key: string, sent: number[], past: Get, counted: number): boolean {
     const { control, steps } = operation
     if (!steps.some((step) => step.key === key)) return false
     const fits = (step: Step | undefined) =>
       step?.key === key &&
-      [0, 1, 2, 3, 4].every((i) => step.numbers[i] === null || same(step.numbers[i] ?? 0, sent[i] ?? 0))
+      (step.add
+        ? same(step.add, counted)
+        : [0, 1, 2, 3, 4].every((i) => step.numbers[i] === null || same(step.numbers[i] ?? 0, sent[i] ?? 0)))
     if (!fits(steps[operation.done])) operation.done = 0 // Someone broke the sequence off.
     const step = steps[operation.done]
     if (!step || !fits(step)) return false

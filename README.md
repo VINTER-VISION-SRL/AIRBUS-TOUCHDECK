@@ -11,6 +11,10 @@ _The FCU page, 1180 × 820 pixels, with TouchDeck's own simulated aircraft._
 Touch a switch on the tablet and it moves in the cockpit. Move it in the cockpit and the tablet follows. The tablet
 shows only what the simulator reports, never what it hopes has happened.
 
+New to airliners? The section GUIDE [leads you through a whole flight](docs/USER_GUIDE.md#fly-with-the-guide), one step
+at a time, in the order of the A320neo checklist by [Cédric Barthez](https://www.youtube.com/@cedBarthez). For the
+simulator only.
+
 ## Where the project stands
 
 **Nobody has used TouchDeck with the real simulator or with a real tablet yet.** The names of the switches come from
@@ -29,6 +33,8 @@ The automated tests and the Windows package have run on GitHub's Windows machine
 The app also contains the iniBuilds [A340-300](docs/A340.md), [A350-900 and A350-1000](docs/A350.md). They are
 unfinished, untested and parked: only the A320neo is being finished now. iniBuilds released version 2 of the A350 with
 a rebuilt cockpit on 18 December 2026, and our names have not been checked against it.
+
+The app also has names for the [Fenix A320](docs/A320.md), not confirmed in the real simulator.
 
 ## What you need
 

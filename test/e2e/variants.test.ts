@@ -38,7 +38,14 @@ const turnUp: Kind['touch'] = (tablet, el) => tablet.turnUp(el)
 const toName: Kind['touch'] = async (tablet, el, control, now) => {
   const name = another(control, now)
   if (!(await tablet.isDrawn(el))) return tablet.tap(el.getByRole('radio', { name, exact: true }))
-  const { states = [] } = control.def
+  const { id, label, states = [] } = control.def
+  // A selector that is drawn as a row of keys has a key for each position.
+  if (!(await el.locator('.hit').count()))
+    return tablet.tap(
+      placesOf(tablet, id)
+        .and(tablet.page.locator(`[aria-label="${label}, ${name}"]`))
+        .first(),
+    )
   const side = states.indexOf(name) > states.indexOf(String(now)) ? 0.9 : 0.1
   return tablet.tap(el.locator('.hit'), side, side)
 }
@@ -200,7 +207,13 @@ for (const one of aircraft) {
       const key = controls.find(
         ({ def: { panel, ops } }) => panels.includes(panel) && isDeepStrictEqual(ops, ['press']),
       )
-      const held = controls.find(({ def }) => def.ops.includes('release') && !def.guard)
+      // A key that counts writes a new number each time, so the integration tests look after those.
+      const held = controls.find(
+        (control) =>
+          control.def.ops.includes('release') &&
+          !control.def.guard &&
+          writesOf(control, 'press').every((action) => !('add' in action)),
+      )
       assert.ok(key && held)
       simulator.writes.length = 0
       await tablet.tap(await tablet.find(key))

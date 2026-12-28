@@ -1,0 +1,20 @@
+{
+  "family": "A320",
+  "base": "a320",
+  "mcduText": "fenix",
+  "variants": [
+    {
+      "key": "fenix-a320",
+      "name": "Fenix A320",
+      "match": [
+        {
+          "path": "(?:^|/)(?:fnx_32x/presets/fnx|simobjects/airplanes)/fnx_320_(?:cfm|iae)(?:_sl)?(?:/|$)"
+        }
+      ],
+      "example": {
+        "title": "FenixA320 CFM SL",
+        "path": "SimObjects\\Airplanes\\FNX_32X\\presets\\fnx\\FNX_320_CFM_SL\\config\\aircraft.cfg"
+      }
+    }
+  ]
+}

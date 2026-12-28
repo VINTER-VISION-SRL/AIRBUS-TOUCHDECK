@@ -1095,6 +1095,30 @@ legend small {
   font-size: min(100cqh / 14, 100cqw / 24 / 0.65);
   line-height: calc(100cqh / 14);
 }
+.glass pre div {
+  display: grid;
+  grid-template-columns: repeat(24, 0.65em);
+  height: calc(100cqh / 14);
+  justify-items: center;
+}
+.glass .small {
+  font-size: 0.78em;
+}
+.glass .white {
+  color: var(--white);
+}
+.glass .cyan {
+  color: var(--blue);
+}
+.glass .green {
+  color: var(--green);
+}
+.glass .magenta {
+  color: #f78bf0;
+}
+.glass .yellow {
+  color: #fff04a;
+}
 .pick,
 .windows {
   position: absolute;
@@ -1461,6 +1485,221 @@ legend small {
   width: 19rem;
 }
 
+/* Guide start. One step of a flight at a time, with the real controls of the step. */
+
+.guide {
+  font-size: 1.125rem;
+}
+.flight {
+  flex: 1 1 100%;
+  display: grid;
+  grid-template:
+    "head head" auto
+    "steps now" auto
+    "after now" 1fr
+    "foot foot" auto
+    / minmax(0, 5fr) minmax(0, 6fr);
+  align-items: start;
+  gap: 0.75rem 1rem;
+}
+.flight > header {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.push {
+  padding: 0.4rem 1rem;
+  border: 2px solid var(--edge);
+  border-radius: 0.3rem;
+  background: var(--cap);
+  color: var(--white);
+  font-weight: 700;
+}
+.push:active {
+  border-color: var(--white);
+}
+.push:disabled {
+  opacity: 0.45;
+}
+/* What the user does next. */
+.push[data-ready] {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--cap);
+}
+.flight select {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.count {
+  margin: 0 0 0 auto;
+  font-weight: 700;
+  text-align: right;
+}
+.now {
+  grid-area: now;
+}
+.after {
+  grid-area: after;
+  display: grid;
+  gap: 0.5rem;
+}
+.left {
+  font-size: 0.9rem;
+}
+.card {
+  display: grid;
+  justify-items: start;
+  gap: 0.7rem;
+  padding: 0.8rem 1rem 1rem;
+  border: 2px solid var(--line);
+  border-radius: 0.3rem;
+}
+.card > * {
+  max-width: 100%;
+  margin: 0;
+}
+.card h2 {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+/* The position as the cockpit writes it. */
+.to {
+  padding: 0.1em 0.5em;
+  border-radius: 0.2em;
+  background: var(--cap);
+  color: var(--blue);
+}
+.card > .to {
+  font-size: 1.5rem;
+}
+.how {
+  padding-left: 0.7rem;
+  border-left: 0.25rem solid var(--line);
+}
+.card > .controls {
+  justify-self: stretch;
+  gap: 1rem;
+  text-align: center;
+}
+.need {
+  display: block;
+  width: fit-content;
+  margin: 0.4rem auto 0;
+  padding: 0 0.5em;
+  border-radius: 0.2em;
+  background: var(--cap);
+  font-size: 1rem;
+}
+.need[data-right] {
+  color: var(--green);
+}
+.said {
+  font-weight: 700;
+}
+.act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.next {
+  display: grid;
+}
+.steps {
+  grid-area: steps;
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  display: grid;
+  grid-template-columns: 1.7rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.35rem 0.6rem;
+  border: 2px solid transparent;
+  border-radius: 0.3rem;
+  line-height: 1.25;
+  text-align: left;
+}
+.step[aria-current] {
+  border-color: var(--legend);
+  background: var(--well);
+}
+.who {
+  display: block;
+  font-size: 1rem;
+  font-style: italic;
+}
+.step .to {
+  max-width: 9em;
+  font-size: 1rem;
+  text-align: center;
+}
+/* Full: the aircraft reports it. Only a ring: the user says it. Broken: left out. */
+.tick {
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  font-weight: 700;
+  line-height: 1;
+}
+[data-mark="auto"] > .tick {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--cap);
+}
+[data-mark="hand"] > .tick {
+  border-color: var(--green);
+}
+[data-mark="skip"] > .tick {
+  border-style: dashed;
+}
+.flight > footer {
+  grid-area: foot;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 1rem;
+}
+.credit {
+  margin: 0;
+}
+.credit + .push {
+  flex: none;
+}
+@media (orientation: portrait) {
+  .flight {
+    grid-template: "head" auto "now" auto "after" auto "steps" auto "foot" auto / minmax(0, 1fr);
+  }
+}
+
+/* "Show me where" marks a control on its own page. */
+[data-where] {
+  outline: 0.3rem solid var(--blue);
+  outline-offset: 0.15rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-where] {
+    animation: where 0.5s ease-in-out infinite alternate;
+  }
+}
+@keyframes where {
+  to {
+    outline-color: var(--white);
+    outline-offset: 0.4rem;
+  }
+}
+
+/* Guide end */
 /* States. They come last, because each of them wins over the look of the thing itself. */
 
 :root [hidden] {
@@ -1850,6 +2089,21 @@ legend small {
     grid-area: aircraft;
     max-width: 100%;
   }
+  .guide {
+    font-size: 1rem;
+  }
+  .flight > header {
+    flex-wrap: wrap;
+  }
+  .flight select {
+    flex: 1;
+  }
+  .count {
+    flex-basis: 100%;
+  }
+  .flight > footer {
+    flex-wrap: wrap;
+  }
   .toasts button {
     height: 2.75rem;
     overflow: hidden;
@@ -1887,26 +2141,48 @@ legend small {
 
 @media (max-width: 40rem) {
   .app {
-    grid-template:
-      "mock mock" auto
-      "aircraft night" 2.75rem
-      "pager pager" minmax(0, 1fr)
-      "tabs tabs" 2.75rem
-      "rail rail" auto
-      / minmax(0, 1fr) auto;
+    /* The lowest row has room for eight sections. The guide stands beside the name of the aircraft. */
+    grid-template: auto 2.75rem minmax(0, 1fr) 2.75rem auto / repeat(24, minmax(0, 1fr));
+  }
+  .mock {
+    grid-area: 1 / 1 / auto / -1;
   }
   .aircraft {
+    grid-area: 2 / 1 / auto / span 13;
     justify-self: start;
     max-width: 100%;
   }
+  .toasts {
+    grid-area: 2 / 1 / auto / span 17;
+  }
+  .night {
+    grid-area: 2 / 18 / auto / -1;
+    justify-self: end;
+  }
+  .bar > button {
+    padding: 0 0.5rem;
+  }
+  .pager,
+  .overlay,
+  .details {
+    grid-area: 3 / 1 / auto / -1;
+  }
+  .tabs {
+    grid-area: 4 / 1 / auto / -1;
+  }
   .rail {
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
+    display: contents;
   }
   .rail button {
+    grid-area: 5 / auto / auto / span 3;
+    touch-action: pan-x pan-y;
     min-height: 3rem;
     border-left: 0;
     border-top: 0.25rem solid transparent;
+  }
+  .rail button:last-child {
+    grid-area: 2 / 14 / auto / span 4;
+    min-height: 0;
   }
   /* One column. `pages.ts` sets the rest of `flex` on each panel. */
   .page:not(.real, :has(.mcdu)) > .panel {
@@ -1934,6 +2210,9 @@ legend small {
   }
   .rail button {
     border-left-width: 0.2rem;
+  }
+  .rail button:last-child {
+    grid-column: 1 / -1;
   }
   .page.real {
     grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto;

@@ -1,8 +1,10 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Board, idsOf } from '../shared/board.ts'
+import type { Guide } from '../shared/guide.ts'
 import { type AircraftView, type Detected, type Keyboard, MAX_ID, type Page, SECTIONS } from '../shared/protocol.ts'
 import { checkBoard } from './board.ts'
+import { checkGuide } from './guide.ts'
 import {
   type Control,
   checkFields,
@@ -22,6 +24,8 @@ type MatchRule = Partial<Record<keyof Detected, string>>
 
 interface FamilyFile {
   family: string
+  /** Where the text of the MCDU screens comes from, when the aircraft does not draw it for TouchDeck itself. */
+  mcduText?: 'fenix'
   variants: { key: string; name: string; match: MatchRule[]; example: Detected }[]
   /** `board` is the name of a file in the folder `boards`. */
   pages: (Omit<Page, 'board'> & { board?: string })[]
@@ -39,8 +43,11 @@ export interface Aircraft {
   key: string
   name: string
   family: string
+  mcduText?: 'fenix'
   pages: Page[]
   keyboards: Keyboard[]
+  /** Missing when the folder has none. */
+  guide?: Guide
   /** What the simulator reports for this aircraft. The mock simulator presents itself with it. */
   example: Detected
   controls: Map<string, Control>
@@ -62,8 +69,8 @@ export function loadAircraft(dir: string): { aircraft: Aircraft[]; problems: str
   for (const folder of readdirSync(dir, { withFileTypes: true })) {
     if (!folder.isDirectory()) continue
     let file = ''
-    const read = (name: string) => {
-      file = `${folder.name}/${name}`
+    const read = (name: string, of = folder.name) => {
+      file = `${of}/${name}`
       return parseJson(readFileSync(join(dir, file), 'utf8'))
     }
     try {
@@ -72,11 +79,32 @@ export function loadAircraft(dir: string): { aircraft: Aircraft[]; problems: str
       checkFields(controls, { controls: 1, mcdu: 1 })
       const leaveOut = (mistake: string, file = 'controls.json') =>
         problems.add(`${folder.name}/${file}: ${mistake}. TouchDeck leaves this out.`)
-      const family = buildFamily(read('aircraft.json'), controls, leaveOut, read)
+      // With "base", an aircraft has the pages and boards of another folder and only its own controls.
+      const { base, ...own } = read('aircraft.json')
+      if (base !== undefined && (own.pages || !/^[\w-]+$/.test(base)))
+        throw new Error('"base" takes the place of "pages"')
+      const pages = base ? read('aircraft.json', base).pages : own.pages
+      const family = buildFamily({ ...own, pages }, controls, leaveOut, (name) => read(name, base))
       const keys = [...aircraft, ...family].map((a) => a.key)
       const twice = keys.find((key, i) => keys.indexOf(key) < i)
       if (twice) throw new Error(`the key "${twice}" is used twice`)
       aircraft.push(...family)
+      const source = [folder.name, base].find((name) => name && existsSync(join(dir, name, 'guide.json')))
+      if (!source) continue
+      try {
+        const raw = read('guide.json', source)
+        for (const one of family) {
+          const { guide, mistakes, unread } = checkGuide(raw, one.pages, (id) => one.controls.get(id)?.def)
+          one.guide = guide
+          // A guide that was written for another aircraft may wait for what this one does not report.
+          for (const mistake of [...mistakes, ...(source === folder.name ? unread : [])])
+            leaveOut(mistake, 'guide.json')
+        }
+      } catch (error) {
+        // Without its guide the aircraft can still be flown.
+        const why = error instanceof TypeError ? 'this is not a guide' : reason(error)
+        leaveOut(why.replace(/\s+/g, ' '), 'guide.json')
+      }
     } catch (error) {
       // The text of a file error names the folders of this computer. The text of a JSON error can have several lines.
       const why = 'code' in (error as Error) ? 'the file is missing or cannot be read' : reason(error)
@@ -100,8 +128,9 @@ export function buildFamily(
     throw new Error(`there is no file "${name}"`)
   },
 ): Aircraft[] {
-  checkFields(file, { family: 1, variants: 1, pages: 1 })
+  checkFields(file, { family: 1, variants: 1, pages: 1, mcduText: 1 })
   if (typeof file.family !== 'string' || !file.family) throw new Error('"family" must be a text, for example "A330"')
+  if (file.mcduText !== undefined && file.mcduText !== 'fenix') throw new Error('"mcduText" must be "fenix"')
   for (const page of file.pages) {
     checkFields(page, { section: 1, title: 1, panels: 1, board: 1 })
     if (!SECTIONS.includes(page.section)) throw new Error(`unknown section "${page.section}"`)
@@ -189,6 +218,7 @@ export function buildFamily(
       key,
       name,
       family: file.family,
+      ...(file.mcduText && { mcduText: file.mcduText }),
       pages,
       keyboards,
       example,
@@ -213,5 +243,6 @@ export const describeAircraft = (a: Aircraft, manual: boolean): AircraftView => 
   manual,
   pages: a.pages,
   ...(a.keyboards.length && { keyboards: a.keyboards }),
+  ...(a.guide && { guide: a.guide }),
   controls: [...a.controls.values()].map((c) => c.def),
 })
