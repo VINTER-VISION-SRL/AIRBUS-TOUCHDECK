@@ -51,13 +51,17 @@ export async function startSimulator(
   return { ...simulator, writes }
 }
 
-export async function startServer(t: TestContext, simulator: { port: number }, { port = 0, known = aircraft } = {}) {
+export async function startServer(
+  t: TestContext,
+  simulator: { port: number },
+  { port = 0, known = aircraft, mock }: { port?: number; known?: typeof aircraft; mock?: MockSimulator } = {},
+) {
   const session = new Session(
     new SimConnectBridge({ host: '127.0.0.1', port: simulator.port, timing: { retry: 100 } }),
     known,
   )
   const uiDir = join(ROOT, 'dist/ui')
-  const gateway = createGateway({ mode: 'mock', version: pkg.version, session, aircraft: known, log, uiDir })
+  const gateway = createGateway({ mode: 'mock', version: pkg.version, session, aircraft: known, log, uiDir, mock })
   port = await gateway.listen(port)
   let stopped: Promise<void> | undefined
   const stop = () => {

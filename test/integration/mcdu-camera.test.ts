@@ -55,6 +55,6 @@ test('outside the cockpit the camera stays where it is', async () => {
   const { done, views } = simulator(3, 3)
   await assert.rejects(async () => {
     for await (const _ of views('mcdu1')) assert.fail('It has moved.')
-  }, /Go into the cockpit/)
+  }, /does not show the cockpit/)
   assert.deepEqual(done, ['end'])
 })

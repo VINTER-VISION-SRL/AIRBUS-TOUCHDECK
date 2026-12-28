@@ -10,6 +10,11 @@ const SILENT = 'The PC does not answer. Trying again …'
 const BUSY_MS = 5_000
 /** So often the page asks which window a unit has, because another tablet can change it. */
 const LIST_MS = 5_000
+/** Somebody who only passes by on the way to another page does not want this screen. */
+const STAY_MS = 600
+
+/** The units whose screens this page has asked for. By itself it asks only once, whatever comes of it. */
+const tried = new Set<string>()
 
 /** Where a picture is lit, and whether that is the whole display: something large that is lit up to its corners. */
 function litPart({ data, width, height }: ImageData): (Part & { whole: boolean }) | undefined {
@@ -34,16 +39,6 @@ function litPart({ data, width, height }: ImageData): (Part & { whole: boolean }
   return { ...part, whole: part.width > width / 2 && part.height > height / 2 && corners.every(Boolean) }
 }
 
-/** 14 lines with 24 characters, like a real MCDU. */
-const mockScreen = (title: string) => {
-  const middle = (text: string) => text.padStart((24 + text.length) >> 1)
-  return [
-    middle(`${title}   MOCK`),
-    ...[1, 2, 3, 4, 5, 6].flatMap((line) => ['', `<LINE ${line}          LINE ${line}>`]),
-    middle('NOT A REAL SCREEN'),
-  ].join('\n')
-}
-
 const get = (path: string, etag = '') =>
   fetch(path, {
     cache: 'no-store',
@@ -57,8 +52,8 @@ const send = (request: OpenScreen) =>
 /** Shows the cockpit as it is on the PC. The answer is the place where the user taps the screen, if they do. */
 const askPlace = (unit: string, title: string, cockpit: number) =>
   new Promise<{ x: number; y: number } | undefined>((done) => {
-    const side = unit.endsWith('1') ? ' It is the left one.' : unit.endsWith('2') ? ' It is the right one.' : ''
-    const words = h('p', {}, `Tap the screen of ${title} in this picture.${side}`)
+    const side = unit.endsWith('1') ? ', the left one' : unit.endsWith('2') ? ', the right one' : ''
+    const words = h('p', {}, `Tap the screen of ${title}${side}.`)
     const picture = h('img', { src: `/api/mcdu/cockpit?${cockpit}`, alt: 'The cockpit on the PC' })
     const cancel = h('footer', {}, h('button', { class: 'cancel' }, 'Cancel'))
     const form = h('form', { method: 'dialog' }, words, h('div', { class: 'room' }, picture), cancel)
@@ -70,7 +65,7 @@ const askPlace = (unit: string, title: string, cockpit: number) =>
       dialog.close()
     })
     picture.addEventListener('error', () => {
-      words.textContent = 'The PC does not have this picture any more. Cancel, then try again.'
+      words.textContent = 'The PC does not have this picture any more.'
     })
     // What is typed here is not meant for an MCDU.
     dialog.addEventListener('keydown', (event) => event.stopPropagation())
@@ -87,14 +82,19 @@ const askPlace = (unit: string, title: string, cockpit: number) =>
 export function mcduScreen(unit: string, title: string): { el: HTMLElement; wake: () => void } {
   const canvas = h('canvas', { role: 'img', 'aria-label': `Screen of ${title}` })
   const pen = canvas.getContext('2d', { willReadFrequently: true })
-  const mock = h('pre', {}, mockScreen(title))
+  const mock = h('pre')
   const words = h('p', { role: 'status' })
   const open = h(
     'button',
     { type: 'button', class: 'open', 'aria-label': `Show the screen of ${title}` },
     'Show the screen',
   )
-  const tap = h('button', { type: 'button' }, 'Tap it in the cockpit')
+  const view = h('img', { alt: '' })
+  const tap = h(
+    'button',
+    { type: 'button', class: 'view', 'aria-label': `Tap the screen of ${title} in the cockpit` },
+    view,
+  )
   const other = h('button', { type: 'button' }, 'Choose a window')
   const start = h('div', { class: 'start' }, words, open, tap, other)
   const pick = h('button', { type: 'button', class: 'pick', 'aria-label': `Choose the window of ${title}` })
@@ -111,10 +111,12 @@ export function mcduScreen(unit: string, title: string): { el: HTMLElement; wake
   const parts = new Map<string, Part>()
   /** What the PC shall do. It goes out with the next question. */
   let wish: OpenScreen | undefined
-  /** This tablet has asked for the screen. Then it goes on by itself when the PC needs the help of the user. */
+  /** The user has asked for the screen here. Then the cockpit opens by itself when the PC needs help. */
   let asked = false
   /** The number of the picture of the cockpit in which the user can tap the screen. */
   let cockpit: number | undefined
+  /** Since when the user looks at this screen. */
+  let since = 0
 
   const show = (what: HTMLElement) => {
     if (el.firstChild !== what) el.firstChild?.replaceWith(what)
@@ -144,6 +146,7 @@ export function mcduScreen(unit: string, title: string): { el: HTMLElement; wake
   }
   const want = (request: OpenScreen) => {
     wish = request
+    tried.add(unit)
     asked = request.window === undefined
     endPause()
   }
@@ -181,31 +184,44 @@ export function mcduScreen(unit: string, title: string): { el: HTMLElement; wake
   }
 
   /** Shows how far the PC is. Like `ask`, it returns how long to wait before the next question. */
-  const take = ({ windows: all = [], units, job, problem, mock: isMock }: Screens) => {
+  const take = ({ windows: all = [], units, jobs, ready, cold, problem, mock: isMock }: Screens) => {
     windows = all
     own = units?.[unit] ?? ''
     if (isMock) {
+      mock.textContent = isMock[unit] ?? ''
       show(mock)
-      return 60_000
+      return 200
     }
+    const job = jobs?.[unit]
     const goOn = asked
     if (!job?.running) asked = false
     if (own) return 0
-    if (problem) say(problem)
-    else if (job?.running) {
-      say(job.unit === unit ? job.text : 'The PC is busy with another screen.')
-      return 500
-    } else {
-      const failed = job?.unit === unit ? job : undefined
-      cockpit = failed?.cockpit
-      say(
-        failed?.text || `The PC brings the real screen here. ${title} must be switched on.`,
-        open,
-        ...(cockpit ? [tap] : []),
-        ...(windows.length ? [other] : []),
-      )
-      if (goOn) tapCockpit()
+    if (problem) {
+      say(problem)
+      return 1_000
     }
+    if (job?.running) {
+      say(job.text)
+      return 500
+    }
+    if (ready && !cold && !tried.has(unit)) {
+      if (performance.now() - since < STAY_MS) return STAY_MS
+      tried.add(unit)
+      wish = { unit }
+      return 1
+    }
+    if (cockpit !== job?.cockpit) {
+      cockpit = job?.cockpit
+      if (cockpit) view.src = `/api/mcdu/cockpit?${cockpit}`
+    }
+    const none = ready ? `The screen of ${title} is not open on the PC.` : 'The simulator is not ready.'
+    say(
+      cold ? `${title} has no power.` : (job?.text ?? none),
+      open,
+      ...(cockpit ? [tap] : []),
+      ...(windows.length ? [other] : []),
+    )
+    if (goOn && cockpit) tapCockpit()
     return 1_000
   }
   const draw = (id: string, picture: ImageBitmap) => {
@@ -216,7 +232,7 @@ export function mcduScreen(unit: string, title: string): { el: HTMLElement; wake
     const key = `${id} ${width} ${height}`
     if (lit?.whole) parts.set(key, lit)
     const known = parts.get(key)
-    if (!lit && !known) return say(`The screen is dark. Is ${title} on, and bright enough?`, other)
+    if (!lit && !known) return say(`The screen of ${title} is dark.`, other)
     // A display that was lit before is shown dark: the real one does that, too, for a moment before a new page.
     const part = known ?? { x: 0, y: 0, width, height }
     Object.assign(canvas, { width: part.width, height: part.height })
@@ -264,7 +280,9 @@ export function mcduScreen(unit: string, title: string): { el: HTMLElement; wake
     running = false
   }
   new IntersectionObserver((entries) => {
-    seen = entries.at(-1)?.isIntersecting ?? false
+    const now = entries.at(-1)?.isIntersecting ?? false
+    if (now && !seen) since = performance.now()
+    seen = now
     if (seen) run()
   }).observe(el)
 

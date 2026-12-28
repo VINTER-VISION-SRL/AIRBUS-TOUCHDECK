@@ -240,31 +240,43 @@ const wishes = async (tablet: Tablet) => {
   return wanted
 }
 
-test('one tap brings the screen, and meanwhile each unit says what the PC does', async () => {
+test('the page asks for each screen by itself, but only once', async () => {
   const tablet = await open({ windows: [] }, { 7: display(30) }, mcdus(true))
   const wanted = await wishes(tablet)
   const button = (unit: number) => glass(tablet, unit).getByRole('button', { name: 'Show the screen' })
-  await button(2).waitFor()
-  await glass(tablet).getByText('The PC brings the real screen here.').waitFor()
-  assert.equal(await glass(tablet).getByRole('button').count(), 1, 'there is nothing else to do')
-  assert.equal(await shown(tablet), null)
+  await glass(tablet).getByText('The simulator is not ready.', { exact: true }).waitFor()
+  assert.deepEqual([await glass(tablet).getByRole('button').count(), wanted], [1, []])
+
+  // Another tablet has asked for the first one already.
   const text = 'The PC looks for the screen.\nDo not touch the mouse of the PC.'
-  api.mcdu = { job: { unit: 'mcdu1', running: true, text } }
-  await button(1).tap()
+  api.mcdu = { ready: true, windows: [], jobs: { mcdu1: { running: true, text } } }
   await glass(tablet).getByText('Do not touch the mouse of the PC.').waitFor()
-  await glass(tablet, 2).getByText('The PC is busy with another screen.', { exact: true }).waitFor()
-  assert.equal(await tablet.page.locator('.glass').getByRole('button').count(), 0, 'the PC does one thing at a time')
-  api.mcdu = { windows: [{ id: '7', title: '' }], units: { mcdu1: '7' } }
+  assert.equal(await glass(tablet).getByRole('button').count(), 0)
+  await until(async () => wanted.length > 0, 'the wish for the second screen')
+  const failed = { running: false, text: 'TouchDeck did not find the screen.' }
+  api.mcdu = { ready: true, windows: [{ id: '7', title: '' }], units: { mcdu1: '7' }, jobs: { mcdu2: failed } }
   await shows(tablet, '50 × 40: 30 30')
   assert.equal(await glass(tablet).innerText(), '')
-  await button(2).waitFor()
-  assert.deepEqual(wanted, [{ unit: 'mcdu1' }])
+  await glass(tablet, 2).getByText(failed.text, { exact: true }).waitFor()
+  await tablet.pass(5_000)
+  assert.deepEqual(wanted, [{ unit: 'mcdu2' }], 'no second try')
+  await button(2).tap()
+  await until(async () => wanted.length > 1, 'the wish of the user')
+  await tablet.close()
+})
+
+test('the page does not ask for the screen of a unit without power', async () => {
+  const tablet = await open({ ready: true, cold: true, windows: [] }, {}, mcdus(true))
+  const wanted = await wishes(tablet)
+  await glass(tablet).getByText('MCDU 1 has no power.', { exact: true }).waitFor()
+  await tablet.pass(5_000)
+  assert.deepEqual([await glass(tablet).getByRole('button').count(), wanted], [1, []])
   await tablet.close()
 })
 
 test('a screen that the PC does not find is tapped in a picture of the cockpit', async () => {
   const text = 'TouchDeck did not find the screen.'
-  const tablet = await open({ job: { unit: 'mcdu1', running: false, text, cockpit: 3 } }, {}, mcdus(true))
+  const tablet = await open({ jobs: { mcdu1: { running: false, text, cockpit: 3 } } }, {}, mcdus(true))
   const { page } = tablet
   const wanted = await wishes(tablet)
   const cockpit = png(400, 200, () => 90)
@@ -273,7 +285,7 @@ test('a screen that the PC does not find is tapped in a picture of the cockpit',
   const picture = page.getByRole('img', { name: 'The cockpit on the PC' })
 
   await glass(tablet).getByText(text, { exact: true }).waitFor()
-  await button('Tap it in the cockpit').waitFor()
+  await button('Tap the screen of MCDU 1 in the cockpit').waitFor()
   assert.equal(await picture.count(), 0, 'somebody else has asked for the screen')
   await button('Show the screen of MCDU 1').tap()
   await picture.waitFor()
@@ -282,7 +294,7 @@ test('a screen that the PC does not find is tapped in a picture of the cockpit',
   await picture.waitFor({ state: 'detached' })
   assert.deepEqual([ids(tablet), wanted], [[], [{ unit: 'mcdu1' }]], 'what is typed there does not go to the MCDU')
 
-  await button('Tap it in the cockpit').tap()
+  await button('Tap the screen of MCDU 1 in the cockpit').tap()
   await until(async () => ((await picture.boundingBox())?.width ?? 0) > 300, 'the picture')
   const box = await picture.boundingBox()
   assert(box && Math.abs(box.width / box.height - 2) < 0.02, 'and it is not distorted')
@@ -336,7 +348,7 @@ test('the screen says in words why there is no picture', async () => {
   assert.equal(await glass(tablet).getByRole('button').count(), 0)
   api.mcdu = { units: { mcdu1: '7' } }
   api.pictures = { 7: display(0) }
-  await glass(tablet).getByText('The screen is dark.').waitFor()
+  await glass(tablet).getByText('The screen of MCDU 1 is dark.').waitFor()
   await glass(tablet).getByRole('button', { name: 'Choose a window' }).waitFor()
   api.pictures = { 7: display(30) }
   await shows(tablet, '50 × 40: 30 30')
@@ -400,10 +412,12 @@ test('after a key the next picture comes at once, and nothing is asked for a pag
   await tablet.close()
 })
 
-test('the mock simulator has a screen of its own, which nobody can take for the real one', async () => {
-  const tablet = await open({ mock: true })
-  await glass(tablet).getByText('NOT A REAL MCDU').waitFor()
-  assert.match(await glass(tablet).innerText(), /MCDU 1 +MOCK\s+<LINE 1 .* LINE 6>\s+NOT A REAL MCDU/s)
+test('the mock simulator has a screen of its own, which follows the keys', async () => {
+  const mock = { mcdu1: 'DEMO MENU 1', mcdu2: 'DEMO MENU 2' }
+  const tablet = await open({ mock })
+  await glass(tablet).getByText('DEMO MENU 1').waitFor()
+  mock.mcdu1 = 'DEMO INIT 1'
+  await glass(tablet).getByText('DEMO INIT 1').waitFor()
   assert.deepEqual([...new Set(api.asked)], ['/api/mcdu'])
   await tablet.close()
 })

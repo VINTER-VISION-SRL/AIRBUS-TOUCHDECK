@@ -6,7 +6,8 @@
 //   cockpit       the main window in the last look
 //   pop <x> <y>   opens the screen at this place of the main window in a window of its own
 //   hide <id>     puts a window behind the simulator
-// Each answer is "<word> <length>", a line feed and so many bytes.
+// Each answer is "<word> <length>", a line feed and so many bytes. An answer with the word "log" is a line for the log
+// and comes before the answer itself.
 // The PowerShell of Windows compiles this file at each start, so it is C# 5 and needs nothing but Windows.
 using System;
 using System.Collections.Generic;
@@ -33,7 +34,11 @@ namespace TouchDeck
 
         static readonly Stream Output = Console.OpenStandardOutput();
         static readonly List<Dictionary<string, Bitmap>> Looks = new List<Dictionary<string, Bitmap>>();
+        // The windows that need the second way to take a picture, and what the log knows about each window.
+        static readonly Dictionary<IntPtr, bool> SecondWay = new Dictionary<IntPtr, bool>();
+        static readonly Dictionary<IntPtr, string> Noted = new Dictionary<IntPtr, string>();
         static string simulator;
+        static bool blind;
         static IntPtr main;
 
         delegate bool Visit(IntPtr window, IntPtr nothing);
@@ -58,6 +63,9 @@ namespace TouchDeck
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         static extern int GetWindowText(IntPtr window, StringBuilder text, int size);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        static extern int GetClassName(IntPtr window, StringBuilder name, int size);
 
         [DllImport("user32.dll")]
         static extern bool GetClientRect(IntPtr window, out Box box);
@@ -110,11 +118,13 @@ namespace TouchDeck
         [DllImport("user32.dll")]
         static extern void mouse_event(uint flags, int x, int y, uint data, UIntPtr extra);
 
-        public static void Run(string program)
+        // `noPrints` is for the tests: as if PrintWindow gave only empty pictures.
+        public static void Run(string program, bool noPrints)
         {
             // Sizes in real pixels, also when Windows shows everything larger.
             SetThreadDpiAwarenessContext(new IntPtr(-4));
             simulator = program;
+            blind = noPrints;
             var questions = new StreamReader(Console.OpenStandardInput());
             string question;
             while ((question = questions.ReadLine()) != null)
@@ -227,9 +237,10 @@ namespace TouchDeck
             return true;
         }
 
-        // In some display modes of the simulator, Windows gives only one colour.
+        // In some display modes of the simulator, Windows gives only one colour, or nothing.
         static bool IsBlank(Bitmap picture)
         {
+            if (picture == null) return true;
             var first = picture.GetPixel(0, 0);
             for (var x = 0; x < 20; x++)
                 for (var y = 0; y < 20; y++)
@@ -254,7 +265,7 @@ namespace TouchDeck
             return places;
         }
 
-        // The letter is only in the third look. So the pixels count that were different there and nowhere else.
+        // The letter is in the first and in the third look. A clock or a flashing light has another rhythm.
         static string Densest(Bitmap[] looks, int cells)
         {
             var area = new Rectangle(Point.Empty, looks[0].Size);
@@ -275,8 +286,8 @@ namespace TouchDeck
                     Marshal.Copy(IntPtr.Add(data[i].Scan0, y * data[i].Stride), rows[i], 0, rows[i].Length);
                 for (var x = 0; x < area.Width; x++)
                 {
-                    if (!Differ(rows[1], rows[2], x * 3)) continue;
-                    if (Differ(rows[1], rows[0], x * 3) || Differ(rows[1], rows[3], x * 3)) continue;
+                    if (!Differ(rows[0], rows[1], x * 3)) continue;
+                    if (Differ(rows[0], rows[2], x * 3) || Differ(rows[1], rows[3], x * 3)) continue;
                     all++;
                     counts[x / cell, y / cell, 0]++;
                     counts[x / cell, y / cell, 1] += x;
@@ -334,8 +345,10 @@ namespace TouchDeck
             {
                 SetForegroundWindow(main);
                 Thread.Sleep(300);
-                if (GetForegroundWindow() != main)
+                var front = GetForegroundWindow();
+                if (front != main)
                 {
+                    Note("In front of the simulator is " + Describe(front) + ".");
                     Write("behind");
                     return;
                 }
@@ -345,8 +358,10 @@ namespace TouchDeck
                 SetCursorPos(spot.X, spot.Y);
                 mouse_event(1, 1, 0, 0, UIntPtr.Zero);
                 Thread.Sleep(300);
-                if (GetAncestor(WindowFromPoint(spot), 2) != main)
+                var over = GetAncestor(WindowFromPoint(spot), 2);
+                if (over != main)
                 {
+                    Note("Over the simulator lies " + Describe(over) + ".");
                     Write("covered");
                     return;
                 }
@@ -371,6 +386,10 @@ namespace TouchDeck
                     return;
                 }
             }
+            var others = "";
+            foreach (var window in FindWindows()) others += " " + Describe(window);
+            others += " " + Describe(main);
+            Note("A click at " + spot.X + ", " + spot.Y + " opened no window. There are:" + others);
             Write("nothing");
         }
 
@@ -395,19 +414,96 @@ namespace TouchDeck
             using (var picture = Draw(window)) return Save(picture, ImageFormat.Png);
         }
 
+        // PrintWindow leaves no trace on the monitor, but gives an empty picture of some windows that the graphics card
+        // draws. Then the second way may help, and the window keeps it.
         static Bitmap Draw(IntPtr window)
+        {
+            bool second;
+            SecondWay.TryGetValue(window, out second);
+            var trouble = "";
+            var picture = Take(window, second, ref trouble);
+            if (IsBlank(picture))
+            {
+                var other = Take(window, !second, ref trouble);
+                if (picture == null || !IsBlank(other))
+                {
+                    if (picture != null) picture.Dispose();
+                    picture = other;
+                    second = !second;
+                }
+                else if (other != null) other.Dispose();
+            }
+            if (picture == null) throw new InvalidOperationException("Windows did not draw the window." + trouble);
+            SecondWay[window] = second;
+            var way = IsBlank(picture) ? "empty" : second ? "by Windows Graphics Capture" : "by PrintWindow";
+            string noted;
+            if (!Noted.TryGetValue(window, out noted) || noted != way)
+            {
+                Noted[window] = way;
+                var light = ", brightness " + Brightness(picture) + ".";
+                Note("Picture of " + Describe(window) + ": " + way + light + trouble);
+            }
+            return picture;
+        }
+
+        static Bitmap Take(IntPtr window, bool second, ref string trouble)
+        {
+            try
+            {
+                return second ? Capture.Draw(window) : Print(window);
+            }
+            catch (Exception error)
+            {
+                var way = second ? "Windows Graphics Capture, " + Capture.Step : "PrintWindow";
+                trouble += " " + way + ": " + error.Message;
+                return null;
+            }
+        }
+
+        static Bitmap Print(IntPtr window)
         {
             var size = Measure(window);
             var picture = new Bitmap(size.Width, size.Height, PixelFormat.Format24bppRgb);
+            if (blind) return picture;
             using (var graphics = Graphics.FromImage(picture))
             {
                 var target = graphics.GetHdc();
                 // 1 leaves out the frame. 2 takes what the graphics card has drawn, also under other windows.
                 var done = PrintWindow(window, target, 3);
                 graphics.ReleaseHdc(target);
-                if (!done) throw new InvalidOperationException("Windows did not draw the window.");
+                if (!done) throw new InvalidOperationException("no picture.");
             }
             return picture;
+        }
+
+        static int Brightness(Bitmap picture)
+        {
+            var sum = 0;
+            for (var x = 0; x < 20; x++)
+            {
+                for (var y = 0; y < 20; y++)
+                {
+                    var colour = picture.GetPixel(x * picture.Width / 20, y * picture.Height / 20);
+                    sum += colour.R + colour.G + colour.B;
+                }
+            }
+            return sum / 1200;
+        }
+
+        static string Describe(IntPtr window)
+        {
+            int owner;
+            GetWindowThreadProcessId(window, out owner);
+            var program = "";
+            foreach (var process in Process.GetProcesses())
+                if (process.Id == owner) program = process.ProcessName;
+            var kind = new StringBuilder(200);
+            GetClassName(window, kind, kind.Capacity);
+            var size = Measure(window);
+            var text = program + " " + Id(window) + " (" + kind + ", " + size.Width + " x " + size.Height;
+            // The titles of other programs are private.
+            var own = program.StartsWith(simulator, StringComparison.OrdinalIgnoreCase);
+            return text + (own ? ", \"" + Title(window) + "\")" : ")");
         }
 
         static byte[] Save(Image picture, ImageFormat format)
@@ -443,6 +539,11 @@ namespace TouchDeck
             return double.Parse(text, CultureInfo.InvariantCulture);
         }
 
+        static void Note(string text)
+        {
+            Write("log", Encoding.UTF8.GetBytes(text));
+        }
+
         static void Write(string word)
         {
             Write(word, new byte[0]);
@@ -453,6 +554,221 @@ namespace TouchDeck
             var head = Encoding.ASCII.GetBytes(word + " " + body.Length + "\n");
             Output.Write(head, 0, head.Length);
             Output.Write(body, 0, body.Length);
+        }
+
+        // The second way, Windows Graphics Capture: the picture that the graphics card has for the desktop. No assembly of
+        // Windows PowerShell knows it, so each method is called by its number in the table of its object.
+        static class Capture
+        {
+            const int Bgra = 87;
+            const int WaitMs = 1000;
+
+            // What it did last, for the log.
+            public static string Step = "";
+            static IntPtr card, context, device;
+            // Everything that has to be released after a picture.
+            static readonly List<IntPtr> Used = new List<IntPtr>();
+
+            [StructLayout(LayoutKind.Sequential)]
+            struct Extent
+            {
+                public int Width, Height;
+            }
+
+            [StructLayout(LayoutKind.Sequential)]
+            struct Texture
+            {
+                public int Width, Height, Levels, Layers, Format, Samples, Quality, Usage, Binding, Access, Other;
+            }
+
+            [StructLayout(LayoutKind.Sequential)]
+            struct Memory
+            {
+                public IntPtr Start;
+                public int Row, Depth;
+            }
+
+            delegate int Act(IntPtr it);
+            delegate int Set(IntPtr it, byte value);
+            delegate int Get(IntPtr it, out IntPtr result);
+            delegate int GetExtent(IntPtr it, out Extent extent);
+            delegate int GetAs(IntPtr it, ref Guid kind, out IntPtr result);
+            delegate int GetItem(IntPtr it, IntPtr window, ref Guid kind, out IntPtr item);
+            delegate int GetPool(IntPtr it, IntPtr card, int format, int pictures, Extent extent, out IntPtr pool);
+            delegate int GetSession(IntPtr it, IntPtr item, out IntPtr session);
+            delegate void GetTexture(IntPtr it, out Texture texture);
+            delegate int NewTexture(IntPtr it, ref Texture texture, IntPtr content, out IntPtr result);
+            delegate void CopyTexture(IntPtr it, IntPtr target, IntPtr source);
+            delegate int Map(IntPtr it, IntPtr texture, int part, int how, int flags, out Memory memory);
+            delegate void Unmap(IntPtr it, IntPtr texture, int part);
+
+            [DllImport("combase.dll")]
+            static extern int RoInitialize(int how);
+
+            [DllImport("combase.dll")]
+            static extern int RoGetActivationFactory(
+                [MarshalAs(UnmanagedType.HString)] string name, ref Guid kind, out IntPtr factory);
+
+            [DllImport("d3d11.dll")]
+            static extern int D3D11CreateDevice(IntPtr adapter, int driver, IntPtr software, int flags, IntPtr levels,
+                int count, int version, out IntPtr card, IntPtr level, out IntPtr context);
+
+            [DllImport("d3d11.dll")]
+            static extern int CreateDirect3D11DeviceFromDXGIDevice(IntPtr card, out IntPtr device);
+
+            [DllImport("dwmapi.dll")]
+            static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out Box box, int size);
+
+            public static Bitmap Draw(IntPtr window)
+            {
+                // The youngest one is closed first.
+                var open = new List<IntPtr>();
+                try
+                {
+                    if (device == IntPtr.Zero) Begin();
+
+                    Step = "window";
+                    var items = Factory("GraphicsCaptureItem", "3628E81B-3CAC-4C60-B7F4-23CE0E0C3356");
+                    var kind = new Guid("79C3F95B-31F7-4EC2-A464-632EF5D30760");
+                    IntPtr item;
+                    Use(Method<GetItem>(items, 3)(items, window, ref kind, out item), item);
+                    Extent extent;
+                    Check(Method<GetExtent>(item, 7)(item, out extent));
+
+                    Step = "session";
+                    var pools = Factory("Direct3D11CaptureFramePool", "589B103F-6BBC-5DF5-A991-02E28B3B66D5");
+                    IntPtr pool, session;
+                    Use(Method<GetPool>(pools, 6)(pools, device, Bgra, 1, extent, out pool), pool);
+                    open.Insert(0, pool);
+                    Use(Method<GetSession>(pool, 10)(pool, item, out session), session);
+                    open.Insert(0, session);
+                    // Without the mouse, and without a coloured frame on the monitor. An old Windows does not know that.
+                    const string Mouse = "2C39AE40-7D2E-5044-804E-8B6799D4CF9E";
+                    const string Frame = "F2CDD966-22AE-5EA1-9596-3A289344C3BE";
+                    foreach (var wish in new[] { Mouse, Frame })
+                    {
+                        kind = new Guid(wish);
+                        IntPtr options;
+                        if (Marshal.QueryInterface(session, ref kind, out options) < 0) continue;
+                        Used.Add(options);
+                        Method<Set>(options, 7)(options, 0);
+                    }
+                    Check(Method<Act>(session, 6)(session));
+
+                    Step = "picture";
+                    var frame = IntPtr.Zero;
+                    for (var end = Environment.TickCount + WaitMs; frame == IntPtr.Zero; Thread.Sleep(5))
+                    {
+                        Check(Method<Get>(pool, 7)(pool, out frame));
+                        if (Environment.TickCount - end > 0) break;
+                    }
+                    if (frame == IntPtr.Zero) throw new InvalidOperationException("no picture.");
+                    Used.Add(frame);
+                    open.Insert(0, frame);
+                    IntPtr surface;
+                    Use(Method<Get>(frame, 6)(frame, out surface), surface);
+
+                    Step = "copy";
+                    return Copy(window, surface);
+                }
+                finally
+                {
+                    foreach (var it in open)
+                    {
+                        var closable = As(it, "30D5A829-7FA4-4026-83BB-D75BAE4EA99E");
+                        Method<Act>(closable, 6)(closable);
+                    }
+                    for (var i = Used.Count - 1; i >= 0; i--) Marshal.Release(Used[i]);
+                    Used.Clear();
+                }
+            }
+
+            // The graphics card, or the processor when there is none.
+            static void Begin()
+            {
+                Step = "graphics card";
+                RoInitialize(1);
+                var none = IntPtr.Zero;
+                if (D3D11CreateDevice(none, 1, none, 0x20, none, 0, 7, out card, none, out context) < 0)
+                    Check(D3D11CreateDevice(none, 5, none, 0x20, none, 0, 7, out card, none, out context));
+                IntPtr inner;
+                var it = As(card, "54EC77FA-1377-44E6-8C32-88FD5F44C84C");
+                Use(CreateDirect3D11DeviceFromDXGIDevice(it, out inner), inner);
+                var found = As(inner, "A37624AB-8D5F-4650-9D3E-9EAE3D9BC670");
+                Marshal.AddRef(found);
+                device = found;
+            }
+
+            // The picture has the frame of the window, too. Only the part inside it is wanted.
+            static Bitmap Copy(IntPtr window, IntPtr surface)
+            {
+                var access = As(surface, "A9B3D012-3DF2-4EE3-B8D1-8695F457D3C1");
+                var kind = new Guid("6F15AAF2-D208-4E89-9AB4-489535D34F9C");
+                IntPtr texture, copy;
+                Use(Method<GetAs>(access, 3)(access, ref kind, out texture), texture);
+                Texture look;
+                Method<GetTexture>(texture, 10)(texture, out look);
+                // The processor can read only a copy that is made for it.
+                look.Usage = 3;
+                look.Binding = 0;
+                look.Access = 0x20000;
+                look.Other = 0;
+                Use(Method<NewTexture>(card, 5)(card, ref look, IntPtr.Zero, out copy), copy);
+                Method<CopyTexture>(context, 47)(context, copy, texture);
+                Memory memory;
+                Check(Method<Map>(context, 14)(context, copy, 0, 1, 0, out memory));
+                try
+                {
+                    Box outer;
+                    Check(DwmGetWindowAttribute(window, 9, out outer, 16));
+                    var corner = new Place();
+                    ClientToScreen(window, ref corner);
+                    var part = new Rectangle(new Point(corner.X - outer.Left, corner.Y - outer.Top), Measure(window));
+                    part.Intersect(new Rectangle(0, 0, look.Width, look.Height));
+                    var picture = new Bitmap(part.Width, part.Height, PixelFormat.Format24bppRgb);
+                    var format = PixelFormat.Format32bppRgb;
+                    using (var all = new Bitmap(look.Width, look.Height, memory.Row, format, memory.Start))
+                    using (var graphics = Graphics.FromImage(picture))
+                        graphics.DrawImage(all, new Rectangle(Point.Empty, part.Size), part, GraphicsUnit.Pixel);
+                    return picture;
+                }
+                finally
+                {
+                    Method<Unmap>(context, 15)(context, copy, 0);
+                }
+            }
+
+            static IntPtr Factory(string name, string kind)
+            {
+                var id = new Guid(kind);
+                IntPtr factory;
+                return Use(RoGetActivationFactory("Windows.Graphics.Capture." + name, ref id, out factory), factory);
+            }
+
+            static IntPtr As(IntPtr it, string kind)
+            {
+                var id = new Guid(kind);
+                IntPtr other;
+                return Use(Marshal.QueryInterface(it, ref id, out other), other);
+            }
+
+            static IntPtr Use(int result, IntPtr it)
+            {
+                Check(result);
+                Used.Add(it);
+                return it;
+            }
+
+            static void Check(int result)
+            {
+                if (result < 0) Marshal.ThrowExceptionForHR(result);
+            }
+
+            static T Method<T>(IntPtr it, int number)
+            {
+                var table = Marshal.ReadIntPtr(it);
+                return Marshal.GetDelegateForFunctionPointer<T>(Marshal.ReadIntPtr(table, number * IntPtr.Size));
+            }
         }
     }
 }

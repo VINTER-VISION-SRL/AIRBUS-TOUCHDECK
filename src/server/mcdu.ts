@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import type { Readable } from 'node:stream'
 import type { log as sharedLog } from '../core/log.ts'
 import type { OpenScreen, ScreenJob, Screens } from '../shared/mcdu.ts'
+import type { ServerMessage } from '../shared/protocol.ts'
 import { type Answer, type Cockpit, FAILED, Failure, openScreen } from './mcdu-open.ts'
 
 /**
@@ -35,20 +36,20 @@ const LIMITS = {
 }
 
 const REASONS: Record<string, string> = {
-  minimised: 'The window with this screen is minimised on the PC. Open it again. Other windows may cover it.',
+  minimised: 'The window with this screen is minimised on the PC.',
   gone: 'The window with this screen was closed on the PC.',
 }
 
 /** The one that is part of Windows. It needs no installation and can compile C#. */
 export const POWERSHELL = join(process.env.SystemRoot ?? '', 'System32/WindowsPowerShell/v1.0/powershell.exe')
 
-/** `program` is how the name of the simulator's process begins. */
-export function windowsHelper(program = 'FlightSimulator') {
+/** `program` is how the name of the simulator's process begins. `blind` is for tests of the second way to take pictures. */
+export function windowsHelper(program = 'FlightSimulator', blind = false) {
   const script = [
     "$ProgressPreference = 'SilentlyContinue'",
     "$ErrorActionPreference = 'Stop'",
     'Add-Type -LiteralPath $env:TOUCHDECK_MCDU -ReferencedAssemblies System.Drawing -IgnoreWarnings',
-    `[TouchDeck.McduWindow]::Run('${program}')`,
+    `[TouchDeck.McduWindow]::Run('${program}', $${blind})`,
   ].join('; ')
   return {
     // Without the input format, PowerShell would read the questions itself.
@@ -103,6 +104,16 @@ export function parseOpen(text: string): OpenScreen {
   return { unit, x, y, window }
 }
 
+/** Without power all these values say so. Each one alone may mean something else. */
+const COLD = ['elec.bat1', 'elec.bat2', 'elec.ac_ess_pwr']
+
+/** What the pages must know about the aircraft before they ask for a screen by themselves. */
+export function stateOf(messages: ServerMessage[]): Pick<Screens, 'ready' | 'cold'> {
+  const ready = messages.some((message) => message.type === 'status' && message.state === 'AIRCRAFT_READY')
+  const values = messages.find((message) => message.type === 'state')?.values
+  return { ready, cold: ready && COLD.every((id) => values?.[id]?.value === 'OFF') }
+}
+
 /** Starts the helper at the first question and ends it when nobody asks any more. */
 export function createMcduWindows(
   log: typeof sharedLog,
@@ -121,7 +132,9 @@ export function createMcduWindows(
 
   let windows: NonNullable<Screens['windows']> = []
   const units = new Map<string, string>()
-  let job: ScreenJob | undefined
+  const jobs = new Map<string, ScreenJob>()
+  /** One screen after the other, because the PC has only one mouse. */
+  let work: Promise<unknown> = Promise.resolve()
   let cockpit: Buffer | undefined
   let cockpits = 0
 
@@ -150,7 +163,14 @@ export function createMcduWindows(
       child.kill()
     }, limit)
     child.stdin.write(`${question}\n`)
-    const { value } = await answers.next().catch(() => ({ value: undefined }))
+    const next = async () => {
+      for (;;) {
+        const { value } = await answers.next()
+        if (value?.word !== 'log') return value
+        log.write('info', 'mcdu', String(value.body))
+      }
+    }
+    const value = await next().catch(() => undefined)
     clearTimeout(timer)
     if (value) {
       resting = setTimeout(stop, idle)
@@ -183,7 +203,7 @@ export function createMcduWindows(
 
   const run = async ({ unit, x, y }: OpenScreen) => {
     const say = (text: string) => {
-      job = { unit, running: true, text: `${text}\nDo not touch the mouse of the PC.` }
+      jobs.set(unit, { running: true, text: `${text}\nDo not touch the mouse of the PC.` })
     }
     say('The PC looks for the screen.')
     try {
@@ -191,27 +211,37 @@ export function createMcduWindows(
       if (!(await findWindows())) throw new Failure(FAILED)
       // Another tablet may have been faster.
       if (!units.has(unit)) units.set(unit, await openScreen(unit, tap, { ...aircraft, ask, say }))
-      job = undefined
+      jobs.delete(unit)
     } catch (error) {
       const { message, picture, seen } = error as Failure
-      cockpit = picture
-      job = { unit, running: false, text: message, ...(picture && { cockpit: ++cockpits }) }
-      log.write('warn', 'mcdu', `Screen ${unit}: ${message}${seen && ` Seen: ${seen}`}`)
+      if (picture) cockpit = picture
+      jobs.set(unit, { running: false, text: message, ...(picture && { cockpit: ++cockpits }) })
+      log.write('warn', 'mcdu', `Screen ${unit}: ${message}${seen && ` ${seen}`}`)
     }
   }
 
   return {
     async list() {
       // The helper has no time now, and the tablets want to know how the work goes on.
-      if (!job?.running && !(await findWindows())) return { problem: FAILED }
-      return { windows, units: Object.fromEntries(units), ...(job && { job }) }
+      const busy = [...jobs.values()].some(({ running }) => running)
+      if (!busy && !(await findWindows())) return { problem: FAILED }
+      const told = jobs.size > 0 && { jobs: Object.fromEntries(jobs) }
+      return { windows, units: Object.fromEntries(units), ...aircraft.state?.(), ...told }
     },
     open(request) {
-      if (job?.running) return
-      if (request.window === undefined) return void run(request)
-      job = undefined
-      units.delete(request.unit)
-      if (request.window) units.set(request.unit, request.window)
+      const { unit, window } = request
+      if (jobs.get(unit)?.running) return
+      jobs.delete(unit)
+      if (window === undefined) {
+        jobs.set(unit, {
+          running: true,
+          text: 'The PC is busy with another screen.\nDo not touch the mouse of the PC.',
+        })
+        work = work.then(() => run(request))
+        return
+      }
+      units.delete(unit)
+      if (window) units.set(unit, window)
     },
     cockpit: () => cockpit,
     async picture(id) {

@@ -3,16 +3,20 @@ export interface Screens {
   windows?: { id: string; title: string }[]
   /** The window of each unit, the same on all tablets. */
   units?: Record<string, string>
-  job?: ScreenJob
+  /** What the PC does for a unit, or why it could not do it. */
+  jobs?: Record<string, ScreenJob>
+  /** The aircraft is loaded, so a page can ask for its screens by itself. */
+  ready?: boolean
+  /** The values of the aircraft say that it has no electrical power. */
+  cold?: boolean
   /** Why there are none, in words for the user. */
   problem?: string
-  /** The mock simulator has no windows, so the page draws a screen of its own. */
-  mock?: true
+  /** The mock simulator has no windows, but the text of each unit. */
+  mock?: Record<string, string>
 }
 
-/** What the PC does after a tap on "Show the screen", or why it could not do it. */
+/** What the PC does to show a screen, or why it could not do it. */
 export interface ScreenJob {
-  unit: string
   /** In words for the user. */
   text: string
   running: boolean

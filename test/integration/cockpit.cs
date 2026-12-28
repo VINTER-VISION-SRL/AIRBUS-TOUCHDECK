@@ -3,6 +3,7 @@
 // each one with what has happened so far, as JSON:
 //   mcdu1 <text>   puts this text into the scratchpad of MCDU 1
 //   pop mcdu1      opens the window of MCDU 1, as if the user had done it by hand
+//   shut           closes all these windows
 //   state          does nothing else
 using System;
 using System.Collections.Generic;
@@ -66,6 +67,11 @@ static class Cockpit
     static void Obey(string order, string text)
     {
         if (order == "pop") Open(Array.IndexOf(Names, text));
+        if (order == "shut")
+        {
+            foreach (var window in Windows) window.Close();
+            Windows.Clear();
+        }
         var screen = Array.IndexOf(Names, order);
         if (screen >= 0) Texts[screen] = text;
         main.Refresh();

@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { CommandError } from '../core/mapping.ts'
+import type { Screens } from '../shared/mcdu.ts'
 
 /** What the helper on Windows says to a question. */
 export interface Answer {
@@ -12,6 +13,8 @@ export interface Cockpit {
   press(control: string): Promise<unknown>
   /** Shows one instrument after the other on the PC, and at the end the view from before. */
   views(unit: string): AsyncIterable<unknown>
+  /** Whether the aircraft is loaded, and whether its values say that it has no electrical power. */
+  state?(): Pick<Screens, 'ready' | 'cold'>
 }
 
 interface Tools extends Cockpit {
@@ -23,12 +26,12 @@ interface Tools extends Cockpit {
 
 export const FAILED = 'The pictures of the MCDU do not work. The TouchDeck window on the PC tells why.'
 const WORDS: Record<string, string> = {
-  missing: 'TouchDeck does not find the simulator on this PC. Start it and load a flight.',
-  behind: 'The simulator did not come to the front on the PC. Click on it there, then try again.',
-  covered: 'Another window covers the simulator on the PC. Move it away, then try again.',
-  nothing: 'The simulator opened no window for this screen. If it runs as administrator, TouchDeck must do so too.',
-  blank: 'The PC gives TouchDeck an empty picture of the simulator. Is the flight loaded, and is the window visible?',
-  unseen: 'TouchDeck did not find the screen. Is the MCDU switched on, and does its screen show text?',
+  missing: 'TouchDeck does not find the simulator on this PC.',
+  behind: 'The simulator did not come to the front on the PC.',
+  covered: 'Another window covers the simulator on the PC.',
+  nothing: 'The simulator opened no window for this screen.',
+  blank: 'The PC gives TouchDeck an empty picture of the simulator.',
+  unseen: 'TouchDeck did not find the screen.',
 }
 
 /** Why there is no screen, in words for the user. */
@@ -57,7 +60,8 @@ export async function openScreen(
   { ask, press, views, say, wait = sleep }: Tools,
 ): Promise<string> {
   const seen: string[] = []
-  let blank = false
+  let [blank, searched, found] = [false, false, false]
+  let missed: Failure | undefined
 
   const look = async () => {
     const { word, body } = await ask('look')
@@ -67,25 +71,29 @@ export async function openScreen(
 
   const search = async () => {
     await look()
-    await look()
-    await press(`${unit}.w`)
-    // One CLR takes back one letter. Without a letter it would write "CLR".
-    try {
+    // Twice, because a clock or a flashing light has another rhythm.
+    for (let time = 0; time < 2; time++) {
+      await press(`${unit}.w`)
+      // One CLR takes back one letter. Without a letter it would write "CLR".
+      try {
+        await wait(REACTION_MS)
+        await look()
+      } finally {
+        await press(`${unit}.clr`)
+      }
       await wait(REACTION_MS)
       await look()
-    } finally {
-      await press(`${unit}.clr`)
     }
-    await wait(REACTION_MS)
-    await look()
+    searched = true
     const { body } = await ask('find')
     const places = [...String(body).matchAll(/^(\d+) (\S+) (\S+) (\d+) (\d+)$/gm)].map(
       ([line, id, x, y, near, all]) => {
-        seen.push(line)
+        if (Number(near)) seen.push(line)
         return { id: id ?? '', x: Number(x), y: Number(y), near: Number(near), all: Number(all) }
       },
     )
     const clear = places.filter(({ near, all }) => near >= 10 && near >= all / 2).sort((a, b) => b.near - a.near)
+    found ||= clear.length > 0
     return clear.find(({ id }) => id !== MAIN) ?? clear[0]
   }
 
@@ -98,21 +106,38 @@ export async function openScreen(
     return String(body)
   }
 
+  /** Undefined without a place, or when the click there opened nothing. */
+  const attempt = async (place: Awaited<ReturnType<typeof search>>) => {
+    let id: string | undefined
+    try {
+      if (place) id = await take(place)
+    } catch (error) {
+      if ((error as Failure).cause !== 'nothing') throw error
+      missed = error as Failure
+    }
+    return id
+  }
+
   try {
     if (tap) return await take({ id: MAIN, ...tap })
     say('The PC looks for the screen.')
-    // The first letter takes the place of a message on the screen. Only the second one comes and goes.
-    const place = (await search()) ?? (await search())
-    if (place) return await take(place)
+    // The first letters may only wipe a message from the screen. Then the second search finds it.
+    const first = await attempt((await search()) ?? (await search()))
+    if (first) return first
     say('The PC looks at one instrument after the other.')
     for await (const _ of views(unit)) {
-      const found = await search()
-      if (found) return await take(found)
+      const id = await attempt(await search())
+      if (id) return id
     }
-    throw new Failure(blank ? WORDS.blank : WORDS.unseen, { cause: blank ? 'blank' : 'unseen' })
+    throw missed ?? new Failure(blank ? WORDS.blank : WORDS.unseen, { cause: blank ? 'blank' : 'unseen' })
   } catch (error) {
-    const failure = error instanceof CommandError ? new Failure(error.text) : (error as Failure)
-    failure.seen = seen.join(', ')
+    // Keys that do not work are no dead end: the user can still tap the screen in the cockpit.
+    const failure = error instanceof CommandError ? new Failure(error.text, { cause: 'unseen' }) : (error as Failure)
+    failure.seen = [
+      ...(searched && !found ? ['The key W changed nothing on any screen.'] : []),
+      ...(seen.length ? [`Seen: ${seen.join(', ')}.`] : []),
+      ...(failure.cause === 'nothing' ? ['If the simulator runs as administrator, TouchDeck must do so, too.'] : []),
+    ].join(' ')
     if (failure.cause === 'unseen' || failure.cause === 'nothing') {
       await wait(SETTLE_MS)
       await look()

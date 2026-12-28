@@ -7,6 +7,7 @@ import { Failure, openScreen } from '../../src/server/mcdu-open.ts'
 const NOWHERE = '0 0.5000 0.5000 3 90\n17 0.1000 0.1000 0 0\n'
 const COCKPIT = '0 0.2500 0.7500 40 50\n17 0.1000 0.1000 4 4\n'
 const WINDOW = '0 0.2500 0.7500 90 90\n17 0.1000 0.1000 40 40\n'
+const STILL = '0 0.5000 0.5000 0 0\n17 0.1000 0.1000 0 0\n'
 
 /** Plays the PC. `found` are the answers to one search after the other, `answers` those that differ from a good day. */
 function pc(found: string[], answers: Record<string, string> = {}, views = 0) {
@@ -42,7 +43,8 @@ function pc(found: string[], answers: Record<string, string> = {}, views = 0) {
     },
   }
 }
-const SEARCH = ['look', 'look', 'mcdu1.w', 'look', 'mcdu1.clr', 'look', 'find']
+const LETTER = ['mcdu1.w', 'look', 'mcdu1.clr', 'look']
+const SEARCH = ['look', ...LETTER, ...LETTER, 'find']
 const failure = async (work: Promise<string>) => {
   const error = await work.then(
     (id) => assert.fail(`It has opened ${id}`),
@@ -93,20 +95,33 @@ test('a screen that nobody finds can be tapped in a picture of the cockpit', asy
   assert.deepEqual(tapped.done, ['pop 0.1235 1.0000', 'hide 23'], 'the user knows the place, so there is no letter')
 })
 
-test('one letter is typed and one is taken back, whatever happens', async () => {
+test('a place that opens no window is no reason to stop, because the right one may be out of sight', async () => {
+  const tools = pc([COCKPIT, WINDOW], { pop: 'nothing' }, 1)
+  assert.equal(await openScreen('mcdu1', undefined, tools), '17')
+  assert.deepEqual(tools.done, [...SEARCH, 'pop 0.2500 0.7500', 'view 0 for mcdu1', ...SEARCH, 'old view'])
+})
+
+test('keys that do nothing are no dead end', async () => {
+  const { picture, seen } = await failure(openScreen('mcdu1', undefined, pc([STILL, STILL])))
+  assert.equal(String(picture), 'JPEG')
+  assert.equal(seen, 'The key W changed nothing on any screen.')
+})
+
+test('each letter that is typed is taken back, whatever happens', async () => {
   let looks = 0
   const broken = pc([])
   const ask = (question: string) =>
-    ++looks === 3 ? Promise.resolve({ word: 'failed', body: Buffer.alloc(0) }) : broken.ask(question)
+    ++looks === 2 ? Promise.resolve({ word: 'failed', body: Buffer.alloc(0) }) : broken.ask(question)
   assert.match(
     (await failure(openScreen('mcdu1', undefined, { ...broken, ask }))).message,
     /TouchDeck window on the PC/,
   )
-  assert.deepEqual(broken.done, ['look', 'look', 'mcdu1.w', 'mcdu1.clr'])
+  assert.deepEqual(broken.done, ['look', 'mcdu1.w', 'mcdu1.clr'])
 
   const refused = pc([], { w: 'The aircraft is not ready.' })
-  assert.equal((await failure(openScreen('mcdu1', undefined, refused))).message, 'The aircraft is not ready.')
-  assert.deepEqual(refused.done, ['look', 'look', 'mcdu1.w'], 'no letter, so nothing to take back')
+  const { message, picture } = await failure(openScreen('mcdu1', undefined, refused))
+  assert.deepEqual([message, String(picture)], ['The aircraft is not ready.', 'JPEG'])
+  assert.deepEqual(refused.done, ['look', 'mcdu1.w', 'look', 'cockpit'], 'no letter, so nothing to take back')
 })
 
 test('each failure has its own words, and a picture only where a tap can help', async () => {

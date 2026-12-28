@@ -56,7 +56,7 @@ export interface GatewayOptions {
   version: string
   /** Folder with the built tablet page. */
   uiDir: string
-  mock?: Pick<MockSimulator, 'load'>
+  mock?: Pick<MockSimulator, 'load' | 'screens'>
   /** Only on the PC where the simulator runs. */
   screens?: Pick<McduWindows, 'list' | 'picture' | 'close'> & Partial<McduWindows>
 }
@@ -177,7 +177,7 @@ export function createGateway(options: GatewayOptions): Gateway {
   })
 
   const listScreens = async (): Promise<Screens> => {
-    if (mode === 'mock') return { mock: true }
+    if (mode === 'mock') return { mock: mock?.screens() ?? {} }
     if (screens) return screens.list()
     return { problem: 'TouchDeck can show this screen only when it runs on the Windows PC with the simulator.' }
   }

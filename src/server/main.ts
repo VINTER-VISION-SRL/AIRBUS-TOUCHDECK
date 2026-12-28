@@ -10,7 +10,7 @@ import { formatEntry, log, printable } from '../core/log.ts'
 import { Session } from '../core/session.ts'
 import { startMockSimulator } from '../mock/simulator.ts'
 import { createGateway, type Gateway } from './gateway.ts'
-import { createMcduWindows } from './mcdu.ts'
+import { createMcduWindows, stateOf } from './mcdu.ts'
 import { createCamera } from './mcdu-camera.ts'
 import { tabletUrls } from './network.ts'
 import { HELP, parseOptions } from './options.ts'
@@ -71,13 +71,14 @@ export async function run(argv: string[]): Promise<void> {
     return
   }
 
+  const state = () => stateOf(session.snapshot())
   const press = (id: string) => {
     const epoch = session.snapshot().find((message) => message.type === 'aircraft')?.epoch ?? 0
     return session.command({ epoch, id, op: 'press' })
   }
   // Windows gives only pictures of the windows on the same PC.
   const here = process.platform === 'win32' && !mock && !options.simHost
-  const screens = here ? createMcduWindows(log, { press, views: createCamera(connect) }) : undefined
+  const screens = here ? createMcduWindows(log, { press, state, views: createCamera(connect) }) : undefined
   const gateway = createGateway({ ...about, session, aircraft, log, uiDir: join(root, 'dist/ui'), mock, screens })
   const port = await listen(gateway, options.port)
   cleanup.defer(() => session.stop())

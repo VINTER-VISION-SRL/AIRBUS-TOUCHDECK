@@ -34,10 +34,10 @@ export function createCamera(connect: () => Bridge, wait: (ms: number) => Promis
     }
     try {
       await once(bridge, 'values', { signal: AbortSignal.timeout(VALUES_MS) }).catch(() => {
-        const text = 'The simulator does not tell where its camera is. Turn it to the MCDU, then try again.'
+        const text = 'The simulator does not tell where its camera is.'
         throw new Failure(text, { cause: 'unseen' })
       })
-      if (now[STATE] !== COCKPIT) throw new Failure('Go into the cockpit in the simulator, then try again.')
+      if (now[STATE] !== COCKPIT) throw new Failure('The simulator does not show the cockpit now.')
       const { [TYPE]: type = 1, [INDEX]: index = 0, [COUNT]: count = 0 } = now
       const all = Array.from({ length: Math.min(count, MOST) }, (_, view) => view)
       const best = good.get(unit)
