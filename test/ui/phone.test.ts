@@ -96,7 +96,7 @@ for (const size of PHONES)
       pages++
       found.push(...(await tablet.page.evaluate(unreachable)))
     })
-    assert.equal(pages, view.pages.length)
+    assert.equal(pages, view.pages.length + (view.guide ? 1 : 0))
     assert.deepEqual(found, [])
     await tablet.close()
   })

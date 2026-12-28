@@ -3,9 +3,10 @@ import { type AircraftView, type ControlDef, SECTIONS, type Section } from '../s
 import { boardPage } from './board.ts'
 import type { MakeControl } from './controls/control.ts'
 import { h, memory } from './dom.ts'
+import { createGuide } from './guide.ts'
 import { mcdu, typeOn } from './mcdu.ts'
 
-const SECTION_NAMES: Record<Section, [short: string, long: string]> = {
+const SECTION_NAMES: Record<Section | 'guide', [short: string, long: string]> = {
   overhead: ['OVHD', 'overhead panel'],
   fcu: ['FCU', 'flight control unit'],
   efis: ['EFIS', 'display control panels'],
@@ -15,11 +16,15 @@ const SECTION_NAMES: Record<Section, [short: string, long: string]> = {
   ecam: ['ECAM', 'system display control'],
   displays: ['DISP', 'displays'],
   flight: ['F/CTL', 'flight controls'],
+  // Not a part of the cockpit. Only an aircraft with a guide has this button.
+  guide: ['GUIDE', 'every step of a flight'],
 }
 
 const SMALLEST_PX = 14
 const LARGEST_PX = 26
 /** How wide a panel may ask to be, in em. It grows to fill its row anyway. */
+/** So long a control stays marked after "Show me where". */
+const WHERE_MS = 6000
 const FOLDS = [200, 45, 34, 26, 23, 20, 17]
 
 export type MakeElement = (def: ControlDef, maker?: MakeControl) => HTMLElement
@@ -29,7 +34,7 @@ export function createPager() {
   const pager = h('main', { class: 'pager' })
   const tabs = h('nav', { class: 'tabs', 'aria-label': 'Pages' })
   const rail = h('nav', { class: 'rail', 'aria-label': 'Sections' })
-  const sections = SECTIONS.map((section) => {
+  const sections = [...SECTIONS, 'guide' as const].map((section) => {
     const [short, long] = SECTION_NAMES[section]
     const button = h('button', { type: 'button', 'aria-label': `${short}, ${long}`, disabled: true }, short)
     button.onclick = () => goTo(pages.findIndex((page) => page.section === section))
@@ -37,7 +42,7 @@ export function createPager() {
     return { section, button }
   })
 
-  let pages: { section: Section; title: string; el: HTMLElement }[] = []
+  let pages: { section: Section | 'guide'; title: string; el: HTMLElement; open?: () => void }[] = []
   let current = -1
   // Tablets load the app again after a long sleep, and an aircraft goes away and comes back. The user stays here.
   let last = memory.get('page') ?? ''
@@ -74,6 +79,7 @@ export function createPager() {
     tabs.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
     showMore()
     if (!page) return
+    page.open?.()
     last = `${page.section}/${page.title}`
     memory.set('page', last)
   }
@@ -107,8 +113,8 @@ export function createPager() {
     width = clientWidth
     for (const { el } of pages) {
       for (const key of el.querySelectorAll('[data-lifted]')) key.removeAttribute('data-lifted')
-      // A drawn panel has its own scale.
-      if (el.querySelector('.board')) continue
+      // A drawn panel and the guide have their own scale.
+      if (el.matches('.guide, :has(.board)')) continue
       fit(el)
       level(el)
     }
@@ -125,6 +131,29 @@ export function createPager() {
     },
     { passive: true },
   )
+  let marked: ReturnType<typeof setTimeout> | undefined
+  const unmark = () => {
+    for (const el of pager.querySelectorAll('[data-where]')) el.removeAttribute('data-where')
+  }
+
+  /** Opens the page of the first of these controls and marks them there. Without a control it opens the named page. */
+  const showWhere = (ids: string[], name?: string) => {
+    const others = pages.filter(({ section }) => section !== 'guide')
+    const pageOf = (selector: string) => others.find(({ el }) => el.querySelector(selector))
+    // A control can also have a window or a light on another page. The user looks for the thing to operate.
+    const home = (id: string) =>
+      pageOf(`[data-id="${id}"]:not([data-look="window"], [data-look="light"])`) ?? pageOf(`[data-id="${id}"]`)
+    const page = ids.map(home).find(Boolean) ?? others.find(({ section, title }) => `${section}/${title}` === name)
+    if (!page) return
+    clearTimeout(marked)
+    unmark()
+    goTo(pages.indexOf(page))
+    const found = ids.flatMap((id) => [...page.el.querySelectorAll(`[data-id="${id}"]`)])
+    for (const el of found) el.toggleAttribute('data-where', true)
+    found[0]?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    marked = setTimeout(unmark, WHERE_MS)
+  }
+
   pager.addEventListener('scrollend', () => {
     turning = false
   })
@@ -153,8 +182,13 @@ export function createPager() {
         const el = h('section', { class: 'page', 'aria-label': title }, ...filled)
         return [{ section, title, el }]
       })
+      if (view?.guide)
+        pages.push({ section: 'guide', title: 'Flight guide', ...createGuide(view, view.guide, make, showWhere) })
       pager.replaceChildren(...pages.map(({ el }) => el))
-      for (const { section, button } of sections) button.disabled = !pages.some((page) => page.section === section)
+      for (const { section, button } of sections) {
+        button.disabled = !pages.some((page) => page.section === section)
+        button.hidden = section === 'guide' && button.disabled
+      }
       const units = sections.find(({ section }) => section === 'mcdu')?.button
       const [short, long] = SECTION_NAMES.mcdu
       const name = view?.keyboards?.[0]?.name ?? short

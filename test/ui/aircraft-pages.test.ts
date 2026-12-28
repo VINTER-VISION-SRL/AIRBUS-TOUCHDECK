@@ -86,7 +86,7 @@ for (const one of finished) {
       SIZES.map(async (size) => {
         const tablet = await openTablet(size)
         await tablet.ready(view, positionsOf(view))
-        assert.equal(await tablet.page.locator('.page').count(), view.pages.length)
+        assert.equal(await tablet.page.locator('.page').count(), view.pages.length + (view.guide ? 1 : 0))
         const found = await tablet.page.evaluate(faults, { text: MIN_TEXT, target: MIN_TARGET, print: MIN_PRINT })
         assert.deepEqual(found, [], `${size.width} x ${size.height}`)
         await tablet.close()

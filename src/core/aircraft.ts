@@ -1,8 +1,10 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Board, idsOf } from '../shared/board.ts'
+import type { Guide } from '../shared/guide.ts'
 import { type AircraftView, type Detected, type Keyboard, MAX_ID, type Page, SECTIONS } from '../shared/protocol.ts'
 import { checkBoard } from './board.ts'
+import { checkGuide } from './guide.ts'
 import {
   type Control,
   checkFields,
@@ -41,6 +43,8 @@ export interface Aircraft {
   family: string
   pages: Page[]
   keyboards: Keyboard[]
+  /** Missing when the folder has none. */
+  guide?: Guide
   /** What the simulator reports for this aircraft. The mock simulator presents itself with it. */
   example: Detected
   controls: Map<string, Control>
@@ -77,6 +81,19 @@ export function loadAircraft(dir: string): { aircraft: Aircraft[]; problems: str
       const twice = keys.find((key, i) => keys.indexOf(key) < i)
       if (twice) throw new Error(`the key "${twice}" is used twice`)
       aircraft.push(...family)
+      if (!existsSync(join(dir, folder.name, 'guide.json'))) continue
+      try {
+        const raw = read('guide.json')
+        for (const one of family) {
+          const { guide, mistakes } = checkGuide(raw, one.pages, (id) => one.controls.get(id)?.def)
+          one.guide = guide
+          for (const mistake of mistakes) leaveOut(mistake, 'guide.json')
+        }
+      } catch (error) {
+        // Without its guide the aircraft can still be flown.
+        const why = error instanceof TypeError ? 'this is not a guide' : reason(error)
+        leaveOut(why.replace(/\s+/g, ' '), 'guide.json')
+      }
     } catch (error) {
       // The text of a file error names the folders of this computer. The text of a JSON error can have several lines.
       const why = 'code' in (error as Error) ? 'the file is missing or cannot be read' : reason(error)
@@ -213,5 +230,6 @@ export const describeAircraft = (a: Aircraft, manual: boolean): AircraftView => 
   manual,
   pages: a.pages,
   ...(a.keyboards.length && { keyboards: a.keyboards }),
+  ...(a.guide && { guide: a.guide }),
   controls: [...a.controls.values()].map((c) => c.def),
 })

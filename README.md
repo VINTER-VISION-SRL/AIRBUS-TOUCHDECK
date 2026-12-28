@@ -11,6 +11,10 @@ _The FCU page, 1180 × 820 pixels, with TouchDeck's own simulated aircraft._
 Touch a switch on the tablet and it moves in the cockpit. Move it in the cockpit and the tablet follows. The tablet
 shows only what the simulator reports, never what it hopes has happened.
 
+New to airliners? The section GUIDE [leads you through a whole flight](docs/USER_GUIDE.md#fly-with-the-guide), one step
+at a time, in the order of the A320neo checklist by [Cédric Barthez](https://www.youtube.com/@cedBarthez). For the
+simulator only.
+
 ## Where the project stands
 
 **Nobody has used TouchDeck with the real simulator or with a real tablet yet.** The names of the switches come from

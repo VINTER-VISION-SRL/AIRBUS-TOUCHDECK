@@ -20,10 +20,10 @@ const mark = (tablet: Tablet) =>
   })
 const marked = (tablet: Tablet) => tablet.page.locator('.control[data-test-mark]').count()
 
-test('the first paint shows the eight sections and says what the page is waiting for', async () => {
+test('the first paint shows the nine sections and says what the page is waiting for', async () => {
   const tablet = await openTablet()
   const rail = tablet.page.locator('.rail button')
-  assert.deepEqual(await rail.allInnerTexts(), ['OVHD', 'FCU', 'EFIS', 'PED', 'MCDU', 'ECAM', 'DISP', 'F/CTL'])
+  assert.deepEqual(await rail.allInnerTexts(), ['OVHD', 'FCU', 'EFIS', 'PED', 'MCDU', 'ECAM', 'DISP', 'F/CTL', 'GUIDE'])
   assert.equal(await tablet.page.locator('.rail button:enabled').count(), 0, 'sections without pages are switched off')
   assert.equal(await word(tablet), 'CONNECTING')
   assert.equal(await message(tablet), 'Connecting to TouchDeck on the PC…')

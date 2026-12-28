@@ -6,6 +6,7 @@
  */
 
 import type { Board } from './board.ts'
+import type { Guide } from './guide.ts'
 
 export const PROTOCOL_VERSION = 1
 
@@ -113,6 +114,8 @@ export interface AircraftView {
   pages: Page[]
   /** Missing when the aircraft has none. */
   keyboards?: Keyboard[]
+  /** Missing when the aircraft has none. */
+  guide?: Guide
   controls: ControlDef[]
 }
 

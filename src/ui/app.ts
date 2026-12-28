@@ -121,8 +121,9 @@ export function createApp(root: HTMLElement, link: Link) {
       const shown = stepFrom ? { ...control, update: () => control.update(withClick(own, def.id, stepFrom)) } : control
       for (const id of stepFrom ? [def.id, stepFrom.id] : [def.id])
         own.controls.set(id, [...(own.controls.get(id) ?? []), shown])
-      // Before the page is measured, because the words for missing data need room too.
-      update(own, def.id, { value: null })
+      // Before the page is measured, because the words for missing data need room too. The guide makes its controls
+      // later, when the state is known.
+      update(own, def.id, own.states.get(def.id) ?? { value: null })
       return control.el
     }
 
@@ -157,7 +158,8 @@ export function createApp(root: HTMLElement, link: Link) {
 
   const showState = ({ epoch, full, values }: Message<'state'>) => {
     if (!cockpit || epoch !== cockpit.epoch) return
-    const ids = full ? cockpit.controls.keys() : Object.keys(values)
+    // Also of controls that the guide has not made yet.
+    const ids = full ? new Set([...cockpit.states.keys(), ...Object.keys(values)]) : Object.keys(values)
     for (const id of ids) update(cockpit, id, values[id] ?? { value: null })
   }
 
