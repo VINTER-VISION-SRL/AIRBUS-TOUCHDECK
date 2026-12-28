@@ -73,8 +73,9 @@ All pictures show TouchDeck's own simulated aircraft, not the real simulator.
 ## Known limits
 
 - The names are not checked in the real simulator, see above.
-- The tablet does not show the pictures of the PFD, ND or ECAM. It shows the screen of an MCDU only while that screen is
-  popped out in the simulator, and nobody has checked yet whether the A320neo allows that.
+- The tablet does not show the pictures of the PFD, ND or ECAM. It shows the screen of an MCDU: the PC opens that
+  screen in a window of the simulator by itself. This works with a stand-in for the simulator on Windows. Nobody has seen
+  it work in MSFS 2024 yet.
 - Controls marked NO FEEDBACK can be operated, but the tablet cannot tell whether it worked.
 - Everyone in your home network can operate the panel. Do not use it in a public network.
 

@@ -199,9 +199,11 @@ There is no function that gives a picture of a cockpit display [D1]. A question 
 picture of the weather radar out of the simulator, had no answer when we read it [C24]. Others hook into the simulator
 [C5] [C22]. TouchDeck does not.
 
-For the MCDU it does what [C21] does for the A330: the user pops out the display with right Alt and a click, the
-simulator opens a window for it, and Windows gives TouchDeck a picture of that window (`PrintWindow` with the flags 1 and
-2). The window has the title `WASMINSTRUMENT` and the class `AceApp`. Other windows may cover it; while it is minimised
+For the MCDU it does what [C21] does for the A330: a click on the display with right Alt held makes the simulator open a
+window for it, and Windows gives TouchDeck a picture of that window (`PrintWindow` with the flags 1 and 2, or Windows
+Graphics Capture when that picture stays empty). TouchDeck makes the click itself: it presses a letter on the MCDU and
+looks where the letter appears in the window of the simulator. When it finds nothing, the user taps the display once in a
+picture of the cockpit on the tablet. The window has the title `WASMINSTRUMENT` and the class `AceApp`. Other windows may cover it; while it is minimised
 the simulator does not draw it [C21].
 
 Whether the MCDU of the A320neo can be popped out is open. In April 2025 a user reported that the click does nothing

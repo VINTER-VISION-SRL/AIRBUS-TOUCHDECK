@@ -65,15 +65,22 @@ what the real simulator does.
 The tablet does not show the PFD, ND or ECAM. The simulator has no interface that gives them to other programs, and
 TouchDeck does not imitate them.
 
-The screens of the MCDU are an exception: if you pop one out in the simulator, it gets a window on the PC (on the A320neo perhaps one for all displays), and
-the tablet shows a picture of that window. Nobody has tried this with TouchDeck in the real simulator yet. Reports of
-other users disagree whether the MCDU of the A320neo can be popped out at all. If it cannot, the tablet has only the
-keys. The picture stays dark while the window is minimised, and every extra window can cost some frames per second.
+The screens of the MCDU are an exception. TouchDeck opens them in the simulator as windows on the PC, and the tablet
+shows a picture of these windows. For that:
+
+- TouchDeck must run on the PC with the simulator, and the simulator must run in a window (one without a border is fine).
+- The MCDU needs power and some text on its screen. To find the screen, TouchDeck types the letter W and takes it back
+  with CLR. That also removes a message from the scratchpad.
+- TouchDeck moves the mouse of the PC for some seconds, and sometimes the view of the cockpit, too.
+
+The picture stays dark while the window is minimised, and every extra window can cost some frames per second. On
+Windows 10, a yellow frame can show for a moment. Nobody has tried this in the real simulator yet. If it does not work
+there, the tablet has only the keys.
 
 Only the A340-300 sends out the text of its MCDU. TouchDeck does not use it yet.
 
-**What you can do:** keep the PFD, ND and ECAM in view in the simulator. The [user guide](USER_GUIDE.md) says how to pop
-out the MCDU. Please tell us whether it works for you.
+**What you can do:** keep the PFD, ND and ECAM in view in the simulator. Please tell us whether the screens of the MCDU
+work for you. The [user guide](USER_GUIDE.md) says what to do when a screen does not come.
 
 ## Some buttons give no feedback
 

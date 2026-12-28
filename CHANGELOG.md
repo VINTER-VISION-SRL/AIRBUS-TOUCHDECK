@@ -13,8 +13,9 @@ Windows package have run on GitHub's Windows machines, which have no simulator.
 
 - Panels for the A320neo: overhead, FCU, EFIS, pedestal, MCDU keys, ECAM keys, values of the displays and flight
   controls. [A320.md](docs/A320.md) lists every control and says how sure its name is.
-- The screens of the MCDU, as a picture of the windows that the simulator opens when you pop them out. Nobody has tried
-  this in the real simulator yet, and the MCDU of the A320neo may not allow it.
+- The screens of the MCDU as a live picture. The PC opens them in the simulator by itself when you go to the MCDU page.
+  This works with a stand-in for the simulator on Windows. Nobody has seen it work in the real simulator yet, and the MCDU
+  of the A320neo may not allow it.
 - The tablet shows what the simulator reports. It marks controls that give no feedback or are not supported.
 - Tablets connect with a QR code, several at the same time. Nothing is installed on them.
 - TouchDeck recognises the aircraft by itself. If it does not, all controls stay locked until you choose a layout.
