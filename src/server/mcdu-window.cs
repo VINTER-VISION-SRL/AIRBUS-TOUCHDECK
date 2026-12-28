@@ -37,6 +37,9 @@ namespace TouchDeck
         // The windows that need the second way to take a picture, and what the log knows about each window.
         static readonly Dictionary<IntPtr, bool> SecondWay = new Dictionary<IntPtr, bool>();
         static readonly Dictionary<IntPtr, string> Noted = new Dictionary<IntPtr, string>();
+        // When the other way was tried last.
+        static readonly Dictionary<IntPtr, DateTime> Tried = new Dictionary<IntPtr, DateTime>();
+        static readonly TimeSpan Rest = TimeSpan.FromSeconds(5);
         static string simulator;
         static bool blind;
         static IntPtr main;
@@ -422,10 +425,14 @@ namespace TouchDeck
             SecondWay.TryGetValue(window, out second);
             var trouble = "";
             var picture = Take(window, second, ref trouble);
-            if (IsBlank(picture))
+            DateTime last;
+            // A display that is switched off is empty both ways. It is enough to try that now and then.
+            if (picture == null
+                || IsBlank(picture) && (!Tried.TryGetValue(window, out last) || DateTime.Now - last > Rest))
             {
+                Tried[window] = DateTime.Now;
                 var other = Take(window, !second, ref trouble);
-                if (picture == null || !IsBlank(other))
+                if (picture == null || other != null && (!IsBlank(other) || Brightness(other) > Brightness(picture)))
                 {
                     if (picture != null) picture.Dispose();
                     picture = other;

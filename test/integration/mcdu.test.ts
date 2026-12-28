@@ -393,12 +393,13 @@ async function startCockpit(t: TestContext) {
   /** Only the log of the test tells what happened on a PC far away, so it has everything. */
   const step = async (name: string, windows: McduWindows, check: (state: State, screens: Screens) => unknown) => {
     const [state, screens] = [await order('state'), await windows.list()]
-    const facts = `cockpit: ${JSON.stringify(state)}\ntablets: ${JSON.stringify(screens)}\nlog: ${told().join('\n')}`
-    t.diagnostic(`${name}\n${facts}`)
+    const facts = () =>
+      `cockpit: ${JSON.stringify(state)}\ntablets: ${JSON.stringify(screens)}\nlog: ${told().join('\n')}`
+    t.diagnostic(`${name}\n${facts()}`)
     try {
       await check(state, screens)
     } catch (error) {
-      assert.fail(`${name}: ${error}\n${facts}`)
+      assert.fail(`${name}: ${error}\n${facts()}`)
     }
   }
   /** The window shows this screen and nothing else, and what changes on it, also while the simulator covers it. */
@@ -410,7 +411,14 @@ async function startCockpit(t: TestContext) {
     height: number,
   ) => {
     const colour = screen === 'mcdu1' ? [0, 0, 90] : [90, 0, 0]
-    assert.deepEqual(corner(await windows.picture(id)), [width, height, ...colour])
+    const wanted = String([width, height, ...colour])
+    let last = ''
+    // A new window may still be empty. The tablets ask again, too.
+    for (let look = 0; look < 40 && last !== wanted; look++) {
+      if (look) await sleep(250)
+      last = String(corner(await windows.picture(id)))
+    }
+    assert.equal(last, wanted)
     const picture = async () => String(await windows.picture(id))
     const empty = await picture()
     await order(`${screen} HELLO`)
