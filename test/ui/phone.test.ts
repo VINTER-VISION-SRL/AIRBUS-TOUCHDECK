@@ -129,6 +129,16 @@ test('a big panel pans under a finger without operating anything, and then its k
   await key.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center' }))
   const box = await key.boundingBox()
   assert(box && Math.min(box.width, box.height) >= 43.5, 'the key is as large as a finger')
+  // A busy computer reports the scroll late, and a tap on a panel that has just moved operates nothing, as it should.
+  // The page's clock stands still here, and with it requestAnimationFrame.
+  await inner.evaluate(async (el) => {
+    for (let still = 0, last = ''; still < 10; ) {
+      await new Promise((drawn) => new IntersectionObserver(drawn).observe(el))
+      const now = `${el.scrollLeft} ${el.scrollTop}`
+      still = now === last ? still + 1 : 0
+      last = now
+    }
+  })
   await page.clock.runFor(2_000)
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
   await until(() => tablet.commands().length === 1)
